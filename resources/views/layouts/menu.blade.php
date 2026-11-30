@@ -120,7 +120,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('approve_drivers', $role_has_permission) || 
             in_array('pending_drivers', $role_has_permission)
             )
-            @if($service_type != "ondemand-service")
+            @if($service_type != "ondemand-service" && $service_type != "event-service")
             <li class="nav-subtitle"><span class="nav-subtitle-span">
                 @if($service_type == "delivery-service")
                     {{ trans('lang.store_and_driver_management') }}
@@ -149,7 +149,7 @@ $service_type = @$_COOKIE['service_type'];
             @endif
             @endif
                 
-            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service")
+            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service")
             @if (in_array('drivers', $role_has_permission) || in_array('approve_drivers', $role_has_permission) || in_array('pending_drivers', $role_has_permission))
 
                 @if (in_array('drivers', $role_has_permission))
@@ -343,7 +343,7 @@ $service_type = @$_COOKIE['service_type'];
         @endif
 
         @php
-        $blockedServices = ['cab-service', 'parcel_delivery', 'rental-service'];
+        $blockedServices = ['cab-service', 'parcel_delivery', 'rental-service', 'event-service'];
         @endphp
         @if(!in_array($service_type, $blockedServices))
         @if (in_array('subscription-plans', $role_has_permission) || in_array('subscription-history', $role_has_permission))
@@ -530,7 +530,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('rental-package', $role_has_permission)
             ) 
             && 
-            $service_type != "delivery-service" && $service_type != "ecommerce-service"
+            $service_type != "delivery-service" && $service_type != "ecommerce-service" && $service_type != "event-service"
         )
         <li class="nav-subtitle">
             <span class="nav-subtitle-span">
@@ -613,6 +613,63 @@ $service_type = @$_COOKIE['service_type'];
         </li>
         @endif
        
+        @endif
+        @endif
+
+        {{-- F5: Event Management (event tickets), shown only while an Event section is chosen in the header, like the
+             restaurant menus for a delivery section. --}}
+        @if($service_type == "event-service")
+        @if (
+            in_array('events', $role_has_permission) ||
+            in_array('event-categories', $role_has_permission) ||
+            in_array('event-organizers', $role_has_permission) ||
+            in_array('event-sales', $role_has_permission) ||
+            in_array('event-checkin', $role_has_permission) ||
+            in_array('event-payouts', $role_has_permission)
+        )
+        <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.event_management_menu') }}</span></li>
+        @if (in_array('events', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('events') !!}" aria-expanded="false">
+                <i class="mdi mdi-calendar-star"></i>
+                <span class="hide-menu">{{ trans('lang.event_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('event-categories', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('event-categories') !!}" aria-expanded="false">
+                <i class="ri-todo-fill"></i>
+                <span class="hide-menu">{{ trans('lang.event_category_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('event-organizers', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('event-organizers') !!}" aria-expanded="false">
+                <i class="ri-team-fill"></i>
+                <span class="hide-menu">{{ trans('lang.event_organizer_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('event-sales', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('event-sales') !!}" aria-expanded="false">
+                <i class="mdi mdi-ticket-confirmation"></i>
+                <span class="hide-menu">{{ trans('lang.event_sales') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('event-checkin', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('event-checkin') !!}" aria-expanded="false">
+                <i class="mdi mdi-qrcode-scan"></i>
+                <span class="hide-menu">{{ trans('lang.event_checkin') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('event-payouts', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('event-payouts') !!}" aria-expanded="false">
+                <i class="mdi mdi-cash-multiple"></i>
+                <span class="hide-menu">{{ trans('lang.event_payouts') }}</span>
+            </a>
+        </li>
+        @endif
         @endif
         @endif
 
@@ -832,7 +889,7 @@ $service_type = @$_COOKIE['service_type'];
             @endif
             @endif
 
-            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service")
+            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service")
             @if (in_array('drivers-payout', $role_has_permission))
             <li><a class="waves-effect waves-dark" href="{!! route('payoutRequests.driver.disbursement') !!}" aria-expanded="false">
                     <i class="ri-store-2-fill"></i>

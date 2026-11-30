@@ -52,6 +52,10 @@
                             </div>
                         </div>
                         @include('section.partials.service_group')
+                        {{-- F5: the Event Service (event tickets). Its events are managed in Event Management. --}}
+                        <div class="form-group row width-100" id="event_service_note" style="display:none">
+                            <div class="col-12"><div class="alert alert-info mb-0">{{ trans('lang.event_section_note') }}</div></div>
+                        </div>
                         <div class="form-group row width-100 marker-icon-div" style="display:none">
                             <label class="col-3 control-label">{{trans('lang.marker_icon')}}</label>
                             <div class="col-7">
@@ -347,6 +351,15 @@
                         .attr("data-id", (data.id ? data.id : listval.id))
                         .text(data.name));
                 });
+                /* F5: "Event Service" is offered even before its services document exists; saving an
+                 * Event section creates it (flag event-service). */
+                if (!$('#service_type option[flag="event-service"]').length) {
+                    $('#service_type').append($("<option></option>")
+                        .attr("value", "Event Service")
+                        .attr("flag", "event-service")
+                        .attr("data-id", "")
+                        .text("Event Service"));
+                }
                 if ($('#service_type').val()) {
                     $('#service_type').trigger('change');
                 }
@@ -604,6 +617,7 @@
                     ) {
                         sectionData.markerIcon = markerIcon;
                     }
+                    await ensureEventServiceType();   // F5
                     database.collection('sections').doc(id).update(sectionData).then(async function(result) {
                         jQuery("#data-table_processing").hide();
                         window.location.href = '{{ route('section') }}';
@@ -689,9 +703,21 @@
                 $("#platform_fee_div").hide();
             }
         });
+        /* F5: the services list has no Event Service until the first Event section is saved. */
+        async function ensureEventServiceType() {
+            if ($('#service_type option:selected').attr('flag') !== 'event-service' || $('#service_type option:selected').attr('data-id')) {
+                return;
+            }
+            var existing = await database.collection('services').where('flag', '==', 'event-service').limit(1).get();
+            if (existing.empty) {
+                var sid = database.collection('services').doc().id;
+                await database.collection('services').doc(sid).set({ 'id': sid, 'name': 'Event Service', 'flag': 'event-service' });
+            }
+        }
         $('.service_type').change(function() {
             var serviceType = $(this).val();
             var serviceTypeFlag = $('#service_type option:selected').attr('flag');
+            $('#event_service_note').hide();
             var serviceTypeId = $('#service_type option:selected').attr('data-id');
 
             var isDeliveryCustomizationEligible = (
@@ -766,6 +792,16 @@
                 $('#stype').text("{{ trans('lang.store') }}");
                 $('#homepage_theme').removeClass('d-none');
                 $('.marker-icon-div').hide();
+            } else if (serviceTypeFlag === "event-service") {   // F5: event tickets
+                $('.diliverychargeDiv').hide();
+                $('.packingChargeDiv').hide();
+                $('.htmlTemplateDiv').hide();
+                $('#div_ride_type').hide();
+                $('#food_delivery_set').hide();
+                $('#radios_set').hide();
+                $('#homepage_theme').addClass('d-none');
+                $('.marker-icon-div').hide();
+                $('#event_service_note').show();
             } else {
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();

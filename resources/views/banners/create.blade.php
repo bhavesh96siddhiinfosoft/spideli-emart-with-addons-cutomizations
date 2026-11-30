@@ -134,6 +134,16 @@
                         </div>
                     </div>
 
+                    {{-- F5: a banner of an Event section can open one event (redirect_type "event", redirect_id = the event id). --}}
+                    <div class="form-group row width-50" id="event_redirect_div" style="display: none;">
+                        <label class="col-3 control-label">{{trans('lang.event_banner_link')}}</label>
+                        <div class="col-7">
+                            <select id="banner_event_id" class="form-control">
+                                <option value="">{{trans('lang.event_banner_no_link')}}</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div class="form-group row width-100" id="external_link_div" style="display: none;">
 
                         <label class="col-3 control-label">{{trans('lang.external_link')}}</label>
@@ -302,6 +312,18 @@
                 }
             })
 
+            /* F5: the Event sections (event tickets). */
+            $("#section_id").append('<optgroup label="Event Service"></optgroup>');
+            snapshots.docs.forEach((listval) => {
+                var data = listval.data();
+                if (data.serviceTypeFlag == "event-service") {
+                    sections_list.push(data);
+                    $('#section_id').append($("<option></option>")
+                        .attr("value", data.id).attr("data-service-type", data.serviceTypeFlag)
+                        .text(data.name));
+                }
+            });
+
             /* F7 (client, 16 Nov): banners on the Spideli Finance screens. "finance"
              * is the Finance home screen (no section document); Tontine, Loan and
              * Investment are their own sections. */
@@ -387,7 +409,34 @@
         if (FINANCE_BANNER_TYPES.indexOf(service_type) >= 0) {   // F7
             $("#banner_position").show();
         }
+        if (service_type == "event-service") {   // F5: position, and optionally one event to open
+            $("#banner_position").show();
+            $("#event_redirect_div").show();
+            loadBannerEvents(section_id, window.bannerEventId || '');
+        } else {
+            $("#event_redirect_div").hide();
+        }
     });
+
+    /* F5: the events of an Event section, for a banner that opens one. */
+    async function loadBannerEvents(sectionId, selected) {
+        var $s = $('#banner_event_id');
+        $s.find('option:not(:first)').remove();
+        if (!sectionId) {
+            return;
+        }
+        try {
+            var snap = await database.collection('events').where('sectionId', '==', sectionId).get();
+            var rows = snap.docs.map(function (d) { return d.data(); });
+            rows.sort(function (a, b) { return String(a.title || '').localeCompare(String(b.title || '')); });
+            rows.forEach(function (e) {
+                $s.append($('<option></option>').attr('value', e.id).text((e.title || e.id) + (e.isPublished ? '' : ' (' + {!! json_encode(trans('lang.event_draft')) !!} + ')')));
+            });
+            $s.val(selected || '');
+        } catch (e) {
+            console.log('banner events', e);
+        }
+    }
 
     function handleFileSelect(evt) {
         var f=evt.target.files[0];
@@ -504,6 +553,11 @@
                 checkFlag = false;
                 checkFlagRedirection = "external_link";
             }
+        }
+
+        if ($('#section_id').find(':selected').data('service-type') == "event-service") {   // F5: optional link to one event
+            redirect_type = $('#banner_event_id').val() ? 'event' : '';
+            redirect_id = $('#banner_event_id').val() || '';
         }
 
         if ($("#is_publish").is(':checked')) {

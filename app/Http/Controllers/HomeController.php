@@ -31,6 +31,8 @@ class HomeController extends Controller
 				return view('dashboard.rental', compact('id','type'));
 			case "ondemand-service":
 				return view('dashboard.ondemand', compact('id','type'));
+			case "event-service":   // F5: Event Management
+				return app(EventController::class)->dashboard($id);
 			default:
 				return view('dashboard.delivery', compact('id','type'));
 		}

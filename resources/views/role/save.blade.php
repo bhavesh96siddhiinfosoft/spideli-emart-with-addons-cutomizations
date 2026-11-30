@@ -997,6 +997,80 @@
                                                 </tr>
                                                 <tr>
                                                     <td>
+                                                        <strong>{{ trans('lang.event_plural') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="events-list" value="events" name="events[]" class="permission">
+                                                        <label class="contol-label2" for="events-list">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="events-create" value="events.create" name="events[]" class="permission">
+                                                        <label class="contol-label2" for="events-create">{{ trans('lang.create') }}</label>
+                                                        <input type="checkbox" id="events-edit" value="events.edit" name="events[]" class="permission">
+                                                        <label class="contol-label2" for="events-edit">{{ trans('lang.edit') }}</label>
+                                                        <input type="checkbox" id="events-delete" value="events.delete" name="events[]" class="permission">
+                                                        <label class="contol-label2" for="events-delete">{{ trans('lang.delete') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.event_category_plural') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="event-categories-list" value="event.categories" name="event-categories[]" class="permission">
+                                                        <label class="contol-label2" for="event-categories-list">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="event-categories-create" value="event.categories.create" name="event-categories[]" class="permission">
+                                                        <label class="contol-label2" for="event-categories-create">{{ trans('lang.create') }}</label>
+                                                        <input type="checkbox" id="event-categories-edit" value="event.categories.edit" name="event-categories[]" class="permission">
+                                                        <label class="contol-label2" for="event-categories-edit">{{ trans('lang.edit') }}</label>
+                                                        <input type="checkbox" id="event-categories-delete" value="event.categories.delete" name="event-categories[]" class="permission">
+                                                        <label class="contol-label2" for="event-categories-delete">{{ trans('lang.delete') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.event_organizer_plural') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="event-organizers-list" value="event.organizers" name="event-organizers[]" class="permission">
+                                                        <label class="contol-label2" for="event-organizers-list">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="event-organizers-create" value="event.organizers.create" name="event-organizers[]" class="permission">
+                                                        <label class="contol-label2" for="event-organizers-create">{{ trans('lang.create') }}</label>
+                                                        <input type="checkbox" id="event-organizers-edit" value="event.organizers.edit" name="event-organizers[]" class="permission">
+                                                        <label class="contol-label2" for="event-organizers-edit">{{ trans('lang.edit') }}</label>
+                                                        <input type="checkbox" id="event-organizers-delete" value="event.organizers.delete" name="event-organizers[]" class="permission">
+                                                        <label class="contol-label2" for="event-organizers-delete">{{ trans('lang.delete') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.event_sales') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="event-sales-list" value="event.sales" name="event-sales[]" class="permission">
+                                                        <label class="contol-label2" for="event-sales-list">{{ trans('lang.list') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.event_checkin') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="event-checkin-list" value="event.checkin" name="event-checkin[]" class="permission">
+                                                        <label class="contol-label2" for="event-checkin-list">{{ trans('lang.list') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.event_payouts') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="event-payouts-list" value="event.payouts" name="event-payouts[]" class="permission">
+                                                        <label class="contol-label2" for="event-payouts-list">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="event-payouts-create" value="event.payouts.create" name="event-payouts[]" class="permission">
+                                                        <label class="contol-label2" for="event-payouts-create">{{ trans('lang.create') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
                                                         <strong>{{ trans('lang.subscription_history') }}</strong>
                                                     </td>
                                                     <td>

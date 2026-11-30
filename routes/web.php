@@ -807,6 +807,65 @@ Route::middleware(['permission:provider-subscriptions,provider-subscriptions'])-
     Route::get('/provider-subscriptions/payments', [App\Http\Controllers\ProviderSubscriptionController::class, 'payments'])->name('provider-subscriptions.payments');
 });
 
+// F5: Event Management (event tickets), its own service type event-service.
+Route::middleware(['permission:events,events'])->group(function () {
+    Route::get('/events', [App\Http\Controllers\EventController::class, 'index'])->name('events');
+    Route::get('/events/view/{id}', [App\Http\Controllers\EventController::class, 'show'])->name('events.show');
+});
+Route::middleware(['permission:events,events.create'])->group(function () {
+    Route::get('/events/create', [App\Http\Controllers\EventController::class, 'create'])->name('events.create');
+    Route::post('/events/create', [App\Http\Controllers\EventController::class, 'store'])->name('events.store');
+});
+Route::middleware(['permission:events,events.edit'])->group(function () {
+    Route::get('/events/edit/{id}', [App\Http\Controllers\EventController::class, 'edit'])->name('events.edit');
+    Route::post('/events/edit/{id}', [App\Http\Controllers\EventController::class, 'update'])->name('events.update');
+    Route::post('/events/refund/{id}', [App\Http\Controllers\EventController::class, 'refund'])->name('events.refund');
+});
+Route::middleware(['permission:events,events.delete'])->group(function () {
+    Route::post('/events/delete/{id}', [App\Http\Controllers\EventController::class, 'destroy'])->name('events.delete');
+});
+Route::middleware(['permission:event-categories,event.categories'])->group(function () {
+    Route::get('/event-categories', [App\Http\Controllers\EventCategoryController::class, 'index'])->name('event-categories');
+});
+Route::middleware(['permission:event-categories,event.categories.create'])->group(function () {
+    Route::get('/event-categories/create', [App\Http\Controllers\EventCategoryController::class, 'create'])->name('event-categories.create');
+    Route::post('/event-categories/create', [App\Http\Controllers\EventCategoryController::class, 'store'])->name('event-categories.store');
+});
+Route::middleware(['permission:event-categories,event.categories.edit'])->group(function () {
+    Route::get('/event-categories/edit/{id}', [App\Http\Controllers\EventCategoryController::class, 'edit'])->name('event-categories.edit');
+    Route::post('/event-categories/edit/{id}', [App\Http\Controllers\EventCategoryController::class, 'update'])->name('event-categories.update');
+});
+Route::middleware(['permission:event-categories,event.categories.delete'])->group(function () {
+    Route::post('/event-categories/delete/{id}', [App\Http\Controllers\EventCategoryController::class, 'destroy'])->name('event-categories.delete');
+});
+Route::middleware(['permission:event-organizers,event.organizers'])->group(function () {
+    Route::get('/event-organizers', [App\Http\Controllers\EventOrganizerController::class, 'index'])->name('event-organizers');
+});
+Route::middleware(['permission:event-organizers,event.organizers.create'])->group(function () {
+    Route::get('/event-organizers/create', [App\Http\Controllers\EventOrganizerController::class, 'create'])->name('event-organizers.create');
+    Route::post('/event-organizers/create', [App\Http\Controllers\EventOrganizerController::class, 'store'])->name('event-organizers.store');
+});
+Route::middleware(['permission:event-organizers,event.organizers.edit'])->group(function () {
+    Route::get('/event-organizers/edit/{id}', [App\Http\Controllers\EventOrganizerController::class, 'edit'])->name('event-organizers.edit');
+    Route::post('/event-organizers/edit/{id}', [App\Http\Controllers\EventOrganizerController::class, 'update'])->name('event-organizers.update');
+});
+Route::middleware(['permission:event-organizers,event.organizers.delete'])->group(function () {
+    Route::post('/event-organizers/delete/{id}', [App\Http\Controllers\EventOrganizerController::class, 'destroy'])->name('event-organizers.delete');
+});
+Route::middleware(['permission:event-sales,event.sales'])->group(function () {
+    Route::get('/event-sales', [App\Http\Controllers\EventSalesController::class, 'index'])->name('event-sales');
+});
+Route::middleware(['permission:event-checkin,event.checkin'])->group(function () {
+    Route::get('/event-checkin', [App\Http\Controllers\EventCheckinController::class, 'index'])->name('event-checkin');
+    Route::post('/event-checkin', [App\Http\Controllers\EventCheckinController::class, 'check'])->name('event-checkin.check');
+});
+Route::middleware(['permission:event-payouts,event.payouts'])->group(function () {
+    Route::get('/event-payouts', [App\Http\Controllers\EventPayoutController::class, 'index'])->name('event-payouts');
+});
+Route::middleware(['permission:event-payouts,event.payouts.create'])->group(function () {
+    Route::post('/event-payouts', [App\Http\Controllers\EventPayoutController::class, 'store'])->name('event-payouts.store');
+});
+
 Route::middleware(['permission:subscription-history,subscription.history'])->group(function () {
     Route::get('/subscription-plan/history/{id?}', [App\Http\Controllers\SubscriptionPlanController::class, 'SubscriptionPlanHistory'])->name('subscription.subscriptionPlanHistory');
 });

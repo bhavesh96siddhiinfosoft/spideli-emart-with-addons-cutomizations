@@ -1,0 +1,452 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Finance\Firestore;
+use App\Finance\Regions;
+use App\Finance\Value;
+use App\Helpers\EventRefunds;
+use App\Helpers\EventTickets;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * F5: Event Management > Events. events/{id}: the event page of the app (image, name, date, venue, "from" price,
+ * status, ticket types, description and program, venue and access, practical information and conditions, organizer,
+ * PDF documents). Ticket types live in the event (ticketTypes.{typeId}) with their quota and the number sold, which
+ * only the app's purchase transaction increases; saving here keeps what was sold (read in the same transaction).
+ * Each event belongs to an Event section (the app's service) and to one region, whose currency its prices are in.
+ */
+class EventController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware('auth');
+    }
+
+    /** The dashboard of an Event section (HomeController sends event-service here). */
+    public function dashboard($sectionId = null)
+    {
+        $db = app(Firestore::class);
+        $error = null;
+        $events = [];
+        $orders = [];
+        $sections = [];
+        try {
+            $sections = EventTickets::sections($db);
+            $sectionId = isset($sections[$sectionId]) ? $sectionId : EventTickets::currentSection($sections);
+            $events = $this->visibleEvents($db, $sectionId);
+            $orders = EventSalesController::visibleOrders($db, $sectionId, '');
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.event_read_error');
+        }
+        $now = new \DateTimeImmutable('now');
+        $upcoming = array_values(array_filter($events, function ($e) use ($now) {
+            return ($e['startAt'] ?? null) instanceof \DateTimeInterface && $e['startAt'] >= $now && ($e['status'] ?? 'active') !== 'canceled';
+        }));
+        usort($upcoming, function ($a, $b) { return $a['startAt'] <=> $b['startAt']; });
+        $tickets = 0;
+        foreach ($events as $e) {
+            $tickets += (int)($e['ticketsSold'] ?? 0);
+        }
+        return view('events.dashboard', [
+            'sectionName' => $sections[$sectionId] ?? '',
+            'eventCount' => count($events),
+            'publishedCount' => count(array_filter($events, function ($e) { return !empty($e['isPublished']); })),
+            'upcoming' => array_slice($upcoming, 0, 5),
+            'upcomingCount' => count($upcoming),
+            'ticketsSold' => $tickets,
+            'totals' => EventSalesController::totals($orders),
+            'latest' => array_slice($orders, 0, 10),
+            'names' => EventSalesController::customerNames($db, array_slice($orders, 0, 10)),
+            'error' => $error,
+        ]);
+    }
+
+    public function index(Request $request)
+    {
+        $db = app(Firestore::class);
+        $error = null;
+        $rows = [];
+        $sections = [];
+        $categories = [];
+        $regions = [];
+        try {
+            $sections = EventTickets::sections($db);
+            $rows = $this->visibleEvents($db, EventTickets::currentSection($sections));
+            $categories = $this->names($db, 'event_categories', 'title');
+            $regions = $this->regions($db);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.event_read_error');
+        }
+        $f = [
+            'status' => (string)$request->query('status', ''),
+            'category' => (string)$request->query('category', ''),
+            'q' => trim((string)$request->query('q', '')),
+        ];
+        $rows = array_values(array_filter($rows, function ($e) use ($f) {
+            if ($f['status'] === 'draft' ? !empty($e['isPublished']) : ($f['status'] !== '' && EventTickets::availability($e) !== $f['status'])) {
+                return false;
+            }
+            if ($f['category'] !== '' && ($e['categoryId'] ?? '') !== $f['category']) {
+                return false;
+            }
+            return $f['q'] === '' || mb_stripos(($e['title'] ?? '') . ' ' . ($e['venueName'] ?? ''), $f['q']) !== false;
+        }));
+        usort($rows, function ($a, $b) {
+            $x = $a['startAt'] ?? null;
+            $y = $b['startAt'] ?? null;
+            return ($y instanceof \DateTimeInterface ? $y->getTimestamp() : 0) <=> ($x instanceof \DateTimeInterface ? $x->getTimestamp() : 0);
+        });
+        return view('events.index', compact('rows', 'categories', 'regions', 'sections', 'f', 'error'));
+    }
+
+    public function create()
+    {
+        return $this->form(null);
+    }
+
+    public function edit($id)
+    {
+        $event = $this->event($id);
+        if (!$event) {
+            return redirect()->route('events')->with('event_error', trans('lang.event_not_found'));
+        }
+        return $this->form($event);
+    }
+
+    public function show($id)
+    {
+        $event = $this->event($id);
+        if (!$event) {
+            return redirect()->route('events')->with('event_error', trans('lang.event_not_found'));
+        }
+        $db = app(Firestore::class);
+        $orders = [];
+        $error = null;
+        $section = null;
+        try {
+            $section = $db->get('sections/' . ($event['sectionId'] ?? '_'));
+            foreach ($db->query('event_orders', [['eventId', '==', $event['id']]], [], 1000) as $r) {
+                $orders[] = $r['data'] + ['id' => $r['id']];
+            }
+            usort($orders, [EventSalesController::class, 'newestFirst']);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.event_read_error');
+        }
+        $regions = $this->regions($db);
+        return view('events.show', [
+            'event' => $event,
+            'types' => EventTickets::types($event),
+            'availability' => EventTickets::availability($event),
+            'commission' => EventTickets::commission($event, $section['data'] ?? null),
+            'orders' => $orders,
+            'totals' => EventSalesController::totals($orders),
+            'names' => EventSalesController::customerNames($db, $orders),
+            'regionName' => $regions[$event['regionId'] ?? '']['name'] ?? ($event['regionId'] ?? ''),
+            'sectionName' => $section['data']['name'] ?? '',
+            'paidLeft' => count(array_filter($orders, function ($o) { return ($o['status'] ?? '') === 'paid'; })),
+            'error' => $error,
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        return $this->save($request, null);
+    }
+
+    public function update(Request $request, $id)
+    {
+        if (!$this->event($id)) {
+            return redirect()->route('events')->with('event_error', trans('lang.event_not_found'));
+        }
+        return $this->save($request, $id);
+    }
+
+    public function destroy($id)
+    {
+        $event = $this->event($id);
+        if (!$event) {
+            return redirect()->route('events')->with('event_error', trans('lang.event_not_found'));
+        }
+        $db = app(Firestore::class);
+        if ((int)($event['ticketsSold'] ?? 0) > 0 || $db->query('event_orders', [['eventId', '==', $event['id']]], [], 1)) {
+            return redirect()->route('events')->with('event_error', trans('lang.event_has_sales'));
+        }
+        $db->batch([$db->write('delete', 'events/' . $event['id'], [])]);
+        return redirect()->route('events')->with('event_ok', trans('lang.event_deleted'));
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+
+    private function form($event)
+    {
+        $db = app(Firestore::class);
+        $sections = EventTickets::sections($db);
+        $regions = $this->regions($db);
+        return view('events.form', [
+            'event' => $event,
+            'types' => $event ? EventTickets::types($event) : [],
+            'sections' => $sections,
+            'currentSection' => EventTickets::currentSection($sections),
+            'regions' => $regions,
+            'categories' => $this->names($db, 'event_categories', 'title', $event['categoryId'] ?? null),
+            'organizers' => $this->names($db, 'event_organizers', 'name', $event['organizerId'] ?? null),
+            'tz' => $event['timezone'] ?? config('app.timezone'),
+        ]);
+    }
+
+    private function save(Request $request, $id)
+    {
+        $db = app(Firestore::class);
+        $sections = EventTickets::sections($db);
+        $regions = $this->regions($db);
+        $existing = $id ? $this->event($id) : null;   // its current category / organizer stay allowed when switched off
+        $categories = $this->names($db, 'event_categories', 'title', $existing['categoryId'] ?? null);
+        $organizers = $this->names($db, 'event_organizers', 'name', $existing['organizerId'] ?? null);
+        $text = 'nullable|string|max:5000';
+        $data = $request->validate([
+            'title' => 'required|string|max:150',
+            'sectionId' => ['required', 'string', function ($a, $v, $fail) use ($sections) { if (!isset($sections[$v])) { $fail(trans('lang.event_bad_section')); } }],
+            'regionId' => ['required', 'string', function ($a, $v, $fail) use ($regions) { if (!isset($regions[$v])) { $fail(trans('lang.event_bad_region')); } }],
+            'categoryId' => ['required', 'string', function ($a, $v, $fail) use ($categories) { if (!isset($categories[$v])) { $fail(trans('lang.event_bad_category')); } }],
+            'organizerId' => ['required', 'string', function ($a, $v, $fail) use ($organizers) { if (!isset($organizers[$v])) { $fail(trans('lang.event_bad_organizer')); } }],
+            'image' => ['required', 'string', 'max:1000', 'regex:#^https://#i'],
+            'startAt' => 'required|date_format:Y-m-d\TH:i',
+            'endAt' => 'nullable|date_format:Y-m-d\TH:i',
+            'venueName' => 'required|string|max:150',
+            'venueAddress' => 'nullable|string|max:300',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'description' => $text, 'program' => $text, 'accessInfo' => $text, 'practicalInfo' => $text, 'conditions' => $text,
+            'status' => 'required|in:' . implode(',', EventTickets::STATUSES),
+            'statusNote' => 'nullable|string|max:300',
+            'maxPerOrder' => 'required|integer|min:1|max:100',
+            'commission_mode' => 'required|in:section,percentage,fixed',
+            'commission_value' => 'nullable|required_unless:commission_mode,section|numeric|min:0|max:100000000',
+            'tt_name' => 'required|array|min:1|max:20',
+            'tt_name.*' => 'required|string|max:60',
+            'tt_price' => 'required|array',
+            'tt_price.*' => 'required|numeric|min:0|max:100000000',
+            'tt_quantity' => 'required|array',
+            'tt_quantity.*' => 'required|integer|min:1|max:1000000',
+            'tt_id' => 'nullable|array',
+            'tt_id.*' => ['nullable', 'string', 'regex:' . EventTickets::ID],
+            'tt_active' => 'nullable|array',
+            'tt_active.*' => 'nullable|in:0,1',
+            'doc_name' => 'nullable|array|max:10',
+            'doc_name.*' => 'nullable|string|max:120',
+            'doc_url' => 'nullable|array|max:10',
+            'doc_url.*' => ['nullable', 'string', 'max:1000', 'regex:#^https://#i'],
+        ], [], [
+            'tt_name.*' => trans('lang.event_ticket_type'), 'tt_price.*' => trans('lang.price'), 'tt_quantity.*' => trans('lang.event_quantity'),
+        ]);
+        $fail = function ($field, $msg) { throw ValidationException::withMessages([$field => $msg]); };
+        if ($data['commission_mode'] === 'percentage' && (float)$data['commission_value'] > 100) {
+            $fail('commission_value', trans('lang.event_commission_max'));
+        }
+        $tz = EventTickets::timezoneFor($regions[$data['regionId']]['countryCode'] ?? '');
+        $start = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $data['startAt'], new \DateTimeZone($tz));
+        $end = !empty($data['endAt']) ? \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $data['endAt'], new \DateTimeZone($tz)) : null;
+        if ($end && $end < $start) {
+            $fail('endAt', trans('lang.event_end_before_start'));
+        }
+
+        // ticket types from the rows of the form
+        $posted = [];
+        $names = array_values($data['tt_name']);
+        foreach ($names as $i => $name) {
+            $tid = (string)($data['tt_id'][$i] ?? '');
+            $tid = $tid !== '' ? $tid : 'tt_' . strtolower(EventCategoryController::newId());
+            if (isset($posted[$tid])) {
+                $fail('tt_name', trans('lang.event_ticket_types_invalid'));
+            }
+            $price = $data['tt_price'][$i] ?? null;
+            $qty = $data['tt_quantity'][$i] ?? null;
+            if ($price === null || $qty === null) {
+                $fail('tt_name', trans('lang.event_ticket_types_invalid'));
+            }
+            $posted[$tid] = ['id' => $tid, 'name' => trim($name), 'price' => $price + 0, 'quantity' => (int)$qty,
+                'order' => $i, 'isActive' => ($data['tt_active'][$i] ?? '1') === '1'];
+        }
+        $docs = [];
+        foreach (array_values($data['doc_url'] ?? []) as $i => $url) {
+            if ((string)$url !== '') {
+                $docs[] = ['name' => trim((string)($data['doc_name'][$i] ?? '')) ?: basename(parse_url($url, PHP_URL_PATH) ?: 'document.pdf'), 'url' => $url];
+            }
+        }
+
+        $id = $id ?: EventCategoryController::newId();
+        $currency = $regions[$data['regionId']]['currency'] ?? '';
+        $commission = $data['commission_mode'] === 'section' ? null
+            : ['type' => $data['commission_mode'], 'value' => (float)$data['commission_value']];
+        $db->transaction(function ($t) use ($id, $data, $posted, $docs, $start, $end, $tz, $currency, $commission, $categories, $organizers, $request, $fail) {
+            $old = $t->get('events/' . $id);
+            if (($old['data']['status'] ?? '') === 'canceled' && $data['status'] !== 'canceled') {
+                $fail('status', trans('lang.event_canceled_final'));   // its buyers are refunded
+            }
+            $types = [];
+            foreach ((array)($old['data']['ticketTypes'] ?? []) as $tid => $ot) {
+                $sold = (int)($ot['sold'] ?? 0);
+                if (!isset($posted[$tid])) {
+                    if ($sold > 0) {   // a type with tickets sold is closed, never removed
+                        $fail('tt_name', trans('lang.event_type_sold_remove', ['name' => $ot['name'] ?? $tid, 'sold' => $sold]));
+                    }
+                    continue;
+                }
+                if ($posted[$tid]['quantity'] < $sold) {
+                    $fail('tt_quantity', trans('lang.event_quantity_below_sold', ['name' => $posted[$tid]['name'], 'sold' => $sold]));
+                }
+                $types[$tid] = $posted[$tid] + ['sold' => $sold];
+            }
+            foreach ($posted as $tid => $pt) {
+                if (!isset($types[$tid])) {
+                    $types[$tid] = $pt + ['sold' => 0];
+                }
+            }
+            $total = 0;
+            $sold = 0;
+            foreach ($types as $tt) {
+                $sold += $tt['sold'];
+                if ($tt['isActive']) {
+                    $total += $tt['quantity'];
+                }
+            }
+            $o = $old['data'] ?? [];
+            $doc = [
+                'id' => $id,
+                'sectionId' => $data['sectionId'],
+                'regionId' => $data['regionId'],
+                'currency' => $currency,
+                'timezone' => $tz,
+                'categoryId' => $data['categoryId'],
+                'categoryName' => $categories[$data['categoryId']]['name'],
+                'organizerId' => $data['organizerId'],
+                'organizerName' => $organizers[$data['organizerId']]['name'],
+                'title' => trim($data['title']),
+                'image' => $data['image'],
+                'startAt' => $start,
+                'endAt' => $end,
+                'venueName' => trim($data['venueName']),
+                'venueAddress' => trim((string)($data['venueAddress'] ?? '')),
+                'latitude' => isset($data['latitude']) && $data['latitude'] !== '' ? (float)$data['latitude'] : null,
+                'longitude' => isset($data['longitude']) && $data['longitude'] !== '' ? (float)$data['longitude'] : null,
+                'description' => trim((string)($data['description'] ?? '')),
+                'program' => trim((string)($data['program'] ?? '')),
+                'accessInfo' => trim((string)($data['accessInfo'] ?? '')),
+                'practicalInfo' => trim((string)($data['practicalInfo'] ?? '')),
+                'conditions' => trim((string)($data['conditions'] ?? '')),
+                'documents' => $docs,
+                'ticketTypes' => Value::map($types),
+                'fromPrice' => EventTickets::fromPrice($types),
+                'totalQuantity' => $total,
+                'ticketsSold' => $sold,
+                'commission' => $commission,
+                'status' => $data['status'],
+                'statusNote' => trim((string)($data['statusNote'] ?? '')),
+                'isPublished' => $request->boolean('isPublished'),
+                'isFeatured' => $request->boolean('isFeatured'),
+                'maxPerOrder' => (int)$data['maxPerOrder'],
+                'createdAt' => $o['createdAt'] ?? Value::serverTimestamp(),
+                'updatedAt' => Value::serverTimestamp(),
+            ];
+            if ($o && ($o['status'] ?? 'active') !== $data['status']) {
+                $doc['statusChangedAt'] = Value::serverTimestamp();
+            } elseif (isset($o['statusChangedAt'])) {
+                $doc['statusChangedAt'] = $o['statusChangedAt'];
+            }
+            $t->set('events/' . $id, $doc);
+        });
+        if ($data['status'] === 'canceled') {   // decision 30 Nov: every paid order refunded to the wallet
+            return $this->refundAndRedirect($db, $id, trans('lang.event_saved'));
+        }
+        return redirect()->route('events.show', $id)->with('event_ok', trans('lang.event_saved'));
+    }
+
+    /** A canceled event: refunds the paid orders still left (after a failure, or bought while it was being canceled). */
+    public function refund($id)
+    {
+        $event = $this->event($id);
+        if (!$event) {
+            return redirect()->route('events')->with('event_error', trans('lang.event_not_found'));
+        }
+        if (($event['status'] ?? '') !== 'canceled') {
+            return redirect()->route('events.show', $id)->with('event_error', trans('lang.event_refund_not_canceled'));
+        }
+        return $this->refundAndRedirect(app(Firestore::class), $event['id'], '');
+    }
+
+    private function refundAndRedirect(Firestore $db, $id, $prefix)
+    {
+        $res = EventRefunds::refundEvent($db, $id, 'admin:' . (auth()->id() ?? ''));
+        $parts = [];
+        foreach ($res['amount'] as $cur => $sum) {
+            $parts[] = EventTickets::amount($sum, $cur);
+        }
+        $msg = trim($prefix . ' ' . trans('lang.event_refunded', ['n' => $res['refunded'], 'amount' => $parts ? implode(', ', $parts) : '0']));
+        $redirect = redirect()->route('events.show', $id)->with('event_ok', $msg);
+        if ($res['failed']) {
+            $redirect->with('event_error', trans('lang.event_refund_failed', ['n' => count($res['failed'])]));
+        }
+        return $redirect;
+    }
+
+    /** The event, when it exists and this admin may work in its region. */
+    private function event($id)
+    {
+        if (!is_string($id) || !preg_match(EventTickets::ID, $id)) {
+            return null;
+        }
+        $doc = app(Firestore::class)->get('events/' . $id);
+        if (!$doc) {
+            return null;
+        }
+        $allowed = Regions::allowedIds();
+        if ($allowed && !in_array($doc['data']['regionId'] ?? '', $allowed, true)) {
+            return null;
+        }
+        return $doc['data'] + ['id' => $doc['id']];
+    }
+
+    /** Events of the section (all Event sections when none is chosen), in this admin's regions. */
+    private function visibleEvents(Firestore $db, $sectionId)
+    {
+        $allowed = Regions::allowedIds();
+        $out = [];
+        foreach ($db->query('events', $sectionId !== '' ? [['sectionId', '==', $sectionId]] : [], [], 2000) as $r) {
+            if ($allowed && !in_array($r['data']['regionId'] ?? '', $allowed, true)) {
+                continue;
+            }
+            $out[] = $r['data'] + ['id' => $r['id']];
+        }
+        return $out;
+    }
+
+    /** The regions this admin may use: id => region data (+ currency). */
+    private function regions(Firestore $db)
+    {
+        try {
+            return (new Regions($db))->visible(false);
+        } catch (\Throwable $e) {
+            report($e);
+            return [];
+        }
+    }
+
+    /** id => ['name', 'isActive'] of the active ones (and $keep, the record's current one). */
+    private function names(Firestore $db, $collection, $field, $keep = null)
+    {
+        $out = [];
+        foreach ($db->query($collection) as $r) {
+            $active = ($r['data']['isActive'] ?? true) !== false;
+            if ($active || $r['id'] === $keep) {
+                $out[$r['id']] = ['name' => (string)($r['data'][$field] ?? $r['id']), 'isActive' => $active];
+            }
+        }
+        uasort($out, function ($a, $b) { return strcasecmp($a['name'], $b['name']); });
+        return $out;
+    }
+}
