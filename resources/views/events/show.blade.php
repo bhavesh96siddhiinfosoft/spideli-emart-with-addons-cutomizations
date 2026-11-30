@@ -55,10 +55,10 @@
 
         <div class="resttab-sec mb-4">
             <div class="row">
-                @foreach ([[(int)($event['ticketsSold'] ?? 0) . ' / ' . (int)($event['totalQuantity'] ?? 0), trans('lang.event_tickets_sold'), 'booking_total.png', 'bg--1'],
+                @foreach ([[(int)($event['ticketsSold'] ?? 0) . ' / ' . (int)($event['totalQuantity'] ?? 0), trans('lang.event_tickets_sold'), 'events/ev_sold.png', 'bg--1'],
                            [EventTickets::amount($t['total'], $cur), trans('lang.event_paid'), 'total_earnings.png', 'bg--5'],
                            [EventTickets::amount($t['commission'], $cur), trans('lang.event_commission'), 'admin_commission.png', 'bg--6'],
-                           [EventTickets::amount($t['organizer'], $cur), trans('lang.event_organizer_share'), 'total_payment.png', 'bg--9']] as [$value, $label, $img, $bg])
+                           [EventTickets::amount($t['organizer'], $cur), trans('lang.event_organizer_share'), 'events/org_share.png', 'bg--9']] as [$value, $label, $img, $bg])
                     <div class="col-md-3">
                         <div class="card card-box-with-icon {{ $bg }}">
                             <div class="card-body d-flex justify-content-between align-items-center">

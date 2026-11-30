@@ -17,10 +17,10 @@
     @include('events._top', ['pageTitle' => trans('lang.event_payouts')])
     <div class="container-fluid">
         @include('events._head', ['icon' => 'wallet.png', 'title' => trans('lang.event_payouts'), 'count' => count($rows), 'stats' => [
-            [$sum('earned'), trans('lang.event_organizer_share'), 'total_earnings.png', 'bg--1'],
+            [$sum('earned'), trans('lang.event_organizer_share'), 'events/org_share.png', 'bg--1'],
             [$sum('paid'), trans('lang.event_payout_paid'), 'total_payment.png', 'bg--5'],
             [$sum('owed'), trans('lang.event_payout_owed'), 'remaining_payment.png', 'bg--8'],
-            [e($owedCount), trans('lang.event_payout_organizers_owed'), 'users.png', 'bg--6'],
+            [e($owedCount), trans('lang.event_payout_organizers_owed'), 'events/org_to_pay.png', 'bg--6'],
         ]])
         <div class="table-list">
             <div class="row">

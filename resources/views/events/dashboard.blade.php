@@ -64,10 +64,10 @@
                         $cards = [
                             ['img' => 'total_earnings.png', 'label' => trans('lang.dashboard_total_earnings'), 'value' => $money('total'), 'id' => 'earnings_count', 'url' => in_array('event.sales', $eventPerms) ? route('event-sales') : null],
                             ['img' => 'admin_commission.png', 'label' => trans('lang.admin_commission'), 'value' => $money('commission'), 'id' => 'admincommission_count', 'url' => in_array('event.sales', $eventPerms) ? route('event-sales') : null],
-                            ['img' => 'total_booking.png', 'label' => trans('lang.event_ticket_orders'), 'value' => e($ordersCount), 'id' => 'order_count', 'url' => in_array('event.sales', $eventPerms) ? route('event-sales') : null],
-                            ['img' => 'booking_total.png', 'label' => trans('lang.event_tickets_sold'), 'value' => e($ticketsSold), 'id' => 'tickets_count', 'url' => in_array('event.sales', $eventPerms) ? route('event-sales') : null],
-                            ['img' => 'calendar.png', 'label' => trans('lang.event_total_events'), 'value' => e($eventCount) . ' <small class="text-muted font-14">(' . e($upcomingCount) . ' ' . e(trans('lang.event_upcoming_word')) . ')</small>', 'id' => 'events_count', 'url' => in_array('events', $eventPerms) ? route('events') : null],
-                            ['img' => 'users.png', 'label' => trans('lang.event_organizer_plural'), 'value' => e($organizerCount), 'id' => 'organizers_count', 'url' => in_array('event.organizers', $eventPerms) ? route('event-organizers') : null],
+                            ['img' => 'events/ev_orders.png', 'label' => trans('lang.event_ticket_orders'), 'value' => e($ordersCount), 'id' => 'order_count', 'url' => in_array('event.sales', $eventPerms) ? route('event-sales') : null],
+                            ['img' => 'events/ev_sold.png', 'label' => trans('lang.event_tickets_sold'), 'value' => e($ticketsSold), 'id' => 'tickets_count', 'url' => in_array('event.sales', $eventPerms) ? route('event-sales') : null],
+                            ['img' => 'events/ev_total.png', 'label' => trans('lang.event_total_events'), 'value' => e($eventCount) . ' <small class="text-muted font-14">(' . e($upcomingCount) . ' ' . e(trans('lang.event_upcoming_word')) . ')</small>', 'id' => 'events_count', 'url' => in_array('events', $eventPerms) ? route('events') : null],
+                            ['img' => 'events/org_total.png', 'label' => trans('lang.event_organizer_plural'), 'value' => e($organizerCount), 'id' => 'organizers_count', 'url' => in_array('event.organizers', $eventPerms) ? route('event-organizers') : null],
                         ];
                     @endphp
                     @foreach ($cards as $c)

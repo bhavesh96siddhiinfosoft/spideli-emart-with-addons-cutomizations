@@ -624,8 +624,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('event-categories', $role_has_permission) ||
             in_array('event-organizers', $role_has_permission) ||
             in_array('event-sales', $role_has_permission) ||
-            in_array('event-checkin', $role_has_permission) ||
-            in_array('event-payouts', $role_has_permission)
+            in_array('event-checkin', $role_has_permission)
         )
         <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.event_management_menu') }}</span></li>
         @if (in_array('events', $role_has_permission))
@@ -660,13 +659,6 @@ $service_type = @$_COOKIE['service_type'];
         <li><a class="waves-effect waves-dark" href="{!! route('event-checkin') !!}" aria-expanded="false">
                 <i class="mdi mdi-qrcode-scan"></i>
                 <span class="hide-menu">{{ trans('lang.event_checkin') }}</span>
-            </a>
-        </li>
-        @endif
-        @if (in_array('event-payouts', $role_has_permission))
-        <li><a class="waves-effect waves-dark" href="{!! route('event-payouts') !!}" aria-expanded="false">
-                <i class="mdi mdi-cash-multiple"></i>
-                <span class="hide-menu">{{ trans('lang.event_payouts') }}</span>
             </a>
         </li>
         @endif
@@ -865,7 +857,8 @@ $service_type = @$_COOKIE['service_type'];
         @if (
         in_array('payout-request-vendor', $role_has_permission) ||
         in_array('drivers-payout', $role_has_permission) ||
-        in_array('payout-request-provider', $role_has_permission)
+        in_array('payout-request-provider', $role_has_permission) ||
+        ($service_type == "event-service" && in_array('event-payouts', $role_has_permission))
         )
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.disbursement_management') }}</span></li>
 
@@ -904,6 +897,17 @@ $service_type = @$_COOKIE['service_type'];
             <li><a class="waves-effect waves-dark" href="{!! route('payoutRequests.providers.disbursement') !!}" aria-expanded="false">
                     <i class="ri-store-3-fill"></i>
                     <span class="hide-menu">{{ trans('lang.provider_disburesement') }}</span>
+                </a>
+            </li>
+            @endif
+            @endif
+
+            {{-- F5: what each event organizer is owed, paid by hand and recorded here --}}
+            @if($service_type == "event-service")
+            @if (in_array('event-payouts', $role_has_permission))
+            <li><a class="waves-effect waves-dark" href="{!! route('event-payouts') !!}" aria-expanded="false">
+                    <i class="mdi mdi-cash-multiple"></i>
+                    <span class="hide-menu">{{ trans('lang.event_payouts') }}</span>
                 </a>
             </li>
             @endif

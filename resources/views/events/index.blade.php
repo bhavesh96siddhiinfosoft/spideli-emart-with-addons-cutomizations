@@ -10,10 +10,10 @@
     @include('events._top', ['pageTitle' => trans('lang.event_plural')])
     <div class="container-fluid">
         @include('events._head', ['icon' => 'calendar.png', 'title' => trans('lang.event_plural'), 'count' => count($rows), 'stats' => [
-            [e($summary['total']), trans('lang.event_total_events'), 'calendar.png', 'bg--1'],
-            [e($summary['onSale']), trans('lang.event_on_sale_now'), 'available.png', 'bg--5'],
-            [e($summary['tickets']), trans('lang.event_tickets_sold'), 'booking_total.png', 'bg--6'],
-            [e($summary['stopped']), trans('lang.event_postponed_canceled'), 'cancel_order.png', 'bg--8'],
+            [e($summary['total']), trans('lang.event_total_events'), 'events/ev_total.png', 'bg--1'],
+            [e($summary['onSale']), trans('lang.event_on_sale_now'), 'events/ev_on_sale.png', 'bg--5'],
+            [e($summary['tickets']), trans('lang.event_tickets_sold'), 'events/ev_sold.png', 'bg--6'],
+            [e($summary['stopped']), trans('lang.event_postponed_canceled'), 'events/ev_stopped.png', 'bg--8'],
         ]])
         @if (!$sections)
             <div class="alert alert-warning">{{ trans('lang.event_no_section') }}</div>

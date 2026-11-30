@@ -10,10 +10,10 @@
     @include('events._top', ['pageTitle' => trans('lang.event_organizer_plural')])
     <div class="container-fluid">
         @include('events._head', ['icon' => 'users.png', 'title' => trans('lang.event_organizer_plural'), 'count' => count($rows), 'stats' => [
-            [e(count($rows)), trans('lang.event_organizer_total'), 'users.png', 'bg--1'],
-            [e($active), trans('lang.active'), 'available.png', 'bg--5'],
-            [e(count($rows) - $active), trans('lang.event_switched_off'), 'cancel_order.png', 'bg--8'],
-            [e($usedCount), trans('lang.event_with_events'), 'calendar.png', 'bg--6'],
+            [e(count($rows)), trans('lang.event_organizer_total'), 'events/org_total.png', 'bg--1'],
+            [e($active), trans('lang.active'), 'events/org_active.png', 'bg--5'],
+            [e(count($rows) - $active), trans('lang.event_switched_off'), 'events/org_off.png', 'bg--8'],
+            [e($usedCount), trans('lang.event_with_events'), 'events/with_events.png', 'bg--6'],
         ]])
         <div class="table-list">
             <div class="row">
