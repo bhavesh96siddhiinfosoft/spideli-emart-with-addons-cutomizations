@@ -630,7 +630,7 @@ $service_type = @$_COOKIE['service_type'];
         <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.event_management_menu') }}</span></li>
         @if (in_array('events', $role_has_permission))
         <li><a class="waves-effect waves-dark" href="{!! route('events') !!}" aria-expanded="false">
-                <i class="mdi mdi-calendar-star"></i>
+                <i class="ri-calendar-event-fill"></i>
                 <span class="hide-menu">{{ trans('lang.event_plural') }}</span>
             </a>
         </li>

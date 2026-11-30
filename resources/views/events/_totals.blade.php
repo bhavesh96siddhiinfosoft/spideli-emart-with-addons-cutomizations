@@ -1,20 +1,24 @@
-{{-- F5: paid ticket sales per currency. Needs $totals. --}}
+{{-- F5: paid ticket sales per currency, as summary cards (like the Stores list). Needs $totals. --}}
 @php use App\Helpers\EventTickets; @endphp
 @if ($totals)
     <div class="row">
         @foreach ($totals as $cur => $t)
-            <div class="col-md-3 col-sm-6 mb-3"><div class="card border h-100"><div class="card-body">
-                <div class="text-muted small">{{ trans('lang.event_paid') }} ({{ $t['orders'] }} {{ trans('lang.event_orders_word') }}, {{ $t['tickets'] }} {{ trans('lang.event_tickets_word') }})</div>
-                <h4 class="mb-0">{{ EventTickets::amount($t['total'], $cur) }}</h4>
-            </div></div></div>
-            <div class="col-md-3 col-sm-6 mb-3"><div class="card border h-100"><div class="card-body">
-                <div class="text-muted small">{{ trans('lang.event_commission') }}</div>
-                <h4 class="mb-0">{{ EventTickets::amount($t['commission'], $cur) }}</h4>
-            </div></div></div>
-            <div class="col-md-3 col-sm-6 mb-3"><div class="card border h-100"><div class="card-body">
-                <div class="text-muted small">{{ trans('lang.event_organizer_share') }}</div>
-                <h4 class="mb-0">{{ EventTickets::amount($t['organizer'], $cur) }}</h4>
-            </div></div></div>
+            @foreach ([[$t['orders'] . ' / ' . $t['tickets'], trans('lang.event_orders_tickets'), 'total_booking.png', 'bg--1'],
+                       [EventTickets::amount($t['total'], $cur), trans('lang.event_paid'), 'total_earnings.png', 'bg--5'],
+                       [EventTickets::amount($t['commission'], $cur), trans('lang.event_commission'), 'admin_commission.png', 'bg--6'],
+                       [EventTickets::amount($t['organizer'], $cur), trans('lang.event_organizer_share'), 'total_payment.png', 'bg--9']] as [$value, $label, $img, $bg])
+                <div class="col-md-3 mb-3">
+                    <div class="card card-box-with-icon {{ $bg }}">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div class="card-box-with-content">
+                                <h4 class="text-dark-2 mb-1 h4">{{ $value }}</h4>
+                                <p class="mb-0 small text-dark-2">{{ $label }}</p>
+                            </div>
+                            <span class="box-icon ab"><img src="{{ asset('images/' . $img) }}" alt=""></span>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
         @endforeach
     </div>
 @endif

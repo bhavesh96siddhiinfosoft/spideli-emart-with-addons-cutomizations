@@ -1,5 +1,5 @@
 @extends('layouts.app')
-{{-- F5: Event Management > Events --}}
+{{-- F5: Event Management > Events (laid out like the Stores list) --}}
 @section('content')
 @php
     use App\Helpers\EventTickets;
@@ -7,79 +7,113 @@
     $states = ['available', 'almost_sold_out', 'sold_out', 'postponed', 'canceled', 'ended'];
 @endphp
 <div class="page-wrapper">
-    @include('events._top', ['pageTitle' => trans('lang.event_plural'), 'tab' => 'events'])
+    @include('events._top', ['pageTitle' => trans('lang.event_plural')])
     <div class="container-fluid">
-        <div class="card border">
-            <div class="card-header border-0 d-flex justify-content-between align-items-center">
-                <div>
-                    <h3 class="text-dark-2 mb-1 h4">{{ trans('lang.event_plural') }} <span class="counter ml-2">{{ count($rows) }}</span></h3>
-                    <p class="mb-0 text-dark-2">{{ trans('lang.event_list_help') }}</p>
-                </div>
-                @if (in_array('events.create', $eventPerms))
-                    <a class="btn btn-primary" href="{{ route('events.create') }}"><i class="mdi mdi-plus mr-1"></i>{{ trans('lang.event_create') }}</a>
-                @endif
-            </div>
-            <div class="card-body">
-                @if (!$sections)
-                    <div class="alert alert-warning">{{ trans('lang.event_no_section') }}</div>
-                @endif
-                <form method="GET" action="{{ route('events') }}" class="form-inline mb-3" id="eventFilter">
-                    <input type="text" name="q" value="{{ $f['q'] }}" class="form-control mr-2 mb-2" placeholder="{{ trans('lang.search') }}">
-                    <select name="status" class="form-control mr-2 mb-2" id="event_status_filter">
-                        <option value="">{{ trans('lang.event_all_statuses') }}</option>
-                        @foreach ($states as $s)
-                            <option value="{{ $s }}" {{ $f['status'] === $s ? 'selected' : '' }}>{{ trans('lang.event_state_' . $s) }}</option>
-                        @endforeach
-                        <option value="draft" {{ $f['status'] === 'draft' ? 'selected' : '' }}>{{ trans('lang.event_draft') }}</option>
-                    </select>
-                    <select name="category" class="form-control mr-2 mb-2">
-                        <option value="">{{ trans('lang.event_all_categories') }}</option>
-                        @foreach ($categories as $id => $c)
-                            <option value="{{ $id }}" {{ $f['category'] === $id ? 'selected' : '' }}>{{ $c['name'] }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="btn btn-primary mb-2">{{ trans('lang.event_filter') }}</button>
-                </form>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped" id="eventTable">
-                        <thead><tr>
-                            <th>{{ trans('lang.image') }}</th><th>{{ trans('lang.event_singular') }}</th><th>{{ trans('lang.event_date') }}</th>
-                            <th>{{ trans('lang.event_venue') }}</th><th>{{ trans('lang.event_from_price') }}</th><th>{{ trans('lang.event_tickets_sold') }}</th>
-                            <th>{{ trans('lang.status') }}</th><th>{{ trans('lang.event_published') }}</th><th>{{ trans('lang.actions') }}</th>
-                        </tr></thead>
-                        <tbody>
-                        @forelse ($rows as $e)
-                            <tr>
-                                <td>@if (!empty($e['image']))<img src="{{ $e['image'] }}" alt="" style="width:70px;height:50px;object-fit:cover" class="rounded">@endif</td>
-                                <td><a href="{{ route('events.show', $e['id']) }}"><strong>{{ $e['title'] ?? '' }}</strong></a>
-                                    <div class="small text-muted">{{ $e['categoryName'] ?? '' }} · {{ $e['organizerName'] ?? '' }} · {{ $regions[$e['regionId'] ?? '']['name'] ?? '' }}</div></td>
-                                <td>{{ EventTickets::display($e['startAt'] ?? null, $e['timezone'] ?? null) }}</td>
-                                <td>{{ $e['venueName'] ?? '' }}</td>
-                                <td>{{ isset($e['fromPrice']) && $e['fromPrice'] !== null ? EventTickets::amount($e['fromPrice'], $e['currency'] ?? '') : '' }}</td>
-                                <td>{{ (int)($e['ticketsSold'] ?? 0) }} / {{ (int)($e['totalQuantity'] ?? 0) }}</td>
-                                <td>@include('events._pill', ['state' => EventTickets::availability($e)])</td>
-                                <td>@if (!empty($e['isPublished']))<span class="badge badge-success">{{ trans('lang.yes') }}</span>@else<span class="badge badge-secondary">{{ trans('lang.event_draft') }}</span>@endif</td>
-                                <td class="action-btn">
-                                    <a href="{{ route('events.show', $e['id']) }}" title="{{ trans('lang.view') }}"><i class="mdi mdi-eye"></i></a>
-                                    @if (in_array('events.edit', $eventPerms))
-                                        <a href="{{ route('events.edit', $e['id']) }}" title="{{ trans('lang.edit') }}"><i class="mdi mdi-lead-pencil"></i></a>
-                                    @endif
-                                    @if (in_array('events.delete', $eventPerms) && (int)($e['ticketsSold'] ?? 0) === 0)
-                                        <form method="POST" action="{{ route('events.delete', $e['id']) }}" class="d-inline" onsubmit="return confirm({{ json_encode(trans('lang.event_delete_confirm')) }})">
-                                            @csrf
-                                            <button type="submit" class="btn btn-link p-0 text-danger" title="{{ trans('lang.delete') }}"><i class="mdi mdi-delete"></i></button>
-                                        </form>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="9" class="text-muted">{{ trans('lang.event_none') }}</td></tr>
-                        @endforelse
-                        </tbody>
-                    </table>
+        @include('events._head', ['icon' => 'calendar.png', 'title' => trans('lang.event_plural'), 'count' => count($rows), 'stats' => [
+            [e($summary['total']), trans('lang.event_total_events'), 'calendar.png', 'bg--1'],
+            [e($summary['onSale']), trans('lang.event_on_sale_now'), 'available.png', 'bg--5'],
+            [e($summary['tickets']), trans('lang.event_tickets_sold'), 'booking_total.png', 'bg--6'],
+            [e($summary['stopped']), trans('lang.event_postponed_canceled'), 'cancel_order.png', 'bg--8'],
+        ]])
+        @if (!$sections)
+            <div class="alert alert-warning">{{ trans('lang.event_no_section') }}</div>
+        @endif
+        <div class="table-list">
+            <div class="row">
+                <div class="col-12">
+                    <div class="card border">
+                        <div class="card-header d-flex justify-content-between align-items-center border-0">
+                            <div class="card-header-title">
+                                <h3 class="text-dark-2 mb-2 h4">{{ trans('lang.event_list') }}</h3>
+                                <p class="mb-0 text-dark-2">{{ trans('lang.event_list_help') }}</p>
+                            </div>
+                            <div class="card-header-right d-flex align-items-center">
+                                <form method="GET" action="{{ route('events') }}" class="d-flex align-items-center" id="eventFilter">
+                                    <div class="select-box pl-3">
+                                        <select name="status" class="form-control" id="event_status_filter" onchange="this.form.submit()">
+                                            <option value="">{{ trans('lang.event_all_statuses') }}</option>
+                                            @foreach ($states as $s)
+                                                <option value="{{ $s }}" {{ $f['status'] === $s ? 'selected' : '' }}>{{ trans('lang.event_state_' . $s) }}</option>
+                                            @endforeach
+                                            <option value="draft" {{ $f['status'] === 'draft' ? 'selected' : '' }}>{{ trans('lang.event_draft') }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="select-box pl-3">
+                                        <select name="category" class="form-control" onchange="this.form.submit()">
+                                            <option value="">{{ trans('lang.event_all_categories') }}</option>
+                                            @foreach ($categories as $id => $c)
+                                                <option value="{{ $id }}" {{ $f['category'] === $id ? 'selected' : '' }}>{{ $c['name'] }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </form>
+                                @if (in_array('events.create', $eventPerms))
+                                    <div class="card-header-btn ml-3 mr-3">
+                                        <a class="btn-primary btn rounded-full" href="{{ route('events.create') }}"><i class="mdi mdi-plus mr-2"></i>{{ trans('lang.event_create') }}</a>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive m-t-10">
+                                <table id="eventTable" class="display nowrap table table-hover table-striped table-bordered table event-datatable" cellspacing="0" width="100%" data-empty="{{ trans('lang.event_none') }}">
+                                    <thead>
+                                        <tr>
+                                            <th class="no-sort">{{ trans('lang.actions') }}</th>
+                                            <th>{{ trans('lang.event_info') }}</th>
+                                            <th>{{ trans('lang.event_date') }}</th>
+                                            <th>{{ trans('lang.event_venue') }}</th>
+                                            <th>{{ trans('lang.event_from_price') }}</th>
+                                            <th>{{ trans('lang.event_tickets_sold') }}</th>
+                                            <th>{{ trans('lang.status') }}</th>
+                                            <th>{{ trans('lang.event_published') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach ($rows as $e)
+                                        <tr>
+                                            <td>
+                                                <span class="action-btn">
+                                                    <a href="{{ route('events.show', $e['id']) }}" data-toggle="tooltip" data-bs-original-title="{{ trans('lang.view') }}" title="{{ trans('lang.view') }}"><i class="mdi mdi-eye"></i></a>
+                                                    @if (in_array('events.edit', $eventPerms))
+                                                        <a href="{{ route('events.edit', $e['id']) }}" data-toggle="tooltip" data-bs-original-title="{{ trans('lang.edit') }}" title="{{ trans('lang.edit') }}"><i class="mdi mdi-lead-pencil"></i></a>
+                                                    @endif
+                                                    @if (in_array('events.delete', $eventPerms) && (int)($e['ticketsSold'] ?? 0) === 0)
+                                                        <form method="POST" action="{{ route('events.delete', $e['id']) }}" class="d-inline" onsubmit="return confirm({{ json_encode(trans('lang.event_delete_confirm')) }})">
+                                                            @csrf
+                                                            <a href="javascript:void(0)" onclick="$(this).closest('form').submit()" data-toggle="tooltip" data-bs-original-title="{{ trans('lang.delete') }}" title="{{ trans('lang.delete') }}"><i class="mdi mdi-delete"></i></a>
+                                                        </form>
+                                                    @endif
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    @if (!empty($e['image']))<img src="{{ $e['image'] }}" alt="" class="img-circle img-size-32 mr-2" style="width:50px;height:50px;object-fit:cover;border-radius:6px">@endif
+                                                    <div>
+                                                        <a href="{{ route('events.show', $e['id']) }}" class="font-semibold">{{ $e['title'] ?? '' }}</a>
+                                                        <div class="small text-muted">{{ $e['categoryName'] ?? '' }} · {{ $e['organizerName'] ?? '' }} · {{ $regions[$e['regionId'] ?? '']['name'] ?? '' }}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td data-order="{{ ($e['startAt'] ?? null) instanceof \DateTimeInterface ? $e['startAt']->getTimestamp() : 0 }}">{{ EventTickets::display($e['startAt'] ?? null, $e['timezone'] ?? null) }}</td>
+                                            <td>{{ $e['venueName'] ?? '' }}</td>
+                                            <td data-order="{{ $e['fromPrice'] ?? 0 }}">{{ isset($e['fromPrice']) && $e['fromPrice'] !== null ? EventTickets::amount($e['fromPrice'], $e['currency'] ?? '') : '' }}</td>
+                                            <td data-order="{{ (int)($e['ticketsSold'] ?? 0) }}">{{ (int)($e['ticketsSold'] ?? 0) }} / {{ (int)($e['totalQuantity'] ?? 0) }}</td>
+                                            <td>@include('events._pill', ['state' => EventTickets::availability($e)])</td>
+                                            <td>@if (!empty($e['isPublished']))<span class="badge badge-success">{{ trans('lang.yes') }}</span>@else<span class="badge badge-secondary">{{ trans('lang.event_draft') }}</span>@endif</td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+@endsection
+@section('scripts')
+@include('events._datatable')
 @endsection

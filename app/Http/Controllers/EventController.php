@@ -28,38 +28,131 @@ class EventController extends Controller
     public function dashboard($sectionId = null)
     {
         $db = app(Firestore::class);
+        $request = request();
         $error = null;
         $events = [];
         $orders = [];
         $sections = [];
+        $organizers = [];
+        $section = null;
         try {
             $sections = EventTickets::sections($db);
             $sectionId = isset($sections[$sectionId]) ? $sectionId : EventTickets::currentSection($sections);
+            $section = $sectionId !== '' ? $db->get('sections/' . $sectionId) : null;
             $events = $this->visibleEvents($db, $sectionId);
             $orders = EventSalesController::visibleOrders($db, $sectionId, '');
+            foreach ($db->query('event_organizers') as $r) {
+                $organizers[$r['id']] = $r['data'] + ['id' => $r['id']];
+            }
         } catch (\Throwable $e) {
             report($e);
             $error = trans('lang.event_read_error');
         }
-        $now = new \DateTimeImmutable('now');
-        $upcoming = array_values(array_filter($events, function ($e) use ($now) {
-            return ($e['startAt'] ?? null) instanceof \DateTimeInterface && $e['startAt'] >= $now && ($e['status'] ?? 'active') !== 'canceled';
-        }));
-        usort($upcoming, function ($a, $b) { return $a['startAt'] <=> $b['startAt']; });
-        $tickets = 0;
-        foreach ($events as $e) {
-            $tickets += (int)($e['ticketsSold'] ?? 0);
+
+        // the period of the "Filter by" bar, as on the other dashboards: all, a year, a month or two dates
+        $tz = new \DateTimeZone(config('app.timezone'));
+        $now = new \DateTimeImmutable('now', $tz);
+        $view = in_array($request->query('view'), ['year', 'month', 'custom'], true) ? $request->query('view') : '';
+        $year = (int)$request->query('year', $now->format('Y'));
+        $year = $year >= 2000 && $year <= 2100 ? $year : (int)$now->format('Y');
+        $month = (int)$request->query('month', $now->format('n'));
+        $month = $month >= 1 && $month <= 12 ? $month : (int)$now->format('n');
+        $from = $to = null;
+        if ($view === 'year') {
+            $from = new \DateTimeImmutable($year . '-01-01 00:00:00', $tz);
+            $to = $from->modify('+1 year');
+        } elseif ($view === 'month') {
+            $from = new \DateTimeImmutable(sprintf('%04d-%02d-01 00:00:00', $year, $month), $tz);
+            $to = $from->modify('+1 month');
+        } elseif ($view === 'custom') {
+            $a = \DateTimeImmutable::createFromFormat('!Y-m-d', (string)$request->query('start'), $tz);
+            $b = \DateTimeImmutable::createFromFormat('!Y-m-d', (string)$request->query('end'), $tz);
+            if ($a && $b && $a <= $b) {
+                $from = $a;
+                $to = $b->modify('+1 day');
+            } else {
+                $view = '';
+            }
         }
+        $inPeriod = array_values(array_filter($orders, function ($o) use ($from, $to) {
+            $at = $o['createdAt'] ?? null;
+            return !$from || ($at instanceof \DateTimeInterface && $at >= $from && $at < $to);
+        }));
+        $paid = array_values(array_filter($inPeriod, function ($o) { return ($o['status'] ?? '') === 'paid'; }));
+        $totals = EventSalesController::totals($inPeriod);
+        // the charts show one currency: the one with the most sales
+        $currency = '';
+        foreach ($totals as $cur => $t) {
+            if ($currency === '' || $t['total'] > $totals[$currency]['total']) {
+                $currency = (string)$cur;
+            }
+        }
+        $chartYear = $view === 'custom' && $from ? (int)$from->format('Y') : ($view !== '' ? $year : (int)$now->format('Y'));
+        $sales = array_fill(0, 12, 0);
+        $commission = array_fill(0, 12, 0);
+        foreach ($orders as $o) {
+            $at = $o['createdAt'] ?? null;
+            if (($o['status'] ?? '') !== 'paid' || (string)($o['currency'] ?? '') !== $currency || !$at instanceof \DateTimeInterface) {
+                continue;
+            }
+            $local = \DateTimeImmutable::createFromInterface($at)->setTimezone($tz);
+            if ((int)$local->format('Y') === $chartYear) {
+                $m = (int)$local->format('n') - 1;
+                $sales[$m] += is_numeric($o['total'] ?? null) ? $o['total'] : 0;
+                $commission[$m] += is_numeric($o['commission'] ?? null) ? $o['commission'] : 0;
+            }
+        }
+        $status = ['paid' => 0, 'refunded' => 0, 'canceled' => 0];
+        foreach ($inPeriod as $o) {
+            $st = (string)($o['status'] ?? '');
+            if (isset($status[$st])) {
+                $status[$st]++;
+            }
+        }
+        // top events and organizers of the period, by tickets sold
+        $titles = array_column($events, 'title', 'id');
+        $topEvents = [];
+        $topOrganizers = [];
+        foreach ($paid as $o) {
+            $e = (string)($o['eventId'] ?? '');
+            $topEvents[$e] = $topEvents[$e] ?? ['id' => $e, 'name' => $titles[$e] ?? ($o['eventTitle'] ?? $e), 'tickets' => 0, 'amount' => 0, 'currency' => $o['currency'] ?? ''];
+            $topEvents[$e]['tickets'] += (int)($o['quantity'] ?? 0);
+            $topEvents[$e]['amount'] += is_numeric($o['total'] ?? null) ? $o['total'] : 0;
+            $g = (string)($o['organizerId'] ?? '');
+            if ($g !== '') {
+                $topOrganizers[$g] = $topOrganizers[$g] ?? ['id' => $g, 'name' => $organizers[$g]['name'] ?? $g, 'tickets' => 0, 'amount' => 0, 'currency' => $o['currency'] ?? ''];
+                $topOrganizers[$g]['tickets'] += (int)($o['quantity'] ?? 0);
+                $topOrganizers[$g]['amount'] += is_numeric($o['organizerAmount'] ?? null) ? $o['organizerAmount'] : 0;
+            }
+        }
+        $byTickets = function ($a, $b) { return $b['tickets'] <=> $a['tickets'] ?: $b['amount'] <=> $a['amount']; };
+        usort($topEvents, $byTickets);
+        usort($topOrganizers, $byTickets);
+        $upcoming = array_filter($events, function ($e) use ($now) {
+            return ($e['startAt'] ?? null) instanceof \DateTimeInterface && $e['startAt'] >= $now && ($e['status'] ?? 'active') !== 'canceled';
+        });
+        $latest = array_slice($inPeriod, 0, 10);
         return view('events.dashboard', [
             'sectionName' => $sections[$sectionId] ?? '',
+            'serviceType' => (string)($section['data']['serviceType'] ?? 'Event Service'),
+            'filter' => ['view' => $view, 'year' => $year, 'month' => $month, 'start' => $view === 'custom' ? $from->format('Y-m-d') : '',
+                'end' => $view === 'custom' ? $to->modify('-1 day')->format('Y-m-d') : ''],
+            'years' => range((int)$now->format('Y'), (int)$now->format('Y') - 5),
+            'totals' => $totals,
+            'currency' => $currency,
+            'ordersCount' => count($inPeriod),
+            'ticketsSold' => array_sum(array_map(function ($o) { return (int)($o['quantity'] ?? 0); }, $paid)),
             'eventCount' => count($events),
-            'publishedCount' => count(array_filter($events, function ($e) { return !empty($e['isPublished']); })),
-            'upcoming' => array_slice($upcoming, 0, 5),
             'upcomingCount' => count($upcoming),
-            'ticketsSold' => $tickets,
-            'totals' => EventSalesController::totals($orders),
-            'latest' => array_slice($orders, 0, 10),
-            'names' => EventSalesController::customerNames($db, array_slice($orders, 0, 10)),
+            'organizerCount' => count(array_filter($organizers, function ($o) { return ($o['isActive'] ?? true) !== false; })),
+            'status' => $status,
+            'chartYear' => $chartYear,
+            'sales' => $sales,
+            'commission' => $commission,
+            'topEvents' => array_slice($topEvents, 0, 5),
+            'topOrganizers' => array_slice($topOrganizers, 0, 5),
+            'latest' => $latest,
+            'names' => EventSalesController::customerNames($db, $latest),
             'error' => $error,
         ]);
     }
@@ -81,6 +174,7 @@ class EventController extends Controller
             report($e);
             $error = trans('lang.event_read_error');
         }
+        $all = $rows;
         $f = [
             'status' => (string)$request->query('status', ''),
             'category' => (string)$request->query('category', ''),
@@ -100,7 +194,14 @@ class EventController extends Controller
             $y = $b['startAt'] ?? null;
             return ($y instanceof \DateTimeInterface ? $y->getTimestamp() : 0) <=> ($x instanceof \DateTimeInterface ? $x->getTimestamp() : 0);
         });
-        return view('events.index', compact('rows', 'categories', 'regions', 'sections', 'f', 'error'));
+        $summary = ['total' => count($all), 'onSale' => 0, 'tickets' => 0, 'stopped' => 0];   // the cards above the list
+        foreach ($all as $e) {
+            $state = EventTickets::availability($e);
+            $summary['onSale'] += in_array($state, ['available', 'almost_sold_out'], true) && !empty($e['isPublished']) ? 1 : 0;
+            $summary['stopped'] += in_array($state, ['canceled', 'postponed'], true) ? 1 : 0;
+            $summary['tickets'] += (int)($e['ticketsSold'] ?? 0);
+        }
+        return view('events.index', compact('rows', 'categories', 'regions', 'sections', 'f', 'error', 'summary'));
     }
 
     public function create()

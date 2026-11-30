@@ -33,17 +33,18 @@
     $checked = function ($k, $default) use ($e) { return old('_token') ? (old($k) ? 'checked' : '') : ((($e[$k] ?? $default)) ? 'checked' : ''); };
 @endphp
 <div class="page-wrapper">
-    @include('events._top', ['pageTitle' => $title, 'tab' => 'events'])
-    <div class="container-fluid">
-        @if (!$sections)
-            <div class="alert alert-warning">{{ trans('lang.event_no_section') }}</div>
-        @endif
-        <div class="card border">
+    @include('events._top', ['pageTitle' => $title, 'crumbs' => [trans('lang.event_plural') => route('events')]])
+    <form method="POST" action="{{ $event ? route('events.update', $event['id']) : route('events.store') }}" id="eventForm">
+        @csrf
+        <div>
             <div class="card-body">
-                <form method="POST" action="{{ $event ? route('events.update', $event['id']) : route('events.store') }}" id="eventForm">
-                    @csrf
+                @if (!$sections)
+                    <div class="alert alert-warning">{{ trans('lang.event_no_section') }}</div>
+                @endif
+                <div class="row vendor_payout_create">
+                    <div class="vendor_payout_create-inner">
                     <fieldset>
-                        <legend><i class="mdi mdi-calendar-star mr-2"></i>{{ trans('lang.event_general') }}</legend>
+                        <legend>{{ trans('lang.event_general') }}</legend>
                         <div class="form-group row width-100">
                             <label class="col-3 control-label" for="ev_title">{{ trans('lang.event_name') }} *</label>
                             <div class="col-7"><input type="text" class="form-control" id="ev_title" name="title" maxlength="150" required value="{{ $v('title') }}"></div>
@@ -99,7 +100,7 @@
                     </fieldset>
 
                     <fieldset>
-                        <legend><i class="mdi mdi-map-marker mr-2"></i>{{ trans('lang.event_date_venue') }}</legend>
+                        <legend>{{ trans('lang.event_date_venue') }}</legend>
                         <div class="form-group row width-50">
                             <label class="col-3 control-label" for="ev_start">{{ trans('lang.event_start') }} *</label>
                             <div class="col-7"><input type="datetime-local" class="form-control" id="ev_start" name="startAt" required value="{{ old('startAt', EventTickets::localInput($e['startAt'] ?? null, $tz)) }}"></div>
@@ -132,7 +133,7 @@
                     </fieldset>
 
                     <fieldset>
-                        <legend><i class="mdi mdi-ticket mr-2"></i>{{ trans('lang.event_ticket_types') }}</legend>
+                        <legend>{{ trans('lang.event_ticket_types') }}</legend>
                         <p class="text-muted">{{ trans('lang.event_ticket_types_help') }}</p>
                         <div class="table-responsive">
                             <table class="table table-bordered" id="ticketTypeTable">
@@ -155,7 +156,7 @@
                     </fieldset>
 
                     <fieldset>
-                        <legend><i class="mdi mdi-text mr-2"></i>{{ trans('lang.event_page_content') }}</legend>
+                        <legend>{{ trans('lang.event_page_content') }}</legend>
                         @foreach (['description' => 'lang.description', 'program' => 'lang.event_program', 'practicalInfo' => 'lang.event_practical', 'conditions' => 'lang.event_conditions'] as $k => $label)
                             <div class="form-group row width-100">
                                 <label class="col-3 control-label" for="ev_{{ $k }}">{{ trans($label) }}</label>
@@ -165,7 +166,7 @@
                     </fieldset>
 
                     <fieldset>
-                        <legend><i class="mdi mdi-file-pdf mr-2"></i>{{ trans('lang.event_documents') }}</legend>
+                        <legend>{{ trans('lang.event_documents') }}</legend>
                         <p class="text-muted">{{ trans('lang.event_documents_help') }}</p>
                         <div id="eventDocuments">
                             @foreach ($docs as $d)
@@ -185,7 +186,7 @@
                     </fieldset>
 
                     <fieldset>
-                        <legend><i class="mdi mdi-cash-multiple mr-2"></i>{{ trans('lang.event_status_commission') }}</legend>
+                        <legend>{{ trans('lang.event_status_commission') }}</legend>
                         <div class="form-group row width-50">
                             <label class="col-3 control-label" for="ev_status">{{ trans('lang.status') }}</label>
                             @php $wasCanceled = ($e['status'] ?? '') === 'canceled'; @endphp
@@ -217,15 +218,15 @@
                             <div class="col-7"><input type="number" class="form-control" id="ev_commission_value" name="commission_value" min="0" step="any" value="{{ $cValue }}"></div>
                         </div>
                     </fieldset>
-
-                    <div class="form-group col-12 text-center btm-btn">
-                        <button type="submit" class="btn btn-primary event-save-btn"><i class="fa fa-save"></i> {{ trans('lang.save') }}</button>
-                        <a href="{{ $event ? route('events.show', $event['id']) : route('events') }}" class="btn btn-default"><i class="fa fa-undo"></i> {{ trans('lang.cancel') }}</a>
                     </div>
-                </form>
+                </div>
             </div>
         </div>
-    </div>
+        <div class="form-group col-12 text-center btm-btn">
+            <button type="submit" class="btn btn-primary save-form-btn event-save-btn"><i class="fa fa-save"></i> {{ trans('lang.save') }}</button>
+            <a href="{{ $event ? route('events.show', $event['id']) : route('events') }}" class="btn btn-default"><i class="fa fa-undo"></i>{{ trans('lang.cancel') }}</a>
+        </div>
+    </form>
 </div>
 
 <template id="ticketTypeTemplate">
