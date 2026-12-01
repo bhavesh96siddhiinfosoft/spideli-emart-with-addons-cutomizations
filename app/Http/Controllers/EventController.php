@@ -228,8 +228,10 @@ class EventController extends Controller
         $orders = [];
         $error = null;
         $section = null;
+        $organizer = null;
         try {
             $section = $db->get('sections/' . ($event['sectionId'] ?? '_'));
+            $organizer = preg_match(EventTickets::ID, (string)($event['organizerId'] ?? '')) ? $db->get('event_organizers/' . $event['organizerId']) : null;
             foreach ($db->query('event_orders', [['eventId', '==', $event['id']]], [], 1000) as $r) {
                 $orders[] = $r['data'] + ['id' => $r['id']];
             }
@@ -249,6 +251,7 @@ class EventController extends Controller
             'names' => EventSalesController::customerNames($db, $orders),
             'regionName' => $regions[$event['regionId'] ?? '']['name'] ?? ($event['regionId'] ?? ''),
             'sectionName' => $section['data']['name'] ?? '',
+            'organizer' => $organizer['data'] ?? [],
             'paidLeft' => count(array_filter($orders, function ($o) { return ($o['status'] ?? '') === 'paid'; })),
             'error' => $error,
         ]);
@@ -281,6 +284,42 @@ class EventController extends Controller
         return redirect()->route('events')->with('event_ok', trans('lang.event_deleted'));
     }
 
+    /** The Published / Featured switches of the list: POST field (isPublished|isFeatured), value (1|0). JSON. */
+    public function toggle(Request $request, $id)
+    {
+        $field = (string)$request->input('field');
+        if (!in_array($field, ['isPublished', 'isFeatured'], true) || !($event = $this->event($id))) {
+            return response()->json(['ok' => false, 'message' => trans('lang.event_not_found')], 404);
+        }
+        $on = $request->boolean('value');
+        $db = app(Firestore::class);
+        $db->batch([$db->write('update', 'events/' . $event['id'], [$field => $on, 'updatedAt' => Value::serverTimestamp()])]);
+        return response()->json(['ok' => true, 'value' => $on,
+            'message' => trans('lang.event_switch_' . ($field === 'isPublished' ? 'published' : 'featured') . '_' . ($on ? 'on' : 'off'), ['name' => $event['title'] ?? ''])]);
+    }
+
+    /** Deletes the chosen events that have no sales. JSON: deleted, skipped, message. */
+    public function destroyMany(Request $request)
+    {
+        $db = app(Firestore::class);
+        $deleted = 0;
+        $skipped = [];
+        foreach (array_slice(array_unique(array_filter((array)$request->input('ids', []), 'is_string')), 0, 200) as $id) {
+            $event = $this->event($id);
+            if (!$event) {
+                continue;
+            }
+            if ((int)($event['ticketsSold'] ?? 0) > 0 || $db->query('event_orders', [['eventId', '==', $event['id']]], [], 1)) {
+                $skipped[] = (string)($event['title'] ?? $id);
+                continue;
+            }
+            $db->batch([$db->write('delete', 'events/' . $event['id'], [])]);
+            $deleted++;
+        }
+        return response()->json(['ok' => true, 'deleted' => $deleted, 'skipped' => $skipped,
+            'message' => trans('lang.event_deleted_n', ['n' => $deleted]) . ($skipped ? ' ' . trans('lang.event_not_deleted_sales', ['names' => implode(', ', $skipped)]) : '')]);
+    }
+
     // ------------------------------------------------------------------------------------------------------------
 
     private function form($event)
@@ -293,6 +332,7 @@ class EventController extends Controller
             'types' => $event ? EventTickets::types($event) : [],
             'sections' => $sections,
             'currentSection' => EventTickets::currentSection($sections),
+            'sectionName' => $sections[$event['sectionId'] ?? ''] ?? ($sections[EventTickets::currentSection($sections)] ?? (reset($sections) ?: '')),
             'regions' => $regions,
             'categories' => $this->names($db, 'event_categories', 'title', $event['categoryId'] ?? null),
             'organizers' => $this->names($db, 'event_organizers', 'name', $event['organizerId'] ?? null),
@@ -311,13 +351,14 @@ class EventController extends Controller
         $text = 'nullable|string|max:5000';
         $data = $request->validate([
             'title' => 'required|string|max:150',
-            'sectionId' => ['required', 'string', function ($a, $v, $fail) use ($sections) { if (!isset($sections[$v])) { $fail(trans('lang.event_bad_section')); } }],
             'regionId' => ['required', 'string', function ($a, $v, $fail) use ($regions) { if (!isset($regions[$v])) { $fail(trans('lang.event_bad_region')); } }],
             'categoryId' => ['required', 'string', function ($a, $v, $fail) use ($categories) { if (!isset($categories[$v])) { $fail(trans('lang.event_bad_category')); } }],
             'organizerId' => ['required', 'string', function ($a, $v, $fail) use ($organizers) { if (!isset($organizers[$v])) { $fail(trans('lang.event_bad_organizer')); } }],
             'image' => ['required', 'string', 'max:1000', 'regex:#^https://#i'],
-            'startAt' => 'required|date_format:Y-m-d\TH:i',
-            'endAt' => 'nullable|date_format:Y-m-d\TH:i',
+            'eventDate' => 'required|date_format:Y-m-d',
+            'startTime' => 'required|date_format:H:i',
+            'endTime' => 'nullable|date_format:H:i',
+            'endDate' => 'nullable|date_format:Y-m-d',
             'venueName' => 'required|string|max:150',
             'venueAddress' => 'nullable|string|max:300',
             'latitude' => 'nullable|numeric|between:-90,90',
@@ -349,11 +390,31 @@ class EventController extends Controller
         if ($data['commission_mode'] === 'percentage' && (float)$data['commission_value'] > 100) {
             $fail('commission_value', trans('lang.event_commission_max'));
         }
+        // the event belongs to its Event section: its own, else the one chosen in the header, else the only / first one
+        $sectionId = (string)($existing['sectionId'] ?? '');
+        if (!isset($sections[$sectionId])) {
+            $sectionId = EventTickets::currentSection($sections) ?: (string)array_key_first($sections);
+        }
+        if ($sectionId === '' || !isset($sections[$sectionId])) {
+            $fail('title', trans('lang.event_no_section'));
+        }
+        // one date, a start time and an end time; an end at or before the start ends after midnight (21:00 - 00:00);
+        // an end date only for an event over several days
         $tz = EventTickets::timezoneFor($regions[$data['regionId']]['countryCode'] ?? '');
-        $start = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $data['startAt'], new \DateTimeZone($tz));
-        $end = !empty($data['endAt']) ? \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $data['endAt'], new \DateTimeZone($tz)) : null;
-        if ($end && $end < $start) {
-            $fail('endAt', trans('lang.event_end_before_start'));
+        $zone = new \DateTimeZone($tz);
+        $start = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $data['eventDate'] . ' ' . $data['startTime'], $zone);
+        $end = null;
+        if (!empty($data['endTime'])) {
+            $endDay = !empty($data['endDate']) ? $data['endDate'] : $data['eventDate'];
+            $end = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $endDay . ' ' . $data['endTime'], $zone);
+            if (empty($data['endDate']) && $end <= $start) {
+                $end = $end->modify('+1 day');
+            }
+            if ($end <= $start) {
+                $fail('endTime', trans('lang.event_end_before_start'));
+            }
+        } elseif (!empty($data['endDate'])) {
+            $fail('endTime', trans('lang.event_end_time_required'));
         }
 
         // ticket types from the rows of the form
@@ -384,7 +445,7 @@ class EventController extends Controller
         $currency = $regions[$data['regionId']]['currency'] ?? '';
         $commission = $data['commission_mode'] === 'section' ? null
             : ['type' => $data['commission_mode'], 'value' => (float)$data['commission_value']];
-        $db->transaction(function ($t) use ($id, $data, $posted, $docs, $start, $end, $tz, $currency, $commission, $categories, $organizers, $request, $fail) {
+        $db->transaction(function ($t) use ($id, $data, $sectionId, $posted, $docs, $start, $end, $tz, $currency, $commission, $categories, $organizers, $request, $fail) {
             $old = $t->get('events/' . $id);
             if (($old['data']['status'] ?? '') === 'canceled' && $data['status'] !== 'canceled') {
                 $fail('status', trans('lang.event_canceled_final'));   // its buyers are refunded
@@ -419,7 +480,7 @@ class EventController extends Controller
             $o = $old['data'] ?? [];
             $doc = [
                 'id' => $id,
-                'sectionId' => $data['sectionId'],
+                'sectionId' => $sectionId,
                 'regionId' => $data['regionId'],
                 'currency' => $currency,
                 'timezone' => $tz,

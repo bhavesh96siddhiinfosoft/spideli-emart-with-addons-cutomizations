@@ -73,7 +73,8 @@ class EventOrganizerController extends Controller
             'name' => 'required|string|max:120',
             'description' => 'nullable|string|max:2000',
             'logo' => ['nullable', 'string', 'max:1000', 'regex:#^https://#i'],
-            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+() .-]*$/'],
+            'countryCode' => ['nullable', 'string', 'regex:/^[0-9]{1,4}$/'],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9 ]*$/'],
             'email' => 'nullable|email|max:150',
             'website' => ['nullable', 'string', 'max:300', 'regex:#^https?://#i'],
         ]);
@@ -88,7 +89,10 @@ class EventOrganizerController extends Controller
             'name' => trim($data['name']),
             'description' => trim((string)($data['description'] ?? '')),
             'logo' => (string)($data['logo'] ?? ''),
-            'phone' => trim((string)($data['phone'] ?? '')),
+            // the phone as on the user form: a country code chosen from the list, and the number
+            'countryCode' => ($cc = (string)($data['countryCode'] ?? '')) !== '' ? '+' . $cc : '',
+            'phoneNumber' => $num = preg_replace('/\s+/', '', (string)($data['phone'] ?? '')),
+            'phone' => $num !== '' ? trim(($cc !== '' ? '+' . $cc . ' ' : '') . $num) : '',
             'email' => trim((string)($data['email'] ?? '')),
             'website' => trim((string)($data['website'] ?? '')),
             'isActive' => $request->boolean('isActive'),
@@ -110,5 +114,41 @@ class EventOrganizerController extends Controller
         }
         $db->batch([$db->write('delete', 'event_organizers/' . $id, [])]);
         return redirect()->route('event-organizers')->with('event_ok', trans('lang.event_organizer_deleted'));
+    }
+
+    /** The Active switch of the list: POST value (1|0). JSON. */
+    public function toggle(Request $request, $id)
+    {
+        $db = app(Firestore::class);
+        $doc = preg_match(EventTickets::ID, (string)$id) ? $db->get('event_organizers/' . $id) : null;
+        if (!$doc) {
+            return response()->json(['ok' => false, 'message' => trans('lang.event_not_found')], 404);
+        }
+        $on = $request->boolean('value');
+        $db->batch([$db->write('update', 'event_organizers/' . $id, ['isActive' => $on, 'updatedAt' => Value::serverTimestamp()])]);
+        return response()->json(['ok' => true, 'value' => $on,
+            'message' => trans('lang.event_switch_active_' . ($on ? 'on' : 'off'), ['name' => $doc['data']['name'] ?? ''])]);
+    }
+
+    /** Deletes the chosen ones that no event uses. JSON: deleted, skipped, message. */
+    public function destroyMany(Request $request)
+    {
+        $db = app(Firestore::class);
+        $deleted = 0;
+        $skipped = [];
+        foreach (array_slice(array_unique(array_filter((array)$request->input('ids', []), 'is_string')), 0, 200) as $id) {
+            $doc = preg_match(EventTickets::ID, $id) ? $db->get('event_organizers/' . $id) : null;
+            if (!$doc) {
+                continue;
+            }
+            if ($db->query('events', [['organizerId', '==', $id]], [], 1)) {
+                $skipped[] = (string)($doc['data']['name'] ?? $id);
+                continue;
+            }
+            $db->batch([$db->write('delete', 'event_organizers/' . $id, [])]);
+            $deleted++;
+        }
+        return response()->json(['ok' => true, 'deleted' => $deleted, 'skipped' => $skipped,
+            'message' => trans('lang.event_deleted_n', ['n' => $deleted]) . ($skipped ? ' ' . trans('lang.event_not_deleted_used', ['names' => implode(', ', $skipped)]) : '')]);
     }
 }

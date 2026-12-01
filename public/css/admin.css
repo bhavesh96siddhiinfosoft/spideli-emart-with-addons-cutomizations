@@ -456,3 +456,31 @@ ul.rating {
 #businessAccountTable .business-document-link:hover {
     text-decoration: none;
 }
+
+/* ---- F5 Event form select2 (Region, Category, Organizer) ----
+   Same theme rules as the service group box: the global
+   .select2.select2-container pulls a select2 out of flow and the __rendered
+   max-width truncates it. Undone here for the event form's dropdowns only. */
+.event-select2-box .select2.select2-container {
+    position: relative !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: auto !important;
+    width: 100% !important;
+}
+
+.event-select2-box .select2.select2-container .select2-selection--single {
+    height: 38px;
+    border: 1px solid #b1b8bb;
+    border-radius: 4px;
+}
+
+.event-select2-box .select2-container--default .select2-selection--single .select2-selection__rendered {
+    max-width: none !important;
+    line-height: 36px;
+    padding-left: 10px;
+}
+
+.event-select2-box .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 36px;
+}

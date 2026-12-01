@@ -820,9 +820,11 @@ Route::middleware(['permission:events,events.edit'])->group(function () {
     Route::get('/events/edit/{id}', [App\Http\Controllers\EventController::class, 'edit'])->name('events.edit');
     Route::post('/events/edit/{id}', [App\Http\Controllers\EventController::class, 'update'])->name('events.update');
     Route::post('/events/refund/{id}', [App\Http\Controllers\EventController::class, 'refund'])->name('events.refund');
+    Route::post('/events/toggle/{id}', [App\Http\Controllers\EventController::class, 'toggle'])->name('events.toggle');
 });
 Route::middleware(['permission:events,events.delete'])->group(function () {
     Route::post('/events/delete/{id}', [App\Http\Controllers\EventController::class, 'destroy'])->name('events.delete');
+    Route::post('/events/delete-many', [App\Http\Controllers\EventController::class, 'destroyMany'])->name('events.delete-many');
 });
 Route::middleware(['permission:event-categories,event.categories'])->group(function () {
     Route::get('/event-categories', [App\Http\Controllers\EventCategoryController::class, 'index'])->name('event-categories');
@@ -834,9 +836,11 @@ Route::middleware(['permission:event-categories,event.categories.create'])->grou
 Route::middleware(['permission:event-categories,event.categories.edit'])->group(function () {
     Route::get('/event-categories/edit/{id}', [App\Http\Controllers\EventCategoryController::class, 'edit'])->name('event-categories.edit');
     Route::post('/event-categories/edit/{id}', [App\Http\Controllers\EventCategoryController::class, 'update'])->name('event-categories.update');
+    Route::post('/event-categories/toggle/{id}', [App\Http\Controllers\EventCategoryController::class, 'toggle'])->name('event-categories.toggle');
 });
 Route::middleware(['permission:event-categories,event.categories.delete'])->group(function () {
     Route::post('/event-categories/delete/{id}', [App\Http\Controllers\EventCategoryController::class, 'destroy'])->name('event-categories.delete');
+    Route::post('/event-categories/delete-many', [App\Http\Controllers\EventCategoryController::class, 'destroyMany'])->name('event-categories.delete-many');
 });
 Route::middleware(['permission:event-organizers,event.organizers'])->group(function () {
     Route::get('/event-organizers', [App\Http\Controllers\EventOrganizerController::class, 'index'])->name('event-organizers');
@@ -848,9 +852,11 @@ Route::middleware(['permission:event-organizers,event.organizers.create'])->grou
 Route::middleware(['permission:event-organizers,event.organizers.edit'])->group(function () {
     Route::get('/event-organizers/edit/{id}', [App\Http\Controllers\EventOrganizerController::class, 'edit'])->name('event-organizers.edit');
     Route::post('/event-organizers/edit/{id}', [App\Http\Controllers\EventOrganizerController::class, 'update'])->name('event-organizers.update');
+    Route::post('/event-organizers/toggle/{id}', [App\Http\Controllers\EventOrganizerController::class, 'toggle'])->name('event-organizers.toggle');
 });
 Route::middleware(['permission:event-organizers,event.organizers.delete'])->group(function () {
     Route::post('/event-organizers/delete/{id}', [App\Http\Controllers\EventOrganizerController::class, 'destroy'])->name('event-organizers.delete');
+    Route::post('/event-organizers/delete-many', [App\Http\Controllers\EventOrganizerController::class, 'destroyMany'])->name('event-organizers.delete-many');
 });
 Route::middleware(['permission:event-sales,event.sales'])->group(function () {
     Route::get('/event-sales', [App\Http\Controllers\EventSalesController::class, 'index'])->name('event-sales');

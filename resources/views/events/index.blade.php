@@ -59,19 +59,21 @@
                                 <table id="eventTable" class="display nowrap table table-hover table-striped table-bordered table event-datatable" cellspacing="0" width="100%" data-empty="{{ trans('lang.event_none') }}">
                                     <thead>
                                         <tr>
-                                            <th class="no-sort">{{ trans('lang.actions') }}</th>
-                                            <th>{{ trans('lang.event_info') }}</th>
-                                            <th>{{ trans('lang.event_date') }}</th>
-                                            <th>{{ trans('lang.event_venue') }}</th>
-                                            <th>{{ trans('lang.event_from_price') }}</th>
-                                            <th>{{ trans('lang.event_tickets_sold') }}</th>
-                                            <th>{{ trans('lang.status') }}</th>
-                                            <th>{{ trans('lang.event_published') }}</th>
+                                            @if (in_array('events.delete', $eventPerms))<th class="delete-all no-sort" data-priority="1"><input type="checkbox" id="is_active"><label class="col-3 control-label" for="is_active"><a id="deleteAll" class="do_not_delete" href="javascript:void(0)" data-url="{{ route('events.delete-many') }}"><i class="mdi mdi-delete"></i> {{ trans('lang.all') }}</a></label></th>@endif
+                                            <th class="no-sort" data-priority="1">{{ trans('lang.actions') }}</th>
+                                            <th data-priority="1">{{ trans('lang.event_info') }}</th>
+                                            <th data-priority="5">{{ trans('lang.event_date') }}</th>
+                                            <th data-priority="7">{{ trans('lang.event_from_price') }}</th>
+                                            <th data-priority="6">{{ trans('lang.event_tickets_sold') }}</th>
+                                            <th data-priority="4">{{ trans('lang.status') }}</th>
+                                            <th data-priority="2">{{ trans('lang.event_published') }}</th>
+                                            <th data-priority="3">{{ trans('lang.event_featured') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                     @foreach ($rows as $e)
                                         <tr>
+                                            @if (in_array('events.delete', $eventPerms))<td class="delete-all">@if ((int)($e['ticketsSold'] ?? 0) === 0)<input type="checkbox" id="is_open_{{ $e['id'] }}" class="is_open" dataId="{{ $e['id'] }}"><label class="col-3 control-label" for="is_open_{{ $e['id'] }}"></label>@endif</td>@endif
                                             <td>
                                                 <span class="action-btn">
                                                     <a href="{{ route('events.show', $e['id']) }}" data-toggle="tooltip" data-bs-original-title="{{ trans('lang.view') }}" title="{{ trans('lang.view') }}"><i class="mdi mdi-eye"></i></a>
@@ -86,21 +88,22 @@
                                                     @endif
                                                 </span>
                                             </td>
-                                            <td>
+                                            <td style="white-space:normal;min-width:240px">
                                                 <div class="d-flex align-items-center">
                                                     @if (!empty($e['image']))<img src="{{ $e['image'] }}" alt="" class="img-circle img-size-32 mr-2" style="width:50px;height:50px;object-fit:cover;border-radius:6px">@endif
                                                     <div>
                                                         <a href="{{ route('events.show', $e['id']) }}" class="font-semibold">{{ $e['title'] ?? '' }}</a>
                                                         <div class="small text-muted">{{ $e['categoryName'] ?? '' }} · {{ $e['organizerName'] ?? '' }} · {{ $regions[$e['regionId'] ?? '']['name'] ?? '' }}</div>
+                                                        @if (!empty($e['venueName']))<div class="small text-muted"><i class="mdi mdi-map-marker"></i> {{ $e['venueName'] }}</div>@endif
                                                     </div>
                                                 </div>
                                             </td>
                                             <td data-order="{{ ($e['startAt'] ?? null) instanceof \DateTimeInterface ? $e['startAt']->getTimestamp() : 0 }}">{{ EventTickets::display($e['startAt'] ?? null, $e['timezone'] ?? null) }}</td>
-                                            <td>{{ $e['venueName'] ?? '' }}</td>
                                             <td data-order="{{ $e['fromPrice'] ?? 0 }}">{{ isset($e['fromPrice']) && $e['fromPrice'] !== null ? EventTickets::amount($e['fromPrice'], $e['currency'] ?? '') : '' }}</td>
                                             <td data-order="{{ (int)($e['ticketsSold'] ?? 0) }}">{{ (int)($e['ticketsSold'] ?? 0) }} / {{ (int)($e['totalQuantity'] ?? 0) }}</td>
                                             <td>@include('events._pill', ['state' => EventTickets::availability($e)])</td>
-                                            <td>@if (!empty($e['isPublished']))<span class="badge badge-success">{{ trans('lang.yes') }}</span>@else<span class="badge badge-secondary">{{ trans('lang.event_draft') }}</span>@endif</td>
+                                            <td data-order="{{ !empty($e['isPublished']) ? 1 : 0 }}">@if (in_array('events.edit', $eventPerms))<label class="switch"><input type="checkbox" class="event-switch" data-url="{{ route('events.toggle', $e['id']) }}" data-field="isPublished" {{ !empty($e['isPublished']) ? 'checked' : '' }}><span class="slider round"></span></label>@else{!! !empty($e['isPublished']) ? '<span class="badge badge-success">' . e(trans('lang.yes')) . '</span>' : '<span class="badge badge-secondary">' . e(trans('lang.event_draft')) . '</span>' !!}@endif</td>
+                                            <td data-order="{{ !empty($e['isFeatured']) ? 1 : 0 }}">@if (in_array('events.edit', $eventPerms))<label class="switch"><input type="checkbox" class="event-switch" data-url="{{ route('events.toggle', $e['id']) }}" data-field="isFeatured" {{ !empty($e['isFeatured']) ? 'checked' : '' }}><span class="slider round"></span></label>@else{!! !empty($e['isFeatured']) ? '<span class="badge badge-success">' . e(trans('lang.yes')) . '</span>' : '<span class="badge badge-secondary">' . e(trans('lang.no')) . '</span>' !!}@endif</td>
                                         </tr>
                                     @endforeach
                                     </tbody>
@@ -116,4 +119,5 @@
 @endsection
 @section('scripts')
 @include('events._datatable')
+@include('events._list_js')
 @endsection

@@ -112,4 +112,40 @@ class EventCategoryController extends Controller
     {
         return substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(24))), 0, 20);
     }
+
+    /** The Active switch of the list: POST value (1|0). JSON. */
+    public function toggle(Request $request, $id)
+    {
+        $db = app(Firestore::class);
+        $doc = preg_match(EventTickets::ID, (string)$id) ? $db->get('event_categories/' . $id) : null;
+        if (!$doc) {
+            return response()->json(['ok' => false, 'message' => trans('lang.event_not_found')], 404);
+        }
+        $on = $request->boolean('value');
+        $db->batch([$db->write('update', 'event_categories/' . $id, ['isActive' => $on, 'updatedAt' => Value::serverTimestamp()])]);
+        return response()->json(['ok' => true, 'value' => $on,
+            'message' => trans('lang.event_switch_active_' . ($on ? 'on' : 'off'), ['name' => $doc['data']['title'] ?? ''])]);
+    }
+
+    /** Deletes the chosen ones that no event uses. JSON: deleted, skipped, message. */
+    public function destroyMany(Request $request)
+    {
+        $db = app(Firestore::class);
+        $deleted = 0;
+        $skipped = [];
+        foreach (array_slice(array_unique(array_filter((array)$request->input('ids', []), 'is_string')), 0, 200) as $id) {
+            $doc = preg_match(EventTickets::ID, $id) ? $db->get('event_categories/' . $id) : null;
+            if (!$doc) {
+                continue;
+            }
+            if ($db->query('events', [['categoryId', '==', $id]], [], 1)) {
+                $skipped[] = (string)($doc['data']['title'] ?? $id);
+                continue;
+            }
+            $db->batch([$db->write('delete', 'event_categories/' . $id, [])]);
+            $deleted++;
+        }
+        return response()->json(['ok' => true, 'deleted' => $deleted, 'skipped' => $skipped,
+            'message' => trans('lang.event_deleted_n', ['n' => $deleted]) . ($skipped ? ' ' . trans('lang.event_not_deleted_used', ['names' => implode(', ', $skipped)]) : '')]);
+    }
 }

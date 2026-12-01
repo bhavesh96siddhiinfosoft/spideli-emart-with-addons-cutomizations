@@ -37,6 +37,7 @@
                                 <table id="eventCategoryTable" class="display nowrap table table-hover table-striped table-bordered table event-datatable" cellspacing="0" width="100%" data-empty="{{ trans('lang.event_category_none') }}">
                                     <thead>
                                         <tr>
+                                            @if (in_array('event.categories.delete', $eventPerms))<th class="delete-all no-sort" data-priority="1"><input type="checkbox" id="is_active"><label class="col-3 control-label" for="is_active"><a id="deleteAll" class="do_not_delete" href="javascript:void(0)" data-url="{{ route('event-categories.delete-many') }}"><i class="mdi mdi-delete"></i> {{ trans('lang.all') }}</a></label></th>@endif
                                             <th class="no-sort">{{ trans('lang.actions') }}</th>
                                             <th>{{ trans('lang.title') }}</th>
                                             <th>{{ trans('lang.event_order') }}</th>
@@ -47,6 +48,7 @@
                                     <tbody>
                                     @foreach ($rows as $r)
                                         <tr>
+                                            @if (in_array('event.categories.delete', $eventPerms))<td class="delete-all"><input type="checkbox" id="is_open_{{ $r['id'] }}" class="is_open" dataId="{{ $r['id'] }}"><label class="col-3 control-label" for="is_open_{{ $r['id'] }}"></label></td>@endif
                                             <td>
                                                 <span class="action-btn">
                                                     @if (in_array('event.categories.edit', $eventPerms))
@@ -68,7 +70,7 @@
                                             </td>
                                             <td>{{ (int)($r['order'] ?? 0) }}</td>
                                             <td>{{ $used[$r['id']] ?? 0 }}</td>
-                                            <td>@if (($r['isActive'] ?? true) !== false)<span class="badge badge-success">{{ trans('lang.yes') }}</span>@else<span class="badge badge-secondary">{{ trans('lang.no') }}</span>@endif</td>
+                                            <td data-order="{{ ($r['isActive'] ?? true) !== false ? 1 : 0 }}">@if (in_array('event.categories.edit', $eventPerms))<label class="switch"><input type="checkbox" class="event-switch" data-url="{{ route('event-categories.toggle', $r['id']) }}" data-field="isActive" {{ (($r['isActive'] ?? true) !== false) ? 'checked' : '' }}><span class="slider round"></span></label>@else{!! (($r['isActive'] ?? true) !== false) ? '<span class="badge badge-success">' . e(trans('lang.yes')) . '</span>' : '<span class="badge badge-secondary">' . e(trans('lang.no')) . '</span>' !!}@endif</td>
                                         </tr>
                                     @endforeach
                                     </tbody>
@@ -84,4 +86,5 @@
 @endsection
 @section('scripts')
 @include('events._datatable')
+@include('events._list_js')
 @endsection
