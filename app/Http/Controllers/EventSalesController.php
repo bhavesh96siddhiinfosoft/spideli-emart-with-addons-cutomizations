@@ -57,6 +57,47 @@ class EventSalesController extends Controller
         ]);
     }
 
+    /** One ticket sale: the order, its customer, its event and its tickets (with their check-in). */
+    public function show($id)
+    {
+        $db = app(Firestore::class);
+        $doc = preg_match(EventTickets::ID, (string)$id) ? $db->get('event_orders/' . $id) : null;
+        $allowed = Regions::allowedIds();
+        if (!$doc || ($allowed && !in_array($doc['data']['regionId'] ?? '', $allowed, true))) {
+            return redirect()->route('event-sales')->with('event_error', trans('lang.event_not_found'));
+        }
+        $order = $doc['data'] + ['id' => $doc['id']];
+        $error = null;
+        $event = null;
+        $customer = null;
+        $tickets = [];
+        try {
+            $event = preg_match(EventTickets::ID, (string)($order['eventId'] ?? '')) ? $db->get('events/' . $order['eventId']) : null;
+            $customer = preg_match(EventTickets::ID, (string)($order['userId'] ?? '')) ? $db->get('users/' . $order['userId']) : null;
+            foreach ($db->query('event_tickets', [['orderId', '==', $order['id']]], [], 200) as $r) {
+                $tickets[] = $r['data'] + ['id' => $r['id']];
+            }
+            usort($tickets, function ($a, $b) { return strnatcmp($a['id'], $b['id']); });
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.event_read_error');
+        }
+        $regionName = '';
+        try {
+            $regionName = (new Regions($db))->name((string)($order['regionId'] ?? ''));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        return view('events.sale', [
+            'order' => $order,
+            'event' => $event ? $event['data'] + ['id' => $event['id']] : [],
+            'customer' => $customer['data'] ?? [],
+            'tickets' => $tickets,
+            'regionName' => $regionName,
+            'error' => $error,
+        ]);
+    }
+
     /** The orders of the section (or of one event), in this admin's regions, newest first. */
     public static function visibleOrders(Firestore $db, $sectionId, $eventId)
     {

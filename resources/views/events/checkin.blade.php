@@ -33,7 +33,7 @@
                             @csrf
                             <input type="hidden" name="event" value="{{ $eventId }}">
                             <div class="input-group mb-2" style="max-width:720px">
-                                <input type="text" class="form-control" id="checkin_code" name="code" placeholder="SPDEVT:..." maxlength="200" required autofocus>
+                                <input type="text" class="form-control" id="checkin_code" name="code" placeholder="{{ trans('lang.event_checkin_placeholder') }}" maxlength="200" required autofocus>
                                 <div class="input-group-append">
                                     <button type="submit" class="btn btn-primary">{{ trans('lang.event_checkin_check') }}</button>
                                     <button type="button" class="btn btn-outline-primary" id="checkinCamera"><i class="mdi mdi-camera"></i> {{ trans('lang.event_checkin_camera') }}</button>
@@ -93,6 +93,10 @@
     $(function () {
         var scanner = null;
         $('#checkinCamera').on('click', function () {
+            if (!window.isSecureContext) {   // browsers open the camera only on https (or localhost)
+                alert({!! json_encode(trans('lang.event_checkin_needs_https')) !!});
+                return;
+            }
             if (typeof Html5Qrcode === 'undefined') {
                 alert({!! json_encode(trans('lang.event_checkin_no_camera')) !!});
                 return;

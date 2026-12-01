@@ -76,10 +76,20 @@ class EventCheckinController extends Controller
     /** ['state' => admitted|used|refunded|canceled|wrong_event|event_canceled|unknown, + ticket details]. */
     public function checkCode(Firestore $db, $code, $eventId = '')
     {
-        if (!preg_match('/^SPDEVT:([A-Za-z0-9_-]{1,64}):([A-Za-z0-9]{4,32})$/', $code, $m)) {
+        // the QR code ("SPDEVT:{ticketId}:{code}"), or the ticket's code typed from the ticket ("7KQ2M9XHPA")
+        $code = trim((string)$code);
+        if (preg_match('/^SPDEVT:([A-Za-z0-9_-]{1,64}):([A-Za-z0-9]{4,32})$/', $code, $m)) {
+            [, $ticketId, $secret] = $m;
+        } elseif (preg_match('/^[A-Za-z0-9]{6,32}$/', $code)) {
+            $secret = strtoupper($code);
+            $found = $db->query('event_tickets', [['code', '==', $secret]], [], 2);
+            if (count($found) !== 1) {   // none, or (very unlikely) two tickets with that code: the QR is needed
+                return ['state' => 'unknown'];
+            }
+            $ticketId = $found[0]['id'];
+        } else {
             return ['state' => 'unknown'];
         }
-        [, $ticketId, $secret] = $m;
         $admin = auth()->user();
         $by = $admin ? trim(($admin->name ?? '') . ' (#' . $admin->id . ')') : '';
         $allowed = Regions::allowedIds();

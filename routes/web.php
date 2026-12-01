@@ -860,6 +860,7 @@ Route::middleware(['permission:event-organizers,event.organizers.delete'])->grou
 });
 Route::middleware(['permission:event-sales,event.sales'])->group(function () {
     Route::get('/event-sales', [App\Http\Controllers\EventSalesController::class, 'index'])->name('event-sales');
+    Route::get('/event-sales/view/{id}', [App\Http\Controllers\EventSalesController::class, 'show'])->name('event-sales.show');
 });
 Route::middleware(['permission:event-checkin,event.checkin'])->group(function () {
     Route::get('/event-checkin', [App\Http\Controllers\EventCheckinController::class, 'index'])->name('event-checkin');
