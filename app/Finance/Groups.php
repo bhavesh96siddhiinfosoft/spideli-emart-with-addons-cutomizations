@@ -344,9 +344,153 @@ class Groups
                 throw new FinanceException('state_changed', 'The tontine is now "' . ($tn['status'] ?? '?') . '".');
             }
             $to = $suspend ? 'suspended' : 'active';
-            $t->update('tontines/' . $tontineId, ['status' => $to, 'updatedAt' => Value::serverTimestamp()]);
+            // F23: resumedAt restarts the penalty delay (nobody is penalised for the time it was suspended).
+            $t->update('tontines/' . $tontineId, ['status' => $to, 'updatedAt' => Value::serverTimestamp()] + ($suspend ? [] : ['resumedAt' => Value::serverTimestamp()]));
             Audit::add($t, $suspend ? 'tontine.suspend' : 'tontine.resume', 'tontines', $tontineId, ['status' => $from], ['status' => $to], $reason);
         });
+    }
+
+    /* ---------------------------------------- tontine penalties (F23) */
+
+    /** The tontine's penalty in minor units (0 = none, as every tontine created before F23). */
+    public static function tontinePenalty(array $tontine)
+    {
+        return max(0, (int)($tontine['penaltyAmount'] ?? 0));
+    }
+
+    /**
+     * When a cycle's penalty applies: one day after the due date plus the
+     * tontine's days of grace. A cycle that opened (tontine started, previous
+     * payout made) or a tontine resumed after that due date counts from then.
+     * Null when the cycle has no due date.
+     */
+    public static function tontinePenaltyAt(array $tontine, array $cycle, array $previousCycle = null)
+    {
+        $from = $cycle['dueDate'] ?? null;
+        if (!$from instanceof \DateTimeInterface) {
+            return null;
+        }
+        foreach ([$tontine['startedAt'] ?? null, $tontine['resumedAt'] ?? null, $previousCycle['paidAt'] ?? null] as $opened) {
+            if ($opened instanceof \DateTimeInterface && $opened > $from) {
+                $from = $opened;
+            }
+        }
+        $days = 1 + max(0, (int)($tontine['penaltyGraceDays'] ?? 0));
+        return \DateTimeImmutable::createFromFormat('U', (string)$from->getTimestamp())->modify("+$days days");
+    }
+
+    /**
+     * Records a cycle's penalties, once: every member who has not paid owes
+     * the tontine's penalty to the cycle's beneficiary, unless nobody paid.
+     * The beneficiary never owes one (it would be paid to themselves). While
+     * a payment is being confirmed (pending, up to 3 days) the cycle waits.
+     * Returns null when nothing was decided, else ['outcome' => 'none' |
+     * 'nobody_paid' | 'charged', 'penalties' => rows].
+     */
+    public function tontineCyclePenalties($tontineId, $cycleId, \DateTimeInterface $now)
+    {
+        return $this->db->transaction(function (Transaction $t) use ($tontineId, $cycleId, $now) {
+            $tontine = $this->get($t, 'tontines/' . $tontineId, 'tontine');
+            $cycle = $this->get($t, 'tontine_cycles/' . $cycleId, 'cycle');
+            $amount = self::tontinePenalty($tontine);
+            $number = (int)($cycle['number'] ?? 0);
+            $previous = $number > 1 ? $t->get('tontine_cycles/' . $tontineId . '_' . ($number - 1)) : null;
+            $at = self::tontinePenaltyAt($tontine, $cycle, $previous ? $previous['data'] : null);
+            if ($amount === 0 || !in_array($tontine['status'] ?? '', ['active', 'completed'], true) || isset($cycle['penaltyCheckedAt'])
+                || !in_array($cycle['status'] ?? '', ['collecting', 'payout_pending', 'paid'], true) || !$at || $at > $now) {
+                return null;
+            }
+            $paid = [];
+            $waiting = false;
+            foreach ($t->query('tontine_contributions', [['cycleId', '==', $cycleId]]) as $c) {
+                $status = $c['data']['status'] ?? '';
+                if ($status === 'paid') {
+                    $paid[$c['data']['userId'] ?? ''] = true;
+                } elseif ($status === 'pending') {
+                    $created = $c['data']['createdAt'] ?? null;
+                    $waiting = $waiting || ($created instanceof \DateTimeInterface && $now->getTimestamp() - $created->getTimestamp() < 3 * 86400);
+                }
+            }
+            if ($waiting) {
+                return null;
+            }
+            $members = array_values(array_unique(array_filter((array)($tontine['memberIds'] ?? []), 'is_string')));
+            $beneficiary = (string)($cycle['beneficiaryUserId'] ?? '');
+            $late = array_values(array_filter($members, function ($m) use ($paid, $beneficiary) {
+                return !isset($paid[$m]) && $m !== $beneficiary;
+            }));
+            $outcome = !$late || $beneficiary === '' ? 'none' : (array_intersect($members, array_keys($paid)) ? 'charged' : 'nobody_paid');
+            $rows = [];
+            foreach ($outcome === 'charged' ? $late : [] as $uid) {
+                $id = $cycleId . '_' . $uid;
+                $rows[$id] = ['id' => $id, 'tontineId' => $tontineId, 'tontineName' => (string)($tontine['name'] ?? ''), 'cycleId' => $cycleId, 'cycleNumber' => $number,
+                    'userId' => $uid, 'beneficiaryUserId' => $beneficiary, 'regionId' => (string)($tontine['regionId'] ?? ''),
+                    'currency' => (string)($tontine['currency'] ?? ($cycle['currency'] ?? '')), 'amount' => $amount, 'status' => 'owed',
+                    'dueDate' => $cycle['dueDate'], 'createdAt' => Value::serverTimestamp()];
+                $t->create('tontine_penalties/' . $id, $rows[$id]);
+            }
+            $t->update('tontine_cycles/' . $cycleId, ['penaltyCheckedAt' => Value::serverTimestamp(), 'penaltyOutcome' => $outcome, 'penaltyCount' => count($rows)]);
+            Audit::add($t, 'job.tontine_penalties', 'tontine_cycles', $cycleId, [], ['outcome' => $outcome, 'members' => array_column($rows, 'userId'), 'amount' => $amount]);
+            return ['outcome' => $outcome, 'penalties' => array_values($rows)];
+        });
+    }
+
+    /** Cancels a penalty still owed (a mistake, or a resolved dispute). A paid one is never changed. */
+    public function tontinePenaltyWaive($tontineId, $penaltyId, $reason)
+    {
+        self::needReason($reason);
+        return $this->db->transaction(function (Transaction $t) use ($tontineId, $penaltyId, $reason) {
+            $p = $this->get($t, 'tontine_penalties/' . $penaltyId, 'penalty');
+            if (($p['tontineId'] ?? '') !== $tontineId) {
+                throw new FinanceException('missing', 'This penalty is not of this tontine.');
+            }
+            if (($p['status'] ?? '') !== 'owed') {
+                throw new FinanceException('state_changed', 'This penalty is now "' . ($p['status'] ?? '?') . '".');
+            }
+            $t->update('tontine_penalties/' . $penaltyId, ['status' => 'waived', 'waivedReason' => $reason, 'waivedBy' => $this->admin(), 'waivedAt' => Value::serverTimestamp()]);
+            Audit::add($t, 'tontine.penalty_waive', 'tontine_penalties', $penaltyId, ['status' => 'owed'], ['status' => 'waived'], $reason);
+            return $p;
+        });
+    }
+
+    /**
+     * F23: what does not add up among a tontine's administrators, as
+     * [[text, member id], ...]. $members are tontine_members rows. The
+     * sponsor's own administrator of a professional / association tontine
+     * need not be a member.
+     */
+    public static function tontineAdminProblems(array $tontine, array $members)
+    {
+        $admins = array_values(array_unique(array_filter((array)($tontine['adminIds'] ?? []), 'is_string')));
+        $role = [];
+        foreach ($members as $m) {
+            if (in_array($m['data']['status'] ?? '', ['active', 'restricted'], true)) {
+                $role[$m['data']['userId'] ?? ''] = $m['data']['role'] ?? '';
+            }
+        }
+        $out = [];
+        if (!$admins) {
+            $out[] = ['The tontine has no administrator.', ''];
+        }
+        $creator = (string)($tontine['createdBy'] ?? '');
+        if ($admins && $creator !== '' && !in_array($creator, $admins, true)) {
+            $out[] = ['The creator is no longer an administrator:', $creator];
+        }
+        foreach ($admins as $a) {
+            if (!isset($role[$a])) {
+                if (!in_array(self::tontineType($tontine), ['professional', 'association'], true) && ($tontine['status'] ?? '') !== 'forming') {
+                    $out[] = ['This administrator is not an active member:', $a];
+                }
+            } elseif ($role[$a] !== 'admin') {
+                $out[] = ['The member role of this administrator is not "admin":', $a];
+            }
+        }
+        foreach ($role as $uid => $r) {
+            if ($r === 'admin' && !in_array((string)$uid, $admins, true)) {
+                $out[] = ['The member role is "admin" but they are not an administrator of the tontine:', (string)$uid];
+            }
+        }
+        return $out;
     }
 
     /**

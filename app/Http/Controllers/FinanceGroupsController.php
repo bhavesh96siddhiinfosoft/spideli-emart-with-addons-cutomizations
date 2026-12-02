@@ -248,11 +248,16 @@ class FinanceGroupsController extends Controller
                 $flags[] = __('Cycle') . ' ' . ($c['data']['number'] ?? '?') . ': ' . __('collected says') . ' ' . Money::format((int)$c['data']['collectedAmount'], $t['currency'] ?? '') . ', ' . __('paid contributions add up to') . ' ' . Money::format($want, $t['currency'] ?? '');
             }
         }
-        $paidOut = array_sum(array_map(function ($p) { return ($p['data']['status'] ?? '') === 'paid' ? (int)($p['data']['amount'] ?? 0) : 0; }, $payouts));
+        // What left the pot: grossAmount (F21: `amount` is net of the commission, which also left the pot).
+        $paidOut = array_sum(array_map(function ($p) { return ($p['data']['status'] ?? '') === 'paid' ? (int)($p['data']['grossAmount'] ?? $p['data']['amount'] ?? 0) : 0; }, $payouts));
         $expectedPot = $collected - $paidOut;
         if ($pot && (int)($pot['data']['balance'] ?? 0) !== $expectedPot) {
             $flags[] = __('Pot balance') . ' ' . Money::format((int)$pot['data']['balance'], $t['currency'] ?? '') . ' ≠ ' . __('collected minus paid out') . ' ' . Money::format($expectedPot, $t['currency'] ?? '');
         }
+        // F23: penalties, and the administrators the creator designated.
+        $penalties = self::sortBy($db->query('tontine_penalties', [['tontineId', '==', $id]], [], 1000), 'createdAt');
+        $adminIds = array_values(array_unique(array_filter((array)($t['adminIds'] ?? []), 'is_string')));
+        $adminProblems = Groups::tontineAdminProblems($t, $members);
         // F12: a professional tontine needs a verified company as its sponsor.
         $type = Groups::tontineType($t);
         $sponsor = null;
@@ -267,13 +272,19 @@ class FinanceGroupsController extends Controller
         $pending = array_values(array_filter($payouts, function ($p) use ($t) {
             return ($p['data']['status'] ?? '') === 'pending_approval' && array_values((array)($t['adminIds'] ?? [])) === [$p['data']['beneficiaryUserId'] ?? ''];
         }));
-        $actionable = $pending || in_array($t['status'] ?? '', ['active', 'suspended'], true);
+        $owed = array_filter($penalties, function ($p) { return ($p['data']['status'] ?? '') === 'owed'; });
+        $actionable = $pending || $owed || in_array($t['status'] ?? '', ['active', 'suspended'], true);
         $lockedBy = $actionable && $this->can('finance.groups.manage') ? Locks::take('tontines/' . $id) : null;
         $uids = array_merge(array_map(function ($m) { return $m['data']['userId'] ?? null; }, $members), array_map(function ($d) { return $d['data']['raisedBy'] ?? null; }, $disputes),
-            array_map(function ($d) { return $d['data']['againstUserId'] ?? null; }, $disputes));
+            array_map(function ($d) { return $d['data']['againstUserId'] ?? null; }, $disputes), $adminIds, [$t['createdBy'] ?? null],
+            array_map(function ($p) { return $p['data']['userId'] ?? null; }, $penalties), array_map(function ($p) { return $p['data']['beneficiaryUserId'] ?? null; }, $penalties));
+        $names = $this->names($uids);
+        foreach ($adminProblems as [$text, $uid]) {
+            $flags[] = trim(__($text) . ' ' . ($uid === '' ? '' : ($names[$uid] ?? $uid)));
+        }
         return view('finance.tontines.show', [
             'id' => $id, 't' => $t, 'members' => $members, 'cycles' => $cycles, 'paidBy' => $paidBy, 'payouts' => $payouts, 'pending' => $pending,
-            'disputes' => $disputes, 'pot' => $pot, 'flags' => $flags, 'names' => $this->names($uids),
+            'disputes' => $disputes, 'pot' => $pot, 'flags' => $flags, 'names' => $names, 'penalties' => $penalties, 'adminIds' => $adminIds,
             'type' => $type, 'sponsor' => $sponsor, 'sponsorProblem' => $sponsorProblem,
             'lockedBy' => $lockedBy, 'canManage' => $this->can('finance.groups.manage') && $lockedBy === null,
         ]);
@@ -294,6 +305,10 @@ class FinanceGroupsController extends Controller
                 case 'resume':
                     $groups->tontineSuspend($id, $action === 'suspend', $reason);
                     return $this->done($action === 'suspend' ? __('Tontine suspended.') : __('Tontine resumed.'));
+                case 'waive-penalty':
+                    $p = $groups->tontinePenaltyWaive($id, (string)$request->input('penaltyId'), $reason);
+                    return $this->done(__('Penalty cancelled.'), $this->notify($p['userId'], 'tontine_penalty_waived',
+                        ['amount' => Money::format((int)$p['amount'], $p['currency'] ?? ''), 'tontineName' => $p['tontineName'] ?? '', 'cycle' => (string)($p['cycleNumber'] ?? ''), 'reason' => $reason], ['tontineId' => $id, 'penaltyId' => $p['id']]));
                 case 'dispute':
                     $groups->dispute((string)$request->input('disputeId'), (string)$request->input('decision'), $reason, $request->boolean('restrictMember'));
                     return $this->done(__('Dispute updated.'));

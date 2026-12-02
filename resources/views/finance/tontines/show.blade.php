@@ -28,6 +28,8 @@
                         . ' · ' . (($sponsor['businessProfile']['status'] ?? '') === 'approved' ? __('verified') : __('not verified')) : __('missing')),
                     __('Payout order') => $t['payoutOrderMethod'] ?? '',
                     __('Admin commission') => isset($t['commissionPercent']) ? rtrim(rtrim(number_format((float)$t['commissionPercent'], 2, '.', ''), '0'), '.') . ' %' : __('none (created before the commission)'),
+                    __('Late penalty') => !empty($t['penaltyAmount']) ? Money::format((int)$t['penaltyAmount'], $cur) . ' · ' . __('days of grace:') . ' ' . (int)($t['penaltyGraceDays'] ?? 0) : __('none'),
+                    __('Administrators') => implode(', ', array_map(function ($u) use ($names, $t) { return ($names[$u] ?? $u) . ($u === ($t['createdBy'] ?? '') ? ' (' . __('creator') . ')' : ''); }, $adminIds)),
                     __('Pot') => $pot ? Money::format((int)($pot['data']['balance'] ?? 0), $cur) : __('no account'),
                 ] as $label => $value)
                     <div class="form-group row width-50"><label class="col-3 control-label">{{ $label }}</label><div class="col-7"><span class="form-control-plaintext">{{ $value !== '' ? $value : '—' }}</span></div></div>
@@ -93,6 +95,39 @@
                     </table>
                 </div></div>
             </fieldset>
+
+            @if (!empty($t['penaltyAmount']) || $penalties)
+            <fieldset>
+                <legend><i class="mr-3 mdi mdi-alarm"></i>{{ __('Late penalties') }}</legend>
+                <div class="form-group row width-100"><div class="col-7">
+                    <div class="table-responsive">
+                    <table class="table table-bordered table-sm mb-0" id="tontine_penalties">
+                        <thead><tr><th>{{ __('Cycle') }}</th><th>{{ __('Member') }}</th><th>{{ __('For') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Status') }}</th><th></th></tr></thead>
+                        <tbody>
+                        @forelse ($penalties as $p)
+                            @php $d = $p['data']; $ps = $d['status'] ?? ''; @endphp
+                            <tr>
+                                <td>{{ $d['cycleNumber'] ?? '' }}</td>
+                                <td><a href="{{ route('finance.customers.show', $d['userId'] ?? '') }}">{{ $names[$d['userId'] ?? ''] ?? ($d['userId'] ?? '') }}</a></td>
+                                <td>{{ $names[$d['beneficiaryUserId'] ?? ''] ?? '' }}</td>
+                                <td class="finance-amount">{{ Money::format((int)($d['amount'] ?? 0), $d['currency'] ?? $cur) }}</td>
+                                <td><span class="{{ $ps === 'paid' ? 'finance-badge-ok' : ($ps === 'owed' ? 'finance-badge-no' : 'finance-help') }}">{{ $ps === 'paid' ? __('paid') : ($ps === 'owed' ? __('owed') : ($ps === 'waived' ? __('cancelled') : $ps)) }}</span>
+                                    @if ($ps === 'paid')<div class="finance-help">{{ $fmt($d['paidAt'] ?? null) }} {{ $d['reference'] ?? '' }}</div>@elseif ($ps === 'waived')<div class="finance-help">{{ $d['waivedReason'] ?? '' }}</div>@endif</td>
+                                <td>@if ($canManage && $ps === 'owed')
+                                    <form method="POST" action="{{ route('finance.tontines.action', [$id, 'waive-penalty']) }}" class="d-flex" onsubmit="return confirm('{{ __('Cancel this penalty?') }}')">@csrf
+                                        <input type="hidden" name="penaltyId" value="{{ $p['id'] }}"><input type="text" name="reason" class="form-control form-control-sm mr-1" required placeholder="{{ __('Reason') }}"><button class="btn btn-sm btn-outline-danger">{{ __('Cancel penalty') }}</button></form>
+                                @endif</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="text-muted">{{ __('No penalty yet.') }}</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                    </div>
+                    <div class="finance-help mt-1">{{ __('The daily job records a penalty for each member who has not paid after the due date and the days of grace, once per cycle; none when nobody paid. The member pays it in the app, and all of it goes to the member receiving that cycle.') }}</div>
+                </div></div>
+            </fieldset>
+            @endif
 
             @if ($canManage && $pending)
             <fieldset>

@@ -223,6 +223,16 @@ class SettingsSchema
                     ['section' => 'Admin commission'],
                     'commissionPercent' => ['type' => 'number', 'min' => 0, 'max' => 99, 'label' => 'Admin commission on each payout (%)',
                         'help' => 'Deducted from the member\'s payout at each cycle, for Spideli. Copied onto a tontine when it is created, so a change applies to new tontines only. Blank = 0.'],
+                    // F23: the tontine's creator sets a penalty when creating it (tontines.penaltyAmount + penaltyGraceDays,
+                    // fixed from then on). The daily job records it as owed (tontine_penalties); the app pays it, whole, from
+                    // the member's Finance wallet to the cycle's beneficiary (ledger type tontine_penalty).
+                    ['section' => 'Late contribution penalty'],
+                    'penalty.enabled' => ['type' => 'bool', 'label' => 'Penalty offered',
+                        'help' => 'On: whoever creates a tontine may set a penalty for members who do not pay their contribution. The whole penalty goes to the member whose turn it is to receive the payout. No penalty applies to a cycle nobody paid.'],
+                    'penalty.graceDays' => ['type' => 'int', 'min' => 0, 'max' => 60, 'default' => 0, 'label' => 'Days of grace',
+                        'help' => 'Days after the due date before the penalty applies. 0 = the day after the due date. Copied onto a tontine when it is created.'],
+                    'penalty.max' => ['type' => 'money', 'label' => 'Largest penalty',
+                        'help' => 'The most the creator of a tontine may set. A currency left blank = no limit.'],
                 ];
 
             case 'lending':

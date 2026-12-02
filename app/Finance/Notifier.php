@@ -41,10 +41,10 @@ class Notifier
     {
         try {
             $template = $this->db->query('dynamic_notification', [['type', '==', $type]], [], 1);
-            if (!$template) {
+            $t = $template ? $template[0]['data'] : NotificationTypes::defaultText($type);
+            if (!$t) {
                 return "no \"$type\" template";
             }
-            $t = $template[0]['data'];
             $title = self::fill((string)($t['subject'] ?? $t['title'] ?? ''), $values);
             $body = self::fill((string)($t['message'] ?? ''), $values);
 

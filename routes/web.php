@@ -1199,7 +1199,7 @@ Route::middleware(['permission:finance-groups,finance.groups.manage'])->group(fu
     Route::post('finance/savings/{id}/{action}', [App\Http\Controllers\FinanceGroupsController::class, 'savingAction'])->name('finance.savings.action')
         ->where('action', 'pay-withdrawal|refuse-withdrawal|cancel|complete|keep');
     Route::post('finance/tontines/{id}/{action}', [App\Http\Controllers\FinanceGroupsController::class, 'tontineAction'])->name('finance.tontines.action')
-        ->where('action', 'approve-payout|suspend|resume|dispute');
+        ->where('action', 'approve-payout|suspend|resume|waive-penalty|dispute');
     Route::post('finance/loans/{id}/{action}', [App\Http\Controllers\FinanceGroupsController::class, 'loanAction'])->name('finance.loans.action')
         ->where('action', 'review|assessment|open-vote|reject|close-vote|default|refund|pay-lenders|sweep');
 });

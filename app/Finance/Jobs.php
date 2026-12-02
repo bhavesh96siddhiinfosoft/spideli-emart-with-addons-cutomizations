@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Phase C scheduled work (spec 7): loan instalments due / overdue with the
  * late penalty / back to active, votes nobody closed, reminders and overdue
- * notices, savings targets reached, tontine invitations left unanswered;
+ * notices, tontine penalties (F23), savings targets reached, tontine
+ * invitations left unanswered;
  * since Phase D1, fund holdings revalued (units unlocked after the lock-up);
  * since D2, insurance quotes expired, premiums due / overdue, lapses,
  * renewals, auto-renewals and expiry; since D3b, fixed exchange rates
@@ -69,7 +70,7 @@ class Jobs
 
     public function daily()
     {
-        foreach (['loanSchedules', 'tontineReminders', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
+        foreach (['loanSchedules', 'tontineReminders', 'tontinePenalties', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
             'insuranceQuotes', 'insuranceRenewals', 'insurancePremiums', 'fixedRates', 'creditScores'] as $job) {
             $this->line("[$job]");
             try {
@@ -270,6 +271,51 @@ class Jobs
                 } elseif ($due <= $this->now->modify("+$before days")) {
                     $this->notifyOnce("tontine_due_{$cycle['id']}_$uid", $uid, 'tontine_contribution_due', $values, ['tontineId' => $tn['id'], 'cycleId' => $cycle['id']]);
                 }
+            }
+        }
+    }
+
+    /**
+     * F23: past the due date (+ the tontine's days of grace), each member who
+     * has not paid owes the tontine's penalty, once per cycle, unless nobody
+     * paid. Only tontines created with a penalty. Nothing is taken here: the
+     * member pays it in the app, to the cycle's beneficiary.
+     */
+    public function tontinePenalties()
+    {
+        $groups = new Groups($this->db);
+        foreach ($this->db->query('tontines', [['penaltyAmount', '>', 0]], [], 5000) as $tn) {
+            $d = $tn['data'];
+            if (self::demo($d) || !empty($d['penaltiesClosedAt']) || !in_array($d['status'] ?? '', ['active', 'completed'], true)) {
+                continue;
+            }
+            try {
+                $open = 0;
+                foreach ($this->db->query('tontine_cycles', [['tontineId', '==', $tn['id']]], [], 300) as $c) {
+                    if (isset($c['data']['penaltyCheckedAt'])) {
+                        continue;
+                    }
+                    $r = null;
+                    if (in_array($c['data']['status'] ?? '', ['collecting', 'payout_pending', 'paid'], true)) {
+                        $r = $groups->tontineCyclePenalties($tn['id'], $c['id'], $this->now);
+                    }
+                    if (!$r) {
+                        $open++;
+                        continue;
+                    }
+                    $this->line("  tontine {$tn['id']} cycle {$c['id']}: {$r['outcome']}, " . count($r['penalties']) . ' penalt(y/ies)');
+                    foreach ($r['penalties'] as $p) {
+                        $this->notifyOnce('tontine_penalty_' . $p['id'], $p['userId'], 'tontine_penalty_charged',
+                            ['amount' => Money::format($p['amount'], $p['currency']), 'tontineName' => $p['tontineName'], 'cycle' => (string)$p['cycleNumber'], 'dueDate' => $this->date($p['dueDate'])],
+                            ['tontineId' => $tn['id'], 'cycleId' => $c['id'], 'penaltyId' => $p['id']]);
+                    }
+                }
+                if ($open === 0 && ($d['status'] ?? '') === 'completed') {   // nothing left to check: not read again
+                    $this->db->batch([$this->db->write('update', 'tontines/' . $tn['id'], ['penaltiesClosedAt' => Value::serverTimestamp()])]);
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                $this->line("  tontine {$tn['id']} failed: " . $e->getMessage());
             }
         }
     }

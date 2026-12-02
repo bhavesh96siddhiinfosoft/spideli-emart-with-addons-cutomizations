@@ -57,6 +57,9 @@ class NotificationTypes
         'tontine_contribution_due' => ['groups', false, true],
         'tontine_contribution_overdue' => ['groups', true, true],
         'tontine_payout_paid' => ['groups', false, true],
+        'tontine_penalty_charged' => ['groups', false, true],   // F23
+        'tontine_penalty_received' => ['groups', false, true],  // sent by the app when a penalty is paid
+        'tontine_penalty_waived' => ['groups', false, true],
 
         'loan_submitted' => ['loans', false, true],
         'loan_vote_requested' => ['loans', false, false],
@@ -104,6 +107,23 @@ class NotificationTypes
 
         'support_ticket_resolved' => [null, false, true],
     ];
+
+    /**
+     * Texts used while a type has no App Notification template (that screen
+     * edits templates, it cannot add a new type). A template always wins.
+     */
+    private const DEFAULT_TEXTS = [
+        // F23
+        'tontine_penalty_charged' => ['Late contribution penalty', 'Your contribution to {tontineName} (cycle {cycle}, due {dueDate}) was not paid: a penalty of {amount} is due. It goes to the member receiving this cycle.'],
+        'tontine_penalty_waived' => ['Penalty cancelled', 'Your penalty of {amount} in {tontineName} (cycle {cycle}) was cancelled: {reason}'],
+    ];
+
+    /** ['subject' => ..., 'message' => ...], or null. */
+    public static function defaultText($type)
+    {
+        $t = self::DEFAULT_TEXTS[$type] ?? null;
+        return $t ? ['subject' => $t[0], 'message' => $t[1]] : null;
+    }
 
     /** ['category' => ..., 'sms' => bool, 'email' => bool], or null for a push-only type. */
     public static function get($type)
