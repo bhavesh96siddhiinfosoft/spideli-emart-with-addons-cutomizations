@@ -3745,5 +3745,15 @@ return [
     'event_deleted_n' => ':n deleted.',
     'event_not_deleted_sales' => 'Not deleted because they have ticket sales (cancel them instead): :names.',
     'event_not_deleted_used' => 'Not deleted because events use them (switch them off instead): :names.',
+    // F27: lost connection
+    'net_ok' => 'OK',
+    'net_offline' => 'No internet connection.',
+    'net_back' => 'The connection is back.',
+    'net_offline_title' => 'No connection',
+    'net_nothing_sent' => 'You are offline: nothing was sent and nothing was charged. Check your connection, then try again.',
+    'net_unknown_title' => 'Not confirmed',
+    'net_retry' => 'The request could not be completed. Check your connection, then try again.',
+    'net_unknown' => 'We could not confirm the payout. It may have been sent. Check it at the payment gateway before paying again.',
+    'net_payout_again' => 'A payment of this payout was already sent or could not be confirmed. Check at the payment gateway first: paying again may pay it twice. Pay again?',
 ];
 ?>

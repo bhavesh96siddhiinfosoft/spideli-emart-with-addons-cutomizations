@@ -3747,5 +3747,15 @@ Format accepté : MP3',
     'event_deleted_n' => ':n supprimé(s).',
     'event_not_deleted_sales' => 'Non supprimés car ils ont des ventes (annulez-les plutôt) : :names.',
     'event_not_deleted_used' => 'Non supprimés car des événements les utilisent (désactivez-les plutôt) : :names.',
+    // F27: lost connection
+    'net_ok' => 'OK',
+    'net_offline' => 'Pas de connexion internet.',
+    'net_back' => 'La connexion est rétablie.',
+    'net_offline_title' => 'Pas de connexion',
+    'net_nothing_sent' => 'Vous êtes hors ligne : rien n\'a été envoyé et rien n\'a été débité. Vérifiez votre connexion, puis réessayez.',
+    'net_unknown_title' => 'Non confirmé',
+    'net_retry' => 'La demande n\'a pas pu aboutir. Vérifiez votre connexion, puis réessayez.',
+    'net_unknown' => 'Nous n\'avons pas pu confirmer le versement. Il a peut-être été envoyé. Vérifiez auprès de la passerelle de paiement avant de payer à nouveau.',
+    'net_payout_again' => 'Un paiement de ce versement a déjà été envoyé ou n\'a pas pu être confirmé. Vérifiez d\'abord auprès de la passerelle : payer à nouveau peut le payer deux fois. Payer à nouveau ?',
 ];
 ?>
