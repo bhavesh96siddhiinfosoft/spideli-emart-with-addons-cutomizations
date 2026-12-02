@@ -1862,5 +1862,17 @@
     "the contribution is no longer the amount you authorized.": "لم تعد المساهمة هي المبلغ الذي فوّضته.",
     "the account you chose cannot be used.": "لا يمكن استخدام الحساب الذي اخترته.",
     "your pocket": "جيبك",
-    "your Finance wallet": "محفظتك المالية"
+    "your Finance wallet": "محفظتك المالية",
+    "This account cannot be deleted yet:": "لا يمكن حذف هذا الحساب بعد:",
+    "It could not be checked. Nothing was deleted. Please try again.": "تعذر التحقق. لم يُحذف شيء. يرجى المحاولة مرة أخرى.",
+    "They owe a tontine penalty.": "عليه غرامة تونتين مستحقة.",
+    "A savings withdrawal is waiting.": "سحب ادخار قيد الانتظار.",
+    "A top-up is being paid.": "عملية شحن قيد الدفع.",
+    "A top-up was paid and not credited.": "عملية شحن دُفعت ولم تُضف.",
+    "They are the guarantor of a loan still open.": "هو ضامن لقرض لا يزال مفتوحاً.",
+    "An investment order is not finished.": "طلب استثمار لم يكتمل.",
+    "An investment withdrawal is not finished.": "سحب استثمار لم يكتمل.",
+    "An insurance claim is not finished.": "مطالبة تأمين لم تكتمل.",
+    "A project financing request is not finished.": "طلب تمويل مشروع لم يكتمل.",
+    "They have a virtual card.": "لديه بطاقة افتراضية."
 }

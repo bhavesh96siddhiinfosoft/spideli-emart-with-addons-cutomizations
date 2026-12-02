@@ -1278,7 +1278,39 @@
         });
 
         //On delete item delete image also from bucket general code
+        /* F30: an account, a store or a section is deleted only when nothing is unfinished (App\Finance\AccountDeletion).
+         * Rejects when it may not be deleted, so the screen's own deletion stops; the reasons are shown once. */
+        var spideliDeleteChecks = {};
+        function spideliDeleteCheck(collection, id) {
+            var key = collection + '/' + id;
+            if (!spideliDeleteChecks[key]) {
+                spideliDeleteChecks[key] = new Promise(function (resolve, reject) {
+                    var refuse = function (name, reasons) {
+                        jQuery("#data-table_processing").hide();
+                        setTimeout(function () { delete spideliDeleteChecks[key]; }, 1500);
+                        alert({!! json_encode(__('This account cannot be deleted yet:')) !!} + ' ' + (name || id) + '\n\n- ' + reasons.join('\n- '));
+                        reject(new Error('F30: not deleted'));
+                    };
+                    jQuery.ajax({
+                        url: "{{ route('firebase-auth.check') }}",
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': "{{ csrf_token() }}" },
+                        data: { collection: collection, id: id },
+                        success: function (r) { if (r && r.ok === true) { resolve(true); } else { refuse(r && r.name, (r && r.blockers) || []); } },
+                        error: function (xhr) {
+                            var r = xhr.responseJSON || {};
+                            refuse(r.name, r.blockers || [{!! json_encode(__('It could not be checked. Nothing was deleted. Please try again.')) !!}]);
+                        }
+                    });
+                });
+            }
+            return spideliDeleteChecks[key];
+        }
+        //On delete item delete image also from bucket general code
         const deleteDocumentWithImage = async (collection, id, singleImageField, arrayImageField, profileImageField, carProofPictureURL, driverProofPictureURL) => {
+            if (['users', 'providers_workers', 'vendors', 'sections'].indexOf(collection) >= 0) {
+                await spideliDeleteCheck(collection, id);
+            }
             // Reference to the Firestore document
             const docRef = database.collection(collection).doc(id);
             try {

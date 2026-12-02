@@ -673,22 +673,19 @@ $("#deleteAll").click(function () {
 
 async function deleteUserData(userId,vendorId) {
 
-    await database.collection('wallet').where('user_id', '==', userId).get().then(async function (snapshotsItem) {
-
-        if (snapshotsItem.docs.length > 0) {
-            snapshotsItem.docs.forEach((temData) => {
-                var item_data = temData.data();
-
-                database.collection('wallet').doc(item_data.id).delete().then(function () {
-
-                });
-            });
-        }
-    });
+    /* F30: the wallet history stays. */
 
     const driversSnapshot = await database.collection('users').where('ownerId', '==', userId).get();
     driversSnapshot.forEach((doc) => {
-        deleteDocumentWithImage('users', doc.id, 'profilePictureURL');
+        deleteDocumentWithImage('users', doc.id, 'profilePictureURL').then(function () {   // F30: and their sign-in (point 84)
+            jQuery.ajax({
+                url: "{{ route('firebase-auth.delete') }}",
+                headers: { 'X-CSRF-TOKEN': "{{ csrf_token() }}" },
+                method: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify({ "data": { "uid": doc.id } })
+            });
+        });
     });
 
 

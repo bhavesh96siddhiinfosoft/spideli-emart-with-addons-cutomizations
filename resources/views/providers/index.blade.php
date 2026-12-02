@@ -565,15 +565,7 @@
                 });
             }
         });
-        await database.collection('wallet').where('user_id', '==', userId).get().then(async function (snapshotsItem) {
-            if (snapshotsItem.docs.length > 0) {
-                snapshotsItem.docs.forEach((temData) => {
-                    var item_data = temData.data();
-                    database.collection('wallet').doc(item_data.id).delete().then(function () {
-                    });
-                });
-            }
-        });
+        /* F30: the wallet history and the payouts stay. */
         await database.collection('favorite_provider').where('provider_id', '==', userId).get().then(async function (snapshotsItem) {
             if (snapshotsItem.docs.length > 0) {
                 snapshotsItem.docs.forEach((temData) => {
@@ -595,15 +587,6 @@
                 for (const temData of snapshotsItem.docs) {
                     await deleteDocumentWithImage('providers_coupons',temData.id,'image');
                 }
-            }
-        });
-        await database.collection('payouts').where('vendorID', '==', userId).get().then(async function (snapshotsItem) {
-            if (snapshotsItem.docs.length > 0) {
-                snapshotsItem.docs.forEach((temData) => {
-                    var item_data = temData.data();
-                    database.collection('payouts').doc(item_data.id).delete().then(function () {
-                    });
-                });
             }
         });
            //delete provider from mysql

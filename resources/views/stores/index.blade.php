@@ -751,12 +751,7 @@
                     await deleteDocumentWithImage('vendor_products', doc.id, 'photo', 'photos');
                 }
             }
-            var orderSnapshot = await database.collection('vendor_orders').where('vendorID', '==', storeId).get();
-            if (!orderSnapshot.empty) {
-                for (const doc of orderSnapshot.docs) {
-                    await deleteDocumentWithImage('vendor_orders', doc.id);
-                }
-            }
+            /* F30: the orders and payouts stay (history). */
             var reviewSnapshot = await database.collection('items_review').where('VendorId', '==', storeId).get();
             if (!reviewSnapshot.empty) {
                 for (const doc of reviewSnapshot.docs) {
@@ -767,12 +762,6 @@
             if (!couponSnapshot.empty) {
                 for (const doc of couponSnapshot.docs) {
                     await deleteDocumentWithImage('coupons', doc.id, 'image');
-                }
-            }
-            var payoutSnapshot = await database.collection('payouts').where('vendorID', '==', storeId).get();
-            if (!payoutSnapshot.empty) {
-                for (const doc of payoutSnapshot.docs) {
-                    await database.collection('payouts').doc(doc.id).delete()
                 }
             }
             const storySnapshot = await database.collection('story').where('vendorID', '==', storeId).get();

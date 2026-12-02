@@ -75,74 +75,9 @@ class CustomerAccounts
     public function deleteCheck($uid)
     {
         $this->customer($uid);
-        $q = function ($collection, array $where, $limit = 50) {
-            return $this->db->query($collection, $where, [], $limit);
-        };
-        $blockers = [];
-        $uses = false;
-
-        foreach ($q('financial_accounts', [['userId', '==', $uid]]) as $w) {
-            $uses = true;
-            if ((int)($w['data']['balance'] ?? 0) > 0) {
-                $blockers[] = 'Their Finance wallet holds ' . Money::format((int)$w['data']['balance'], $w['data']['currency'] ?? '') . ': pay it out first.';
-            }
-        }
-        $open = [
-            ['wallet_operations', [['userId', '==', $uid], ['status', '==', 'pending']], 'A withdrawal is waiting to be paid.'],
-            ['money_transfers', [['senderId', '==', $uid], ['status', '==', 'processing']], 'An external transfer is waiting to be paid.'],
-            ['utility_payment_requests', [['userId', '==', $uid], ['status', '==', 'processing']], 'A bill payment is waiting to be paid.'],
-        ];
-        foreach ($open as [$collection, $where, $text]) {
-            if ($q($collection, $where, 1)) {
-                $uses = true;
-                $blockers[] = $text;
-            }
-        }
-        foreach ($q('loan_applications', [['borrowerId', '==', $uid]]) as $l) {
-            $uses = true;
-            if (in_array($l['data']['status'] ?? '', ['funding', 'agreement_pending', 'active', 'overdue'], true)) {
-                $blockers[] = 'They have a loan still open (' . ($l['data']['status'] ?? '') . ').';
-            }
-        }
-        foreach ($q('loan_applications', [['lenderIds', 'array-contains', $uid]]) as $l) {
-            $uses = true;
-            if (in_array($l['data']['status'] ?? '', ['funding', 'agreement_pending', 'active', 'overdue'], true)) {
-                $blockers[] = 'They lent money in a loan still open.';
-            }
-        }
-        foreach ($q('tontines', [['memberIds', 'array-contains', $uid]]) as $t) {
-            $uses = true;
-            if (in_array($t['data']['status'] ?? '', ['forming', 'active'], true)) {
-                $blockers[] = 'They are a member of the tontine "' . ($t['data']['name'] ?? '') . '".';
-            }
-        }
-        foreach ($q('savings_goals', [['memberIds', 'array-contains', $uid]]) as $g) {
-            $uses = true;
-            if (($g['data']['status'] ?? '') !== 'cancelled' && (int)($g['data']['savedAmount'] ?? 0) > 0) {
-                $blockers[] = 'The savings goal "' . ($g['data']['name'] ?? '') . '" still holds money.';
-            }
-        }
-        foreach ($q('investment_holdings', [['userId', '==', $uid]]) as $h) {
-            $uses = true;
-            if ((float)($h['data']['units'] ?? 0) > 0) {
-                $blockers[] = 'They hold units of ' . ($h['data']['fundName'] ?? 'a fund') . '.';
-            }
-        }
-        foreach ($q('insurance_policies', [['userId', '==', $uid]]) as $p) {
-            $uses = true;
-            if (in_array($p['data']['status'] ?? '', ['pending_activation', 'active', 'renewal_due', 'cancellation_requested'], true)) {
-                $blockers[] = 'Their ' . ($p['data']['productName'] ?? 'insurance') . ' policy is still running.';
-            }
-        }
-        foreach ([['kyc_applications', 'userId'], ['financing_applications', 'ownerId'], ['virtual_cards', 'userId']] as [$collection, $field]) {
-            if (!$uses && $q($collection, [[$field, '==', $uid]], 1)) {
-                $uses = true;
-            }
-        }
-        if (!$uses && $q('ledger_transactions', [['userIds', 'array-contains', $uid]], 1)) {
-            $uses = true;
-        }
-        return ['usesFinance' => $uses, 'blockers' => array_values(array_unique($blockers))];
+        // F30: the check every account goes through (Finance, main wallet, payouts, orders in progress).
+        $check = (new AccountDeletion($this->db))->check('users', $uid);
+        return ['usesFinance' => $check['usesFinance'], 'blockers' => $check['blockers']];
     }
 
     /**

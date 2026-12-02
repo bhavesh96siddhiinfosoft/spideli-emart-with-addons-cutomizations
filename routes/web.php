@@ -40,6 +40,7 @@ Route::middleware(['permission:users,users.edit'])->group(function () {
 });
 /* Point 84: removes a Firebase sign-in when a driver, store, owner, provider,
  * worker, employee or fleet driver is deleted (the Cloud Function answered 403). */
+Route::post('/firebase-auth/check', [App\Http\Controllers\FirebaseAuthController::class, 'check'])->name('firebase-auth.check');   // F30
 Route::post('/firebase-auth/delete', [App\Http\Controllers\FirebaseAuthController::class, 'delete'])->name('firebase-auth.delete');
 Route::middleware(['permission:users,users.delete'])->group(function () {
     /* Delete = soft delete: users/{uid} kept with isDeleted + isDeletedDate, sign-in removed (spec 6.3). */

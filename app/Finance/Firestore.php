@@ -115,6 +115,45 @@ class Firestore
     }
 
     /**
+     * Several queries at once (45 in parallel), each [collection, where, limit,
+     * fields to read]: key => rows, in any case complete - one failure throws.
+     */
+    public function queryMany(array $queries)
+    {
+        $ops = ['==' => 'EQUAL', 'in' => 'IN', 'array-contains' => 'ARRAY_CONTAINS', 'array-contains-any' => 'ARRAY_CONTAINS_ANY'];
+        $token = $this->token();
+        $out = [];
+        foreach (array_chunk($queries, 45, true) as $chunk) {
+            $responses = Http::pool(function ($pool) use ($chunk, $ops, $token) {
+                $requests = [];
+                foreach ($chunk as $key => [$collection, $where, $limit, $fields]) {
+                    $filters = array_map(function ($w) use ($ops) {
+                        return ['fieldFilter' => ['field' => ['fieldPath' => self::fieldPath(explode('.', $w[0]))], 'op' => $ops[$w[1]], 'value' => Value::encode($w[2])]];
+                    }, $where);
+                    $q = ['from' => [['collectionId' => $collection]], 'limit' => (int)$limit,
+                        'where' => count($filters) === 1 ? $filters[0] : ['compositeFilter' => ['op' => 'AND', 'filters' => $filters]],
+                        'select' => ['fields' => array_map(function ($f) { return ['fieldPath' => self::fieldPath(explode('.', $f))]; }, array_values(array_unique($fields)))]];
+                    $requests[] = $pool->as((string)$key)->withToken($token)->acceptJson()->timeout(30)->post('https://firestore.googleapis.com/v1/' . $this->root() . ':runQuery', ['structuredQuery' => $q]);
+                }
+                return $requests;
+            });
+            foreach ($chunk as $key => $_) {
+                $r = $responses[(string)$key] ?? null;
+                if (!$r instanceof \Illuminate\Http\Client\Response || !$r->successful()) {
+                    throw $r instanceof \Throwable ? $r : new \RuntimeException('Firestore query failed (' . ($r ? $r->status() : 'no answer') . ').');
+                }
+                $out[$key] = [];
+                foreach ($r->json() ?? [] as $row) {
+                    if (!empty($row['document'])) {
+                        $out[$key][] = $this->decodeDocument($row['document']);
+                    }
+                }
+            }
+        }
+        return $out;
+    }
+
+    /**
      * A structured query on one collection.
      *
      * $where: [[field, op, value], ...] with op one of == != < <= > >= in array-contains array-contains-any not-in

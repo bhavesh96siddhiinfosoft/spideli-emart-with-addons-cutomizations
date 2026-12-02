@@ -712,18 +712,7 @@ $("#deleteAll").click(function () {
 
 async function deleteUserData(userId,vendorId) {
 
-    await database.collection('wallet').where('user_id', '==', userId).get().then(async function (snapshotsItem) {
-
-        if (snapshotsItem.docs.length > 0) {
-            snapshotsItem.docs.forEach((temData) => {
-                var item_data = temData.data();
-
-                database.collection('wallet').doc(item_data.id).delete().then(function () {
-
-                });
-            });
-        }
-    });
+    /* F30: the wallet history stays. */
 
     if(vendorId != '' && vendorId != null){
        await deleteDocumentWithImage('vendors',vendorId,'photo',['vendorMenuPhotos','photos']);

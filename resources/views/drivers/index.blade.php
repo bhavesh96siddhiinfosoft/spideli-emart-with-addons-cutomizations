@@ -675,7 +675,7 @@
                         jQuery("#data-table_processing").show();
                         $('#driverTable .is_open:checked').each(async function() {
                             var dataId = $(this).attr('dataId');
-                            const car_info = database.collection('users').doc(dataId).get()
+                            const car_info = spideliDeleteCheck('users', dataId).then(() => database.collection('users').doc(dataId).get())
                                 .then(async function(querySnapshot) {
                                     const data = querySnapshot.data();
                                     if(data.carInfo != null){
@@ -710,19 +710,7 @@
 
             async function deleteDriverData(driverId) {
 
-                await database.collection('driver_payouts').where('driverID', '==', driverId).get().then(async function(snapshotsItem) {
-
-                    if (snapshotsItem.docs.length > 0) {
-                        snapshotsItem.docs.forEach((temData) => {
-                            var item_data = temData.data();
-
-                            database.collection('driver_payouts').doc(item_data.id).delete().then(function() {
-
-                            });
-                        });
-                    }
-
-                });
+                /* F30: the payouts stay (history). */
 
                 //delete user from authentication
                 var dataObject = {
@@ -756,7 +744,7 @@
             $(document).on("click", "a[name='driver-delete']", function(e) {
                 var id = this.id;
                 jQuery("#data-table_processing").show();
-                const car_info = database.collection('users').doc(id).get()
+                const car_info = spideliDeleteCheck('users', id).then(() => database.collection('users').doc(id).get())
                     .then(async function(querySnapshot) {
                         const data = querySnapshot.data();
                         if(data.carInfo != null){
