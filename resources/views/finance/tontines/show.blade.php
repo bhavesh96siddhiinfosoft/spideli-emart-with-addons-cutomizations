@@ -63,7 +63,7 @@
                                 @foreach ($active as $m)
                                     @php $uid = $m['data']['userId'] ?? ''; @endphp
                                     <td class="text-center">
-                                        @if (isset($paidBy[$c['id']][$uid]))<span class="finance-badge-ok">{{ __('paid') }}</span>
+                                        @if (isset($paidBy[$c['id']][$uid]))<span class="finance-badge-ok">{{ __('paid') }}</span>@if (isset($autoPaid[$c['id']][$uid]))<div class="finance-help">{{ __('automatic') }}</div>@endif
                                         @elseif (in_array($d['status'] ?? '', ['collecting', 'payout_pending'], true))<span class="{{ $late ? 'finance-badge-no' : 'finance-help' }}">{{ $late ? __('overdue') : __('not yet') }}</span>
                                         @else<span class="finance-help">—</span>@endif
                                     </td>
@@ -83,13 +83,21 @@
                 <legend><i class="mr-3 mdi mdi-account-multiple"></i>{{ __('Members') }}</legend>
                 <div class="form-group row width-100"><div class="col-7">
                     <table class="table table-bordered table-sm mb-0">
-                        <thead><tr><th>{{ __('Position') }}</th><th>{{ __('Member') }}</th><th>{{ __('Role') }}</th><th>{{ __('Status') }}</th></tr></thead>
+                        <thead><tr><th>{{ __('Position') }}</th><th>{{ __('Member') }}</th><th>{{ __('Role') }}</th><th>{{ __('Status') }}</th><th>{{ __('Automatic payment') }}</th></tr></thead>
                         <tbody>
                         @foreach ($members as $m)
                             @php $d = $m['data']; @endphp
                             <tr><td>{{ $d['payoutPosition'] ?? '' }}</td>
                                 <td><a href="{{ route('finance.customers.show', $d['userId'] ?? '') }}">{{ $names[$d['userId'] ?? ''] ?? ($d['displayName'] ?? '') }}</a></td>
-                                <td>{{ $d['role'] ?? '' }}</td><td>{{ $d['status'] ?? '' }}</td></tr>
+                                <td>{{ $d['role'] ?? '' }}</td><td>{{ $d['status'] ?? '' }}</td>
+                                <td class="autopay">
+                                    @php $au = $autopay[$d['userId'] ?? ''] ?? null; @endphp
+                                    @if (!$au || ($au['enabled'] ?? false) !== true)<span class="finance-help">{{ $au ? __('stopped') : '—' }}</span>
+                                    @else
+                                        {{ (int)($au['daysBefore'] ?? 0) === 0 ? __('on the due date') : (int)$au['daysBefore'] . ' ' . __('day(s) before the due date') }} · {{ ($au['source']['type'] ?? '') === 'pocket' ? __('Pocket') . ' ' . ($au['source']['pocketName'] ?? '') : __('Finance wallet') }}
+                                        @if (!empty($au['lastResult']))<div class="finance-help">{{ __('Last try') }} {{ $fmt($au['lastAttemptAt'] ?? null) }}: {{ $au['lastResult'] === 'paid' ? __('paid') : __('not paid') . ' (' . __(['insufficient_funds' => 'not enough money', 'amount_changed' => 'the amount changed'][$au['lastReason'] ?? ''] ?? 'account unavailable') . ')' }}</div>@endif
+                                    @endif
+                                </td></tr>
                         @endforeach
                         </tbody>
                     </table>

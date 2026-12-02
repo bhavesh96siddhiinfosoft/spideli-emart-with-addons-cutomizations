@@ -256,6 +256,16 @@ class FinanceGroupsController extends Controller
         }
         // F23: penalties, and the administrators the creator designated.
         $penalties = self::sortBy($db->query('tontine_penalties', [['tontineId', '==', $id]], [], 1000), 'createdAt');
+        $autopay = [];   // F29: uid => authorization
+        foreach ($db->query('tontine_autopay', [['tontineId', '==', $id]], [], 300) as $a) {
+            $autopay[$a['data']['userId'] ?? ''] = $a['data'];
+        }
+        $autoPaid = [];
+        foreach ($contribs as $c) {
+            if (!empty($c['data']['autopay']) && ($c['data']['status'] ?? '') === 'paid') {
+                $autoPaid[$c['data']['cycleId'] ?? ''][$c['data']['userId'] ?? ''] = true;
+            }
+        }
         $adminIds = array_values(array_unique(array_filter((array)($t['adminIds'] ?? []), 'is_string')));
         $adminProblems = Groups::tontineAdminProblems($t, $members);
         // F12: a professional tontine needs a verified company as its sponsor.
@@ -284,7 +294,7 @@ class FinanceGroupsController extends Controller
         }
         return view('finance.tontines.show', [
             'id' => $id, 't' => $t, 'members' => $members, 'cycles' => $cycles, 'paidBy' => $paidBy, 'payouts' => $payouts, 'pending' => $pending,
-            'disputes' => $disputes, 'pot' => $pot, 'flags' => $flags, 'names' => $names, 'penalties' => $penalties, 'adminIds' => $adminIds,
+            'disputes' => $disputes, 'pot' => $pot, 'flags' => $flags, 'names' => $names, 'penalties' => $penalties, 'adminIds' => $adminIds, 'autopay' => $autopay, 'autoPaid' => $autoPaid,
             'type' => $type, 'sponsor' => $sponsor, 'sponsorProblem' => $sponsorProblem,
             'lockedBy' => $lockedBy, 'canManage' => $this->can('finance.groups.manage') && $lockedBy === null,
         ]);

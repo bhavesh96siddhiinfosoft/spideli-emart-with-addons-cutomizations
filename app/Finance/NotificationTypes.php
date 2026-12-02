@@ -60,6 +60,8 @@ class NotificationTypes
         'tontine_penalty_charged' => ['groups', false, true],   // F23
         'tontine_penalty_received' => ['groups', false, true],  // sent by the app when a penalty is paid
         'tontine_penalty_waived' => ['groups', false, true],
+        'tontine_autopay_paid' => ['groups', false, true],   // F29
+        'tontine_autopay_failed' => ['groups', true, true],
 
         'loan_submitted' => ['loans', false, true],
         'loan_vote_requested' => ['loans', false, false],
@@ -114,6 +116,9 @@ class NotificationTypes
      * edits templates, it cannot add a new type). A template always wins.
      */
     private const DEFAULT_TEXTS = [
+        // F29
+        'tontine_autopay_paid' => ['Automatic payment made', 'Your contribution of {amount} to {tontineName} (cycle {cycle}) was paid automatically from {source}.'],
+        'tontine_autopay_failed' => ['Automatic payment not made', 'Your contribution of {amount} to {tontineName} (due {dueDate}) could not be paid automatically: {reason} We try again every day until the due date; you can also pay it in the app.'],
         // F25 (loan_approved says "by your group")
         'loan_published' => ['Loan request approved', 'Your loan request of {amount} was approved. It is now in the Loan Centre, open to lenders.'],
         // F23

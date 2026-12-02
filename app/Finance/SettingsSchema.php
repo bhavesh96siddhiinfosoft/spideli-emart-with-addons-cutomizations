@@ -233,6 +233,13 @@ class SettingsSchema
                         'help' => 'Days after the due date before the penalty applies. 0 = the day after the due date. Copied onto a tontine when it is created.'],
                     'penalty.max' => ['type' => 'money', 'label' => 'Largest penalty',
                         'help' => 'The most the creator of a tontine may set. A currency left blank = no limit.'],
+                    // F29: a member authorizes the automatic payment of their contribution, from their Finance wallet or a
+                    // pocket (tontine_autopay/{tontineId}_{uid}, written by the app); the daily job pays it.
+                    ['section' => 'Automatic contribution'],
+                    'autopay.enabled' => ['type' => 'bool', 'label' => 'Automatic payment offered',
+                        'help' => 'On: a member may authorize Spideli Finance to pay their contribution from their Finance wallet or a pocket, a number of days before each due date. Off: no automatic payment is made, even for members who authorized it.'],
+                    'autopay.maxDaysBefore' => ['type' => 'int', 'min' => 0, 'max' => 30, 'default' => 7, 'label' => 'Most days before the due date',
+                        'help' => 'The earliest day a member may choose. Blank = 7.'],
                 ];
 
             case 'lending':

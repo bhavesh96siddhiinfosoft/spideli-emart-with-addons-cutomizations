@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Phase C scheduled work (spec 7): loan instalments due / overdue with the
  * late penalty / back to active, votes nobody closed, reminders and overdue
- * notices, tontine penalties (F23), savings targets reached, tontine
+ * notices, tontine penalties (F23) and automatic contributions (F29),
+ * savings targets reached, tontine
  * invitations left unanswered;
  * since Phase D1, fund holdings revalued (units unlocked after the lock-up);
  * since D2, insurance quotes expired, premiums due / overdue, lapses,
@@ -70,7 +71,7 @@ class Jobs
 
     public function daily()
     {
-        foreach (['loanSchedules', 'tontineReminders', 'tontinePenalties', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
+        foreach (['loanSchedules', 'tontineAutopay', 'tontineReminders', 'tontinePenalties', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
             'insuranceQuotes', 'insuranceRenewals', 'insurancePremiums', 'fixedRates', 'creditScores'] as $job) {
             $this->line("[$job]");
             try {
@@ -239,6 +240,70 @@ class Jobs
     }
 
     /* ============================================================= tontines */
+
+    /** F29: what a member reads when their automatic payment could not be made. */
+    private static function autopayReason($code)
+    {
+        return ['insufficient_funds' => __('there is not enough money in the account you chose.'),
+            'amount_changed' => __('the contribution is no longer the amount you authorized.')][$code] ?? __('the account you chose cannot be used.');
+    }
+
+    /**
+     * F29: contributions paid for the members who authorized it (before the
+     * reminders and the penalties). Regions that offer it only.
+     */
+    public function tontineAutopay()
+    {
+        $groups = new Groups($this->db);
+        $regions = [];
+        foreach ($this->db->query('tontine_autopay', [['enabled', '==', true]], [], 5000) as $a) {
+            $d = $a['data'];
+            try {
+                $tn = $this->db->get('tontines/' . (preg_match('/^[A-Za-z0-9_-]{1,128}$/', (string)($d['tontineId'] ?? '')) ? $d['tontineId'] : '_'));
+                if (!$tn || ($tn['data']['status'] ?? '') !== 'active') {
+                    continue;
+                }
+                $region = (string)($tn['data']['regionId'] ?? '');   // the tontine's, never what the app wrote
+                if (!isset($regions[$region])) {
+                    $regions[$region] = (array)($this->regions->moduleSettings('tontines', [$region])[0]['autopay'] ?? []);
+                }
+                if (($regions[$region]['enabled'] ?? false) !== true) {
+                    continue;
+                }
+                $max = $regions[$region]['maxDaysBefore'] ?? 7;
+                $r = $groups->tontineAutopay($a['id'], $this->now, is_numeric($max) ? (int)$max : 7);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->line("  automatic payment {$a['id']} failed: " . $e->getMessage());
+                continue;
+            }
+            if (!$r) {
+                continue;
+            }
+            $this->line("  automatic payment {$a['id']}: {$r['result']} {$r['reason']}");
+            $values = ['amount' => Money::format($r['amount'], $r['currency']), 'tontineName' => $r['tontine']['name'] ?? '', 'cycle' => (string)($r['cycle']['number'] ?? ''),
+                'dueDate' => $this->date($r['cycle']['dueDate'] ?? null)];
+            $link = ['tontineId' => $d['tontineId'] ?? '', 'cycleId' => $r['cycleId']];
+            if ($r['result'] === 'failed') {
+                $this->notifyOnce('tontine_autopay_failed_' . $r['cycleId'] . '_' . $d['userId'], $d['userId'], 'tontine_autopay_failed', $values + ['reason' => self::autopayReason($r['reason'])], $link);
+                continue;
+            }
+            $source = (array)($d['source'] ?? []);
+            $values['source'] = ($source['type'] ?? '') === 'pocket' ? __('your pocket') . ' "' . ($source['pocketName'] ?? '') . '"' : __('your Finance wallet');
+            $this->notifyOnce('tontine_autopay_paid_' . $r['cycleId'] . '_' . $d['userId'], $d['userId'], 'tontine_autopay_paid', $values, $link);
+            if ($r['completed']) {   // everybody has paid: the other administrators approve the payout, as after the last payment in the app
+                $beneficiary = (string)($r['cycle']['beneficiaryUserId'] ?? '');
+                $u = $beneficiary !== '' ? $this->db->get('users/' . $beneficiary) : null;
+                $name = $u ? trim(($u['data']['firstName'] ?? '') . ' ' . ($u['data']['lastName'] ?? '')) : '';
+                foreach ((array)($r['tontine']['adminIds'] ?? []) as $admin) {
+                    if ($admin !== $beneficiary) {
+                        $this->notifyOnce('tontine_payout_pending_' . $r['cycleId'] . '_' . $admin, $admin, 'tontine_payout_pending_approval',
+                            ['amount' => Money::format((int)($r['cycle']['expectedAmount'] ?? 0), $r['currency']), 'beneficiaryName' => $name, 'tontineName' => $r['tontine']['name'] ?? ''], $link);
+                    }
+                }
+            }
+        }
+    }
 
     /** Due soon → tontine_contribution_due; past due → tontine_contribution_overdue (notices only). */
     public function tontineReminders()

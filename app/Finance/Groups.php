@@ -435,6 +435,122 @@ class Groups
         });
     }
 
+    /* ----------------------------- automatic contribution (F29) */
+
+    /**
+     * When a member's automatic payment of a cycle is tried: from `daysBefore`
+     * days before the due date until a day after the penalty date (so the run
+     * that would record a penalty still tries first). [from, until], or null.
+     */
+    public static function tontineAutopayWindow(array $auto, array $tontine, array $cycle, array $previousCycle = null, $maxDaysBefore = 7)
+    {
+        $due = $cycle['dueDate'] ?? null;
+        $until = self::tontinePenaltyAt($tontine, $cycle, $previousCycle);
+        if (!$due instanceof \DateTimeInterface || !$until) {
+            return null;
+        }
+        $days = max(0, min((int)($auto['daysBefore'] ?? 0), (int)$maxDaysBefore));
+        return [\DateTimeImmutable::createFromFormat('U', (string)$due->getTimestamp())->modify("-$days days"), $until->modify('+1 day')];
+    }
+
+    /**
+     * Pays one member's contribution to the tontine's current cycle with the
+     * account they authorized, exactly as the app does: posting
+     * tontine_contribution account -> pot, tontine_contributions/{cycleId}_{uid},
+     * the cycle's collectedAmount, and, when everybody has paid, the cycle in
+     * payout_pending with its payout record. Never a part, never another
+     * account, never more than the amount authorized.
+     * Returns null when there is nothing to do now, else ['result' => 'paid' |
+     * 'failed', 'reason' => code, 'auto', 'tontine', 'cycle', 'completed'].
+     */
+    public function tontineAutopay($autoId, \DateTimeInterface $now, $maxDaysBefore = 7)
+    {
+        $out = null;
+        try {
+            return $this->db->transaction(function (Transaction $t) use ($autoId, $now, $maxDaysBefore, &$out) {
+                $out = null;
+                $snap = $t->get('tontine_autopay/' . $autoId);
+                $auto = $snap ? $snap['data'] : null;
+                $uid = (string)($auto['userId'] ?? '');
+                $tid = (string)($auto['tontineId'] ?? '');
+                if (!$auto || ($auto['enabled'] ?? false) !== true || $uid === '' || $tid === '' || $autoId !== $tid . '_' . $uid) {
+                    return null;
+                }
+                $ts = $t->get('tontines/' . $tid);
+                $tontine = $ts ? $ts['data'] : [];
+                if (($tontine['status'] ?? '') !== 'active' || !empty($tontine['demo']) || !in_array($uid, (array)($tontine['memberIds'] ?? []), true)) {
+                    return null;
+                }
+                $number = (int)($tontine['currentCycle'] ?? 0);
+                $cycleId = $tid . '_' . $number;
+                $cs = $t->get('tontine_cycles/' . $cycleId);
+                $cycle = $cs ? $cs['data'] : [];
+                if (($cycle['status'] ?? '') !== 'collecting' || isset($cycle['penaltyCheckedAt'])) {
+                    return null;
+                }
+                $previous = $number > 1 ? $t->get('tontine_cycles/' . $tid . '_' . ($number - 1)) : null;
+                $window = self::tontineAutopayWindow($auto, $tontine, $cycle, $previous ? $previous['data'] : null, $maxDaysBefore);
+                if (!$window || $now < $window[0] || $now >= $window[1]) {
+                    return null;
+                }
+                $contributionId = $cycleId . '_' . $uid;
+                $mine = $t->get('tontine_contributions/' . $contributionId);
+                if ($mine && in_array($mine['data']['status'] ?? '', ['paid', 'pending'], true)) {
+                    return null;   // paid in the app, or being confirmed
+                }
+                $ms = $t->get('tontine_members/' . $tid . '_' . $uid);
+                if (!$ms || !in_array($ms['data']['status'] ?? '', ['active', 'restricted'], true)) {
+                    return null;
+                }
+                $cur = (string)($tontine['currency'] ?? ($cycle['currency'] ?? ''));
+                $amount = (int)($tontine['contributionAmount'] ?? 0);
+                $out = ['result' => 'failed', 'reason' => '', 'auto' => $auto, 'tontine' => $tontine, 'cycle' => $cycle, 'cycleId' => $cycleId, 'amount' => $amount, 'currency' => $cur, 'completed' => false];
+                if ($amount <= 0 || (int)($auto['amount'] ?? 0) !== $amount || ($auto['currency'] ?? '') !== $cur) {
+                    throw new FinanceException('amount_changed', 'The contribution is no longer the amount authorized.');
+                }
+                // the account: the member's own active wallet, or their own pocket
+                $source = (array)($auto['source'] ?? []);
+                $pocket = ($source['type'] ?? '') === 'pocket';
+                $accountId = $pocket ? 'pocket_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)($source['pocketId'] ?? '')) : $this->ledger->walletIdFor($t, $uid, $cur);
+                $acc = $t->get('financial_accounts/' . $accountId);
+                if (!$acc || ($acc['data']['kind'] ?? '') !== ($pocket ? 'pocket' : 'wallet') || ($acc['data']['userId'] ?? '') !== $uid) {
+                    throw new FinanceException('account_missing', 'The account authorized does not exist.');
+                }
+                $state = Ledger::newState();
+                $plan = $this->ledger->plan($t, $state, 'tontine_contribution', $cur, $accountId, $tontine['potAccountId'] ?? ('tontine_' . $tid), $amount, 0,
+                    [$uid], ['kind' => 'tontine_contributions', 'id' => $contributionId], (string)($tontine['name'] ?? ''));
+                $tx = $this->ledger->write($t, $state, $plan, Auth::id() ?: 'job');
+
+                $doc = ['id' => $contributionId, 'tontineId' => $tid, 'cycleId' => $cycleId, 'cycleNumber' => $number, 'userId' => $uid, 'amount' => $amount, 'currency' => $cur,
+                    'funding' => 'wallet', 'status' => 'paid', 'txId' => $tx['txId'], 'reference' => $tx['reference'], 'autopay' => true,
+                    'createdAt' => Value::serverTimestamp(), 'paidAt' => Value::serverTimestamp()];
+                if ($pocket) {
+                    $doc['fundingSource'] = ['type' => 'pocket', 'pocketId' => (string)$source['pocketId'], 'accountId' => $accountId, 'pocketName' => (string)($source['pocketName'] ?? '')];
+                }
+                $mine ? $t->set('tontine_contributions/' . $contributionId, $doc) : $t->create('tontine_contributions/' . $contributionId, $doc);
+
+                $collected = (int)($cycle['collectedAmount'] ?? 0) + $amount;
+                $completed = (int)($cycle['expectedAmount'] ?? 0) > 0 && $collected >= (int)$cycle['expectedAmount'];
+                $payout = $completed ? ['id' => $cycleId, 'tontineId' => $tid, 'cycleId' => $cycleId, 'cycleNumber' => $number, 'beneficiaryUserId' => (string)($cycle['beneficiaryUserId'] ?? ''),
+                    'amount' => $collected, 'currency' => $cur, 'status' => 'pending_approval', 'createdAt' => Value::serverTimestamp()] : null;
+                $t->update('tontine_cycles/' . $cycleId, ['collectedAmount' => Value::increment($amount), 'lastTxId' => $tx['txId'], 'updatedAt' => Value::serverTimestamp()] + ($completed ? ['status' => 'payout_pending'] : []));
+                if ($payout) {
+                    $t->create('tontine_payouts/' . $cycleId, $payout);
+                }
+                $t->update('tontine_autopay/' . $autoId, ['lastAttemptAt' => Value::serverTimestamp(), 'lastResult' => 'paid', 'lastReason' => '', 'lastCycleId' => $cycleId, 'lastPaidAt' => Value::serverTimestamp(), 'lastTxId' => $tx['txId']]);
+                Audit::add($t, 'job.tontine_autopay', 'tontine_contributions', $contributionId, [], ['amount' => $amount, 'account' => $accountId, 'txId' => $tx['txId'], 'completed' => $completed]);
+                return ['result' => 'paid', 'completed' => $completed] + $out;
+            });
+        } catch (FinanceException $e) {
+            if (!$out) {
+                throw $e;
+            }
+            $out['reason'] = $e->reason;
+            $this->db->batch([$this->db->write('update', 'tontine_autopay/' . $autoId, ['lastAttemptAt' => Value::serverTimestamp(), 'lastResult' => 'failed', 'lastReason' => $e->reason, 'lastCycleId' => $out['cycleId']])]);
+            return $out;
+        }
+    }
+
     /** Cancels a penalty still owed (a mistake, or a resolved dispute). A paid one is never changed. */
     public function tontinePenaltyWaive($tontineId, $penaltyId, $reason)
     {
