@@ -46,6 +46,7 @@
                    <div class="card-header-title">
                     <h3 class="text-dark-2 mb-2 h4">{{trans('lang.languages')}}</h3>
                     <p class="mb-0 text-dark-2">{{trans('lang.language_table_text')}}</p>
+                    <p class="mb-0 text-dark-2">{{trans('lang.language_default_help')}}</p>
                    </div>
                    <div class="card-header-right d-flex align-items-center">
                     <div class="card-header-btn mr-3"> 
@@ -64,6 +65,8 @@
                                 <th>{{trans('lang.slug')}}</th>
 
                                 <th>{{trans('lang.active')}}</th>
+
+                                <th>{{trans('lang.language_default')}}</th>
 
                                 <th>{{trans('lang.actions')}}</th>
                                 </tr>
@@ -109,6 +112,17 @@
 
     var languages = [];
 
+    /* F26: settings/languages.defaultLanguage = the slug of the language the apps open in for someone who has not
+       chosen one. Always an active language. */
+    var defaultLanguage = '';
+    var langTable = null;
+    var langTexts = {!! json_encode(['saved' => trans('lang.language_default_saved'), 'inactive' => trans('lang.language_default_inactive'),
+        'choose' => trans('lang.language_default_choose'), 'keep' => trans('lang.language_default_keep'), 'error' => trans('lang.language_default_error')]) !!};
+
+    function langMessage(ok, text) {
+        if (typeof toastr !== 'undefined') { toastr[ok ? 'success' : 'error'](text); } else { alert(text); }
+    }
+
 
 
     var placeholderImageData = '';
@@ -136,6 +150,8 @@
 
 
     var checkDeletePermission = false;
+
+    var checkEditPermission = $.inArray('language.edit', user_permissions) >= 0;
 
 
 
@@ -190,6 +206,7 @@
                 html = '';
                 snapshots = snapshots.data();
                 if (snapshots) {
+                    defaultLanguage = snapshots.defaultLanguage || '';
                     snapshots = snapshots.list;
                     languages = snapshots;
                     html = await buildHTML(snapshots);
@@ -198,7 +215,7 @@
                     }
                 }
 
-                var table = $('#example24').DataTable({
+                var table = langTable = $('#example24').DataTable({
 
                     order: [],
 
@@ -210,7 +227,7 @@
 
                             orderable: false,
 
-                            targets: [1, 2, 3]
+                            targets: [1, 2, 3, 4]
 
                         },
 
@@ -341,6 +358,9 @@
 
 
 
+                html = html + '<td><label class="switch"><input type="checkbox" ' + (val.slug === defaultLanguage ? 'checked ' : '') + (checkEditPermission ? '' : 'disabled ') + 'data-slug="' + val.slug + '" name="isDefault"><span class="slider round"></span></label></td>';
+
+
                 html = html + '<td><span class="action-btn"><a href="' + route1 + '" data-toggle="tooltip" data-bs-original-title="{{ trans('lang.edit') }}"><i class="mdi mdi-lead-pencil"></i></a>';
 
                 if (checkDeletePermission) {
@@ -380,6 +400,12 @@
 
 
             snapshots = snapshots.data();
+
+            if (!ischeck && snapshots.defaultLanguage === id) {   // F26: the default stays active
+                $("#" + $.escapeSelector(id)).prop('checked', true);
+                langMessage(false, langTexts.keep);
+                return;
+            }
 
             snapshots = snapshots.list;
 
@@ -433,38 +459,78 @@
 
         var id = this.id;
 
-        var newlanguage = [];
+        ref.get().then(function(snapshot) {
 
-        languages.forEach((language) => {
+            var data = snapshot.data() || {};
 
-            if (id != language.slug) {
-
-                delete language.id;
-
-                newlanguage.push(language);
-
+            if (data.defaultLanguage === id) {   // F26
+                langMessage(false, langTexts.keep);
+                return;
             }
 
+            var newlanguage = (data.list || []).filter(function(language) {
+                return id != language.slug;
+            });
+
+            jQuery("#data-table_processing").show();
+
+            return ref.update({
+
+                'list': newlanguage
+
+            }).then(function(result) {
+
+                jQuery("#data-table_processing").hide();
+
+                window.location.href = '{{ route("settings.app.languages") }}';
+
+            });
+
         });
-
-        jQuery("#data-table_processing").show();
-
-        database.collection('settings').doc('languages').update({
-
-            'list': newlanguage
-
-        }).then(function(result) {
-
-            jQuery("#data-table_processing").hide();
-
-            window.location.href = '{{ route("settings.app.languages") }}';
-
-        });
-
-
 
     });
 
+    /* F26: one default language for all the apps. */
+    $(document).on("change", "input[name='isDefault']", function() {
+
+        var input = this, slug = String($(this).data('slug')), title = slug;
+
+        if (!input.checked) {   // there is always one default: it is replaced, not switched off
+            input.checked = true;
+            langMessage(false, langTexts.choose);
+            return;
+        }
+
+        database.runTransaction(function(tx) {
+
+            return tx.get(ref).then(function(doc) {
+
+                var language = ((doc.data() || {}).list || []).filter(function(l) { return l.slug === slug; })[0];
+
+                if (!language || language.isActive !== true) { throw new Error('inactive'); }
+
+                title = language.title || slug;
+
+                tx.update(ref, { 'defaultLanguage': slug });
+
+            });
+
+        }).then(function() {
+
+            defaultLanguage = slug;
+            (langTable ? langTable.$("input[name='isDefault']") : $("input[name='isDefault']")).each(function() {
+                this.checked = String($(this).data('slug')) === slug;
+            });
+            langMessage(true, langTexts.saved.replace(':name', title));
+
+        }).catch(function(e) {
+
+            input.checked = false;
+            langMessage(false, e && e.message === 'inactive' ? langTexts.inactive : langTexts.error);
+
+        });
+
+    });
 </script>
 
 

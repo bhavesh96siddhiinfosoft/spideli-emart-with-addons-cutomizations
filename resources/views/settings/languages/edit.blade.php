@@ -168,6 +168,8 @@
 
     var language_key = 0;
 
+    var defaultLanguage = '';   // F26
+
     var placeholderImage = '';
 
     var placeholder = database.collection('settings').doc('placeHolderImage');
@@ -201,6 +203,8 @@
 
 
                 snapshots = snapshots.data();
+
+                defaultLanguage = snapshots.defaultLanguage || '';
 
                 snapshots = snapshots.list;
 
@@ -324,6 +328,16 @@
 
                 window.scrollTo(0, 0);
 
+            } else if (defaultLanguage === id && !active) {   // F26: the default language stays active
+
+                $(".error_top").show();
+
+                $(".error_top").html("");
+
+                $(".error_top").append("<p>{{trans('lang.language_default_keep')}}</p>");
+
+                window.scrollTo(0, 0);
+
             } else {
 
                 storeImageData().then(IMG => {
@@ -340,7 +354,7 @@
 
                     jQuery("#data-table_processing").show();
 
-                    database.collection('settings').doc('languages').update({ 'list': languages }).then(function (result) {
+                    database.collection('settings').doc('languages').update(defaultLanguage === id ? { 'list': languages, 'defaultLanguage': slug } : { 'list': languages }).then(function (result) {
 
                         jQuery("#data-table_processing").hide();
 
