@@ -1831,5 +1831,15 @@
     "The creator is no longer an administrator:": "لم يعد المنشئ مسؤولاً:",
     "This administrator is not an active member:": "هذا المسؤول ليس عضواً نشطاً:",
     "The member role of this administrator is not \"admin\":": "دور العضوية لهذا المسؤول ليس \"admin\":",
-    "The member role is \"admin\" but they are not an administrator of the tontine:": "دور العضوية \"admin\" لكنه ليس مسؤولاً في التونتين:"
+    "The member role is \"admin\" but they are not an administrator of the tontine:": "دور العضوية \"admin\" لكنه ليس مسؤولاً في التونتين:",
+    "New requests: start the review, add a credit assessment, then open the group vote (a Loan Centre request has no vote: approve and publish it) - or reject.": "طلبات جديدة: ابدأ المراجعة، أضف تقييمًا ائتمانيًا، ثم افتح تصويت المجموعة (طلب مركز القروض بلا تصويت: وافق عليه وانشره) - أو ارفض.",
+    "Approve and publish": "الموافقة والنشر",
+    "Approve this loan? Every lender will see it in the Loan Centre.": "الموافقة على هذا القرض؟ سيراه كل المقرضين في مركز القروض.",
+    "in the Loan Centre, open to every lender. No group vote: the guarantor has accepted.": "في مركز القروض، متاح لكل المقرضين. بلا تصويت للمجموعة: الضامن وافق.",
+    "Loan approved and published in the Loan Centre.": "تمت الموافقة على القرض ونُشر في مركز القروض.",
+    "It can be approved once the guarantor has accepted.": "يمكن الموافقة عليه بعد قبول الضامن.",
+    "This loan has no guarantor.": "لا يوجد ضامن لهذا القرض.",
+    "The guarantor has not accepted yet.": "لم يوافق الضامن بعد.",
+    "This loan belongs to a group: its members vote on it.": "هذا القرض تابع لمجموعة: يصوّت عليه أعضاؤها.",
+    "A Loan Centre request has no group vote: approve it instead.": "طلب مركز القروض بلا تصويت للمجموعة: وافق عليه بدلاً من ذلك."
 }

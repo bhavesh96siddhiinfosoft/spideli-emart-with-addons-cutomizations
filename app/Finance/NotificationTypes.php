@@ -64,6 +64,7 @@ class NotificationTypes
         'loan_submitted' => ['loans', false, true],
         'loan_vote_requested' => ['loans', false, false],
         'loan_approved' => ['loans', false, true],
+        'loan_published' => ['loans', false, true],   // F25: Loan Centre
         'loan_rejected' => ['loans', false, true],
         'loan_funding_open' => ['loans', false, false],
         'loan_repayment_due' => ['loans', false, true],
@@ -113,6 +114,8 @@ class NotificationTypes
      * edits templates, it cannot add a new type). A template always wins.
      */
     private const DEFAULT_TEXTS = [
+        // F25 (loan_approved says "by your group")
+        'loan_published' => ['Loan request approved', 'Your loan request of {amount} was approved. It is now in the Loan Centre, open to lenders.'],
         // F23
         'tontine_penalty_charged' => ['Late contribution penalty', 'Your contribution to {tontineName} (cycle {cycle}, due {dueDate}) was not paid: a penalty of {amount} is due. It goes to the member receiving this cycle.'],
         'tontine_penalty_waived' => ['Penalty cancelled', 'Your penalty of {amount} in {tontineName} (cycle {cycle}) was cancelled: {reason}'],

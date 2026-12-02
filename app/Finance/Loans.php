@@ -13,6 +13,7 @@ class Loans
 {
     private $db;
     private $ledger;
+    private $offers = [];   // loan id => its public copy exists (read with the loan)
 
     public function __construct(Firestore $db = null)
     {
@@ -32,6 +33,7 @@ class Loans
             throw new FinanceException('missing', 'This loan no longer exists.');
         }
         $l = $snap['data'] + ['id' => $loanId];
+        $this->offers[$loanId] = (bool)$t->get('loan_offers/' . $loanId);
         if ($statuses && !in_array($l['status'] ?? '', $statuses, true)) {
             throw new FinanceException('state_changed', 'This loan is now "' . ($l['status'] ?? '?') . '": refresh the page.');
         }
@@ -41,6 +43,11 @@ class Loans
     private function setStatus(Transaction $t, array $l, $status, array $extra, $action, $reason = '')
     {
         $t->update('loan_applications/' . $l['id'], ['status' => $status, 'updatedAt' => Value::serverTimestamp()] + $extra);
+        // F25: the anonymous copy lenders see (loan_offers, written by the app) follows the panel's decisions.
+        if (!empty($this->offers[$l['id']])) {
+            $t->update('loan_offers/' . $l['id'], ['status' => $status, 'updatedAt' => Value::serverTimestamp()]
+                + array_intersect_key($extra, ['votingEndsAt' => 1, 'publishedAt' => 1]));
+        }
         Audit::add($t, $action, 'loan_applications', $l['id'], ['status' => $l['status'] ?? null], ['status' => $status] + array_filter($extra, 'is_scalar'), $reason);
     }
 
@@ -66,6 +73,53 @@ class Loans
         });
     }
 
+    /** A Loan Centre request: open to every lender, of no group (visibility "public", no groupId). */
+    public static function isLoanCentre(array $l)
+    {
+        return ($l['visibility'] ?? '') === 'public' || ((string)($l['groupId'] ?? '') === '' && ($l['visibility'] ?? '') !== 'group');
+    }
+
+    /** F25: why a Loan Centre request cannot be approved yet, or null. */
+    public static function loanCentreProblem(array $l)
+    {
+        $g = (array)($l['guarantor'] ?? []);
+        if (empty($g['userId'])) {
+            return 'This loan has no guarantor.';
+        }
+        if (($g['status'] ?? '') !== 'accepted') {
+            return 'The guarantor has not accepted yet.';
+        }
+        return null;
+    }
+
+    /**
+     * F25 (client): a Loan Centre request has no group vote; the guarantor's
+     * consent and the admin's review replace it. Approving it opens it for
+     * funding and publishes it in the Loan Centre (its loan_offers copy).
+     */
+    public function approvePublic($loanId)
+    {
+        return $this->db->transaction(function (Transaction $t) use ($loanId) {
+            $l = $this->loan($t, $loanId, ['under_review']);
+            if (!self::isLoanCentre($l)) {
+                throw new FinanceException('not_loan_centre', 'This loan belongs to a group: its members vote on it.');
+            }
+            if ($problem = self::loanCentreProblem($l)) {
+                throw new FinanceException('guarantor', $problem);
+            }
+            $this->setStatus($t, $l, 'funding', ['approvedBy' => $this->admin(), 'approvedAt' => Value::serverTimestamp(), 'publishedAt' => Value::serverTimestamp()], 'loan.approve_public');
+            if (empty($this->offers[$loanId])) {   // the app writes it with the request; without it nobody would see the loan
+                $offer = ['loanId' => $loanId, 'visibility' => 'public', 'groupId' => '', 'status' => 'funding', 'scoreBand' => (string)($l['fees']['riskBand'] ?? ''), 'votingEndsAt' => null,
+                    'publishedAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()];
+                foreach (['amount', 'currency', 'durationMonths', 'repaymentFrequency', 'interestPercent', 'purpose', 'fundedAmount', 'createdAt'] as $k) {
+                    $offer[$k] = $l[$k] ?? null;
+                }
+                $t->create('loan_offers/' . $loanId, $offer);
+            }
+            return $l;
+        });
+    }
+
     /**
      * Opens the vote for $hours. The eligible voters are those still active
      * members of the group (minus the borrower); there must be at least one.
@@ -78,7 +132,10 @@ class Loans
         }
         return $this->db->transaction(function (Transaction $t) use ($loanId, $hours) {
             $l = $this->loan($t, $loanId, ['under_review']);
-            $group = $t->get('tontines/' . ($l['groupId'] ?? ''));
+            if (self::isLoanCentre($l) || (string)($l['groupId'] ?? '') === '') {   // F25: no group, so nobody to vote
+                throw new FinanceException('no_group', 'A Loan Centre request has no group vote: approve it instead.');
+            }
+            $group = $t->get('tontines/' . $l['groupId']);
             $members = $group ? (array)($group['data']['memberIds'] ?? []) : [];
             $voters = array_values(array_filter((array)($l['eligibleVoterIds'] ?? []), function ($v) use ($members, $l) {
                 return in_array($v, $members, true) && $v !== ($l['borrowerId'] ?? '');

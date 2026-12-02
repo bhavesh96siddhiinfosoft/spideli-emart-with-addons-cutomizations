@@ -359,7 +359,7 @@ class FinanceGroupsController extends Controller
         if (!in_array($l['status'] ?? '', ['funding', 'agreement_pending'], true)) {
             return false;
         }
-        $since = $l['status'] === 'agreement_pending' ? ($l['fundedAt'] ?? null) : ($l['votingClosedAt'] ?? $l['updatedAt'] ?? $l['createdAt'] ?? null);
+        $since = $l['status'] === 'agreement_pending' ? ($l['fundedAt'] ?? null) : ($l['votingClosedAt'] ?? $l['approvedAt'] ?? $l['updatedAt'] ?? $l['createdAt'] ?? null);
         return $since instanceof \DateTimeInterface && $since < (new \DateTimeImmutable())->modify('-' . (int)config('finance.loan_stuck_days', 14) . ' days');
     }
 
@@ -433,6 +433,10 @@ class FinanceGroupsController extends Controller
                 case 'assessment':
                     $loans->saveAssessment($id, $request->input('score'), $request->input('band'), (array)$request->input('factors', []));
                     return $this->done(__('Credit assessment saved.'));
+                case 'approve-public':
+                    $loans->approvePublic($id);
+                    Locks::release('loan_applications/' . $id);
+                    return $this->done(__('Loan approved and published in the Loan Centre.'), $notifier->send($l['borrowerId'], 'loan_published', ['amount' => $amount], ['loanId' => $id]));
                 case 'open-vote':
                     $opened = $loans->openVote($id, (int)($lending['voting']['durationHours'] ?? 0));
                     $fresh = $db->get('loan_applications/' . $id)['data'] + ['id' => $id];

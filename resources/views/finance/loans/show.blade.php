@@ -25,6 +25,7 @@
                     __('Borrower') => ($names[$l['borrowerId'] ?? ''] ?? '') . (!empty($l['demo']) ? ' (demo)' : ''),
                     __('Status') => $status . ($stuck ? ' · ' . __('stuck') : ''),
                     __('Group') => $l['groupName'] ?? '',
+                    __('Approved') => !empty($l['approvedAt']) ? $fmt($l['approvedAt']) : null,
                     __('Amount') => Money::format((int)($l['amount'] ?? 0), $cur),
                     __('Duration') => ($l['durationMonths'] ?? '') . ' ' . __('months') . ' · ' . ($l['repaymentFrequency'] ?? ''),
                     __('Purpose') => $l['purpose'] ?? '',
@@ -33,6 +34,7 @@
                     __('Loan account') => $account ? Money::format((int)($account['balance'] ?? 0), $cur) : '—',
                     __('Rules from') => $lendingFrom,
                 ] as $label => $value)
+                    @continue($value === null)
                     <div class="form-group row width-50"><label class="col-3 control-label">{{ $label }}</label><div class="col-7"><span class="form-control-plaintext">{{ $value !== '' ? $value : '—' }}</span></div></div>
                 @endforeach
                 @php $fees = (array)($l['fees'] ?? []); $fmtPct = function ($v) { return rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.') . ' %'; }; @endphp
@@ -139,6 +141,16 @@
                 <div class="form-group row width-100"><div class="col-7">
                     @if ($status === 'submitted')
                         <form method="POST" action="{{ route('finance.loans.action', [$id, 'review']) }}" class="d-inline">@csrf<button class="btn btn-primary">{{ __('Start review') }}</button></form>
+                    @elseif ($status === 'under_review' && \App\Finance\Loans::isLoanCentre($l))
+                        {{-- F25: no group vote in the Loan Centre; the guarantor's consent and this review replace it --}}
+                        @php $problem = \App\Finance\Loans::loanCentreProblem($l); @endphp
+                        @if ($problem)
+                            <div class="alert alert-warning mb-0">{{ __($problem) }} {{ __('It can be approved once the guarantor has accepted.') }}</div>
+                        @else
+                            <form method="POST" action="{{ route('finance.loans.action', [$id, 'approve-public']) }}" class="d-inline" onsubmit="return confirm('{{ __('Approve this loan? Every lender will see it in the Loan Centre.') }}')">@csrf
+                                <button class="btn btn-success">{{ __('Approve and publish') }}</button>
+                                <span class="finance-help ml-2">{{ __('in the Loan Centre, open to every lender. No group vote: the guarantor has accepted.') }}</span></form>
+                        @endif
                     @elseif ($status === 'under_review')
                         <form method="POST" action="{{ route('finance.loans.action', [$id, 'open-vote']) }}" class="d-inline" onsubmit="return confirm('{{ __('Open the vote? The group members are notified.') }}')">@csrf
                             <button class="btn btn-success">{{ __('Open the vote') }}</button>

@@ -21,7 +21,7 @@
                 <h3 class="text-dark-2 mb-1 h4">{{ $tabs[$tab] }}</h3>
                 <p class="mb-0 text-dark-2">
                     @switch($tab)
-                        @case('review'){{ __('New requests: start the review, add a credit assessment, then open the group vote - or reject.') }}@break
+                        @case('review'){{ __('New requests: start the review, add a credit assessment, then open the group vote (a Loan Centre request has no vote: approve and publish it) - or reject.') }}@break
                         @case('voting'){{ __('The group is voting. A vote past its end that nobody closed is closed every hour by the panel.') }}@break
                         @case('funding'){{ __('Approved loans being funded by the group, or waiting for the borrower to accept the agreement. Stuck ones (over') }} {{ $stuckDays }} {{ __('days) can be refunded.') }}@break
                         @case('active'){{ __('Loans being repaid. The daily job marks instalments due and overdue (with the late penalty).') }}@break

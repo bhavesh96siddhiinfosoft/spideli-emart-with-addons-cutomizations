@@ -1201,7 +1201,7 @@ Route::middleware(['permission:finance-groups,finance.groups.manage'])->group(fu
     Route::post('finance/tontines/{id}/{action}', [App\Http\Controllers\FinanceGroupsController::class, 'tontineAction'])->name('finance.tontines.action')
         ->where('action', 'approve-payout|suspend|resume|waive-penalty|dispute');
     Route::post('finance/loans/{id}/{action}', [App\Http\Controllers\FinanceGroupsController::class, 'loanAction'])->name('finance.loans.action')
-        ->where('action', 'review|assessment|open-vote|reject|close-vote|default|refund|pay-lenders|sweep');
+        ->where('action', 'review|assessment|approve-public|open-vote|reject|close-vote|default|refund|pay-lenders|sweep');
 });
 
 /* Spideli Finance - admin Phase D1: investment funds, unit prices, orders and
