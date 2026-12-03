@@ -1910,5 +1910,16 @@
     "Its region or currency is not the previous one.": "منطقتها أو عملتها ليست السابقة.",
     "This member does not receive in this cycle.": "هذا العضو لا يستلم في هذه الدورة.",
     "Every member must have paid this cycle first.": "يجب أن يدفع كل الأعضاء هذه الدورة أولًا.",
-    "This member has already received the pot in this tontine.": "سبق أن استلم هذا العضو المبلغ في هذه التونتين."
+    "This member has already received the pot in this tontine.": "سبق أن استلم هذا العضو المبلغ في هذه التونتين.",
+    "Deleted before its first cycle, by": "حُذفت قبل دورتها الأولى، بواسطة",
+    "must accept the changes": "يجب أن يقبل التغييرات",
+    "Changes before the first cycle": "التغييرات قبل الدورة الأولى",
+    "must accept again": "يجب أن يقبلوا من جديد",
+    "told only": "إبلاغ فقط",
+    "Start date": "تاريخ البدء",
+    "Its settings were changed after it started.": "تغيّرت إعداداتها بعد بدئها.",
+    "Its settings were changed by somebody other than its creator.": "غيّر إعداداتها شخص غير منشئها.",
+    "It was deleted after it started.": "حُذفت بعد بدئها.",
+    "It was deleted but its pot is not empty.": "حُذفت لكن صندوقها ليس فارغًا.",
+    "It was deleted by somebody other than its creator.": "حذفها شخص غير منشئها."
 }

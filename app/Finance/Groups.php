@@ -451,6 +451,42 @@ class Groups
     }
 
     /**
+     * F32: the creator may modify or delete (status "cancelled") a tontine
+     * only before its first cycle. What does not respect that ([] = fine).
+     * $cycles, $changes (tontine_changes): rows; $potBalance: int.
+     */
+    public static function tontineChangeProblems(array $tontine, array $cycles, array $changes, $potBalance)
+    {
+        $out = [];
+        $creator = (string)($tontine['createdBy'] ?? '');
+        $started = $tontine['startedAt'] ?? null;
+        $late = $other = false;
+        foreach ($changes as $c) {
+            $at = $c['data']['createdAt'] ?? null;
+            $late = $late || ($started instanceof \DateTimeInterface && $at instanceof \DateTimeInterface && $at > $started);
+            $other = $other || (string)($c['data']['changedBy'] ?? '') !== $creator;
+        }
+        if ($late) {
+            $out[] = 'Its settings were changed after it started.';
+        }
+        if ($other) {
+            $out[] = 'Its settings were changed by somebody other than its creator.';
+        }
+        if (($tontine['status'] ?? '') === 'cancelled') {
+            if ($cycles || $started) {
+                $out[] = 'It was deleted after it started.';
+            }
+            if ((int)$potBalance !== 0) {
+                $out[] = 'It was deleted but its pot is not empty.';
+            }
+            if ((string)($tontine['cancelledBy'] ?? '') !== $creator) {
+                $out[] = 'It was deleted by somebody other than its creator.';
+            }
+        }
+        return $out;
+    }
+
+    /**
      * F21: [paid to the member, Spideli's commission, percent] for a cycle's
      * collected amount (minor units). The percent is the tontine's own
      * commissionPercent (0 when the tontine has none); the commission is rounded

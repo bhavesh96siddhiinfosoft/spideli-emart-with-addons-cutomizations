@@ -5,6 +5,13 @@
     $fmt = function ($v) { return $v instanceof \DateTimeInterface ? $v->setTimezone(new DateTimeZone(config('app.timezone')))->format('Y-m-d') : ''; };
     $cur = $t['currency'] ?? '';
     $status = $t['status'] ?? '';
+    // F32: the changes the creator made
+    $changeLabels = ['name' => 'Name', 'description' => 'Description', 'rules' => 'Rules', 'contributionAmount' => 'Contribution', 'potAmount' => 'Pot per member', 'durationCycles' => 'Duration', 'frequency' => 'Frequency',
+        'membersLimit' => 'Members', 'payoutOrderMethod' => 'Payout order', 'penaltyAmount' => 'Late penalty', 'startDate' => 'Start date'];
+    $changeValue = function ($x, $k) use ($cur, $fmt) {
+        $v = $x[$k] ?? null;
+        return $v instanceof \DateTimeInterface ? $fmt($v) : ($v === null || $v === '' ? '—' : (is_array($v) ? json_encode($v) : (in_array($x['field'] ?? '', ['contributionAmount', 'potAmount', 'penaltyAmount'], true) && is_numeric($v) ? \App\Finance\Money::format((int)$v, $cur) : (string)$v)));
+    };
     $active = array_values(array_filter($members, function ($m) { return in_array($m['data']['status'] ?? '', ['active', 'restricted'], true); }));
 @endphp
 <div class="page-wrapper finance-page tontine-show">
@@ -37,6 +44,9 @@
                 ] as $label => $value)
                     <div class="form-group row width-50"><label class="col-3 control-label">{{ $label }}</label><div class="col-7"><span class="form-control-plaintext">{{ $value !== '' ? $value : '—' }}</span></div></div>
                 @endforeach
+                @if ($status === 'cancelled')
+                <div class="form-group row width-100" id="tontine_deleted"><div class="col-7"><div class="alert alert-warning mb-0">{{ __('Deleted before its first cycle, by') }} {{ $names[$t['cancelledBy'] ?? ''] ?? '—' }} · {{ $fmt($t['cancelledAt'] ?? null) }}@if (!empty($t['cancelReason'])) · {{ $t['cancelReason'] }}@endif</div></div></div>
+                @endif
                 @if ($previous || $nextRounds)
                 <div class="form-group row width-100" id="tontine_rounds"><label class="col-3 control-label">{{ __('Restarts') }}</label><div class="col-7"><span class="form-control-plaintext">
                     @if ($previous){{ __('Restart of') }} <a href="{{ route('finance.tontines.show', $previous['id']) }}">{{ $previous['data']['name'] ?? $previous['id'] }}</a>@endif
@@ -102,7 +112,7 @@
                             @php $d = $m['data']; @endphp
                             <tr><td>{{ $d['payoutPosition'] ?? '' }}</td>
                                 <td><a href="{{ route('finance.customers.show', $d['userId'] ?? '') }}">{{ $names[$d['userId'] ?? ''] ?? ($d['displayName'] ?? '') }}</a></td>
-                                <td>{{ $d['role'] ?? '' }}</td><td>{{ $d['status'] ?? '' }}</td>
+                                <td>{{ $d['role'] ?? '' }}</td><td>{{ $d['status'] ?? '' }}@if (($d['status'] ?? '') === 'invited' && !empty($d['reinvitedAt']))<div class="finance-help">{{ __('must accept the changes') }}</div>@endif</td>
                                 <td class="autopay">
                                     @php $au = $autopay[$d['userId'] ?? ''] ?? null; @endphp
                                     @if (!$au || ($au['enabled'] ?? false) !== true)<span class="finance-help">{{ $au ? __('stopped') : '—' }}</span>
@@ -116,6 +126,27 @@
                     </table>
                 </div></div>
             </fieldset>
+
+            @if ($changes)
+            <fieldset>
+                <legend><i class="mr-3 mdi mdi-pencil"></i>{{ __('Changes before the first cycle') }}</legend>
+                <div class="form-group row width-100"><div class="col-7">
+                    <div class="table-responsive">
+                    <table class="table table-bordered table-sm mb-0" id="tontine_changes">
+                        <thead><tr><th>{{ __('Date') }}</th><th>{{ __('By') }}</th><th>{{ __('Change') }}</th><th>{{ __('Members') }}</th></tr></thead>
+                        <tbody>
+                        @foreach ($changes as $c)
+                            @php $d = $c['data']; @endphp
+                            <tr><td>{{ $fmt($d['createdAt'] ?? null) }}</td><td>{{ $names[$d['changedBy'] ?? ''] ?? ($d['changedBy'] ?? '') }}</td>
+                                <td>@foreach ((array)($d['changes'] ?? []) as $x)@if (is_array($x))<div>{{ __($changeLabels[$x['field'] ?? ''] ?? (string)($x['field'] ?? '')) }}: {{ $changeValue($x, 'from') }} → {{ $changeValue($x, 'to') }}</div>@endif @endforeach</td>
+                                <td>{{ !empty($d['termsChanged']) ? __('must accept again') : __('told only') }}</td></tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                    </div>
+                </div></div>
+            </fieldset>
+            @endif
 
             @if (!empty($t['penaltyAmount']) || $penalties)
             <fieldset>

@@ -46,7 +46,7 @@
                 </div>
                 <form method="GET" class="form-inline">
                     <select name="status" class="form-control" onchange="this.form.submit()">
-                        @foreach (['active' => __('Active'), 'forming' => __('Forming'), 'suspended' => __('Suspended'), 'completed' => __('Completed'), 'all' => __('All')] as $k => $label)
+                        @foreach (['active' => __('Active'), 'forming' => __('Forming'), 'suspended' => __('Suspended'), 'completed' => __('Completed'), 'cancelled' => __('Deleted'), 'all' => __('All')] as $k => $label)
                             <option value="{{ $k }}" {{ $status === $k ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -68,7 +68,7 @@
                                 <td>{{ count((array)($d['memberIds'] ?? [])) }} / {{ $d['membersLimit'] ?? '' }}</td>
                                 <td>{{ $d['currentCycle'] ?? 0 }}@if (\App\Finance\Groups::tontineHasPot($d)) / {{ \App\Finance\Groups::tontineDuration($d) }}@endif</td>
                                 <td>{{ $fmt($d['nextDueAt'] ?? null) }}</td>
-                                <td>{{ $d['status'] ?? '' }}</td>
+                                <td>{{ ($d['status'] ?? '') === 'cancelled' ? __('deleted') : ($d['status'] ?? '') }}@if (($d['status'] ?? '') === 'cancelled')<div class="finance-help">{{ $fmt($d['cancelledAt'] ?? null) }}</div>@endif</td>
                                 <td><a class="btn btn-sm btn-primary" href="{{ route('finance.tontines.show', $r['id']) }}">{{ __('Open') }}</a></td>
                             </tr>
                         @endforeach

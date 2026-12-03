@@ -406,14 +406,15 @@ class Jobs
             if (!isset($regions[$region])) {
                 $regions[$region] = ($this->regions->moduleSettings('tontines', [$region])[0]['restart']['enabled'] ?? false) === true;
             }
-            if (!$regions[$region] || $this->db->query('tontines', [['previousTontineId', '==', $tn['id']]], [], 1)) {
+            $next = $regions[$region] ? $this->db->query('tontines', [['previousTontineId', '==', $tn['id']]], [], 20) : [];
+            if (!$regions[$region] || array_filter($next, function ($n) { return ($n['data']['status'] ?? '') !== 'cancelled'; })) {   // F32: a deleted restart does not count
                 continue;
             }
             $this->notifyOnce('tontine_ended_' . $tn['id'], $owner, 'tontine_ended', ['tontineName' => $d['name'] ?? ''], ['tontineId' => $tn['id']]);
         }
     }
 
-    /** Invitations still "invited" after the tontine started → removed. */
+    /** Invitations still "invited" after the tontine started, or was deleted (F32) → removed. */
     public function tontineInvitations()
     {
         foreach ($this->db->query('tontine_members', [['status', '==', 'invited']], [], 500) as $m) {
@@ -421,7 +422,7 @@ class Jobs
                 continue;
             }
             $tn = $this->db->get('tontines/' . ($m['data']['tontineId'] ?? ''));
-            if (!$tn || !in_array($tn['data']['status'] ?? '', ['active', 'completed'], true)) {
+            if (!$tn || !in_array($tn['data']['status'] ?? '', ['active', 'completed', 'cancelled'], true)) {
                 continue;
             }
             try {
@@ -433,7 +434,7 @@ class Jobs
                     $t->update('tontine_members/' . $m['id'], ['status' => 'removed']);
                     Audit::add($t, 'job.tontine_invitation_removed', 'tontine_members', $m['id'], ['status' => 'invited'], ['status' => 'removed']);
                 });
-                $this->line("  invitation {$m['id']} removed (tontine started)");
+                $this->line("  invitation {$m['id']} removed (tontine " . ($tn['data']['status'] ?? '') . ')');
             } catch (\Throwable $e) {
                 $this->line("  invitation {$m['id']} failed: " . $e->getMessage());
             }

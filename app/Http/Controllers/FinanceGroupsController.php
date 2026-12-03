@@ -276,6 +276,11 @@ class FinanceGroupsController extends Controller
         foreach (Groups::tontineRestartProblems($t, $previous ? $previous['data'] : null) as $text) {
             $flags[] = __('Restart:') . ' ' . __($text);
         }
+        // F32: what the creator changed, or deleted, before the first cycle.
+        $changes = self::sortBy($db->query('tontine_changes', [['tontineId', '==', $id]], [], 300), 'createdAt');
+        foreach (Groups::tontineChangeProblems($t, $cycles, $changes, $pot ? (int)($pot['data']['balance'] ?? 0) : 0) as $text) {
+            $flags[] = __($text);
+        }
         $nextRounds = $db->query('tontines', [['previousTontineId', '==', $id]], [], 10);
         $payoutBy = [];
         foreach ($payouts as $p) {
@@ -300,6 +305,7 @@ class FinanceGroupsController extends Controller
         $lockedBy = $actionable && $this->can('finance.groups.manage') ? Locks::take('tontines/' . $id) : null;
         $uids = array_merge(array_map(function ($m) { return $m['data']['userId'] ?? null; }, $members), array_map(function ($d) { return $d['data']['raisedBy'] ?? null; }, $disputes),
             array_map(function ($d) { return $d['data']['againstUserId'] ?? null; }, $disputes), $adminIds, [$t['createdBy'] ?? null],
+            [$t['cancelledBy'] ?? null], array_map(function ($c) { return $c['data']['changedBy'] ?? null; }, $changes),
             array_merge([], ...array_map(function ($c) { return Groups::tontineBeneficiaries($c['data']); }, $cycles)),
             array_map(function ($p) { return $p['data']['userId'] ?? null; }, $penalties), array_map(function ($p) { return $p['data']['beneficiaryUserId'] ?? null; }, $penalties));
         $names = $this->names($uids);
@@ -309,7 +315,7 @@ class FinanceGroupsController extends Controller
         return view('finance.tontines.show', [
             'id' => $id, 't' => $t, 'members' => $members, 'cycles' => $cycles, 'paidBy' => $paidBy, 'payouts' => $payouts, 'pending' => $pending,
             'disputes' => $disputes, 'pot' => $pot, 'flags' => $flags, 'names' => $names, 'penalties' => $penalties, 'adminIds' => $adminIds, 'autopay' => $autopay, 'autoPaid' => $autoPaid,
-            'hasPot' => Groups::tontineHasPot($t), 'previous' => $previous, 'nextRounds' => $nextRounds, 'payoutBy' => $payoutBy,
+            'hasPot' => Groups::tontineHasPot($t), 'previous' => $previous, 'nextRounds' => $nextRounds, 'changes' => $changes, 'payoutBy' => $payoutBy,
             'type' => $type, 'sponsor' => $sponsor, 'sponsorProblem' => $sponsorProblem,
             'lockedBy' => $lockedBy, 'canManage' => $this->can('finance.groups.manage') && $lockedBy === null,
         ]);
