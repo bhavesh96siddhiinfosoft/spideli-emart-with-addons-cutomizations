@@ -1282,6 +1282,7 @@
                 $('#driver_email').html('<a href="mailto:' + order.driver.email + '">' + shortEmail(order.driver.email) + '</a>');
                 $('#driver_firstName').text(order.driver.firstName);
                 $('#driver_lastName').text(order.driver.lastName);
+                spideliMarkAccount('#driver_lastName', order.driver.id);   // F33
                 if (order.driver.phoneNumber.includes('+')) {
                     $('#driver_phone').text('+' + EditPhoneNumber(order.driver.phoneNumber.slice(1)));
                 } else {
@@ -1295,6 +1296,7 @@
 
             fcmToken = order.author.fcmToken;
             customername = order.author.firstName;
+            spideliMarkAccount('#sender_name', order.authorID);   // F33: the customer who sends it
             old_order_status = order.status;
 
             if (order.payment_shared != undefined) {

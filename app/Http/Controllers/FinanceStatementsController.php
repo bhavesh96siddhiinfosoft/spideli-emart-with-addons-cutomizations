@@ -100,13 +100,10 @@ class FinanceStatementsController extends Controller
             return $out;
         }
         try {
-            foreach ($db->getMany(array_map(function ($u) { return 'users/' . $u; }, array_slice($uids, 0, 300))) as $doc) {
-                if ($doc) {
-                    $d = $doc['data'];
-                    $name = trim(($d['firstName'] ?? '') . ' ' . ($d['lastName'] ?? ''));
-                    $out[$doc['id']] = trim($name . (!empty($d['email']) ? ' (' . $d['email'] . ')' : ''));
-                }
-            }
+            $out = \App\Finance\Person::names($db, array_slice($uids, 0, 300), [], function (array $d) {   // F33: with their badges
+                $name = trim(($d['firstName'] ?? '') . ' ' . ($d['lastName'] ?? ''));
+                return trim($name . (!empty($d['email']) ? ' (' . $d['email'] . ')' : ''));
+            });
         } catch (\Throwable $e) {
             report($e);
         }

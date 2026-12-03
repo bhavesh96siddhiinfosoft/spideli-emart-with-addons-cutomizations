@@ -556,7 +556,7 @@
             }
             actionHtml = actionHtml + '</span>';
             html.push(actionHtml);
-            var storeVerifiedIcon = spideliVerifiedBadge(val.isDocumentVerify === true || (val.author && authorVerifiedMap[val.author] === true));
+            var storeVerifiedIcon = (val.ownerDeleted === true || authorGone[val.author]) ? spideliDeletedBadge() : spideliVerifiedBadge(val.isDocumentVerify === true || (val.author && authorVerifiedMap[val.author] === true));
             if (val.photo != '') {
                 if (val.photo) {
                     photo = val.photo;
@@ -603,6 +603,7 @@
             return html;
         }
         var authorVerifiedMap = {};
+        var authorGone = {};
         async function vendorStatus(id) {
             let status = true;
             await database.collection('users').doc(id).get().then((snapshots) => {
@@ -610,6 +611,8 @@
                 if (data) {
                     status = data.active;
                     authorVerifiedMap[id] = data.isDocumentVerify === true;
+                } else if (!snapshots.metadata.fromCache) {
+                    authorGone[id] = true;   // F33: the owner's account was deleted
                 }
             });
             return status;

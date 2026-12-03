@@ -325,8 +325,8 @@
 
                     if (dirver.isDocumentVerify === true) {
                         $('.verified-icon-heading').show();
-                    } else {
-                        $('.verified-icon-heading').hide();
+                    } else {   // F33: grey
+                        $('.verified-icon-heading').addClass('spideli-unverified-badge').css('color', '').attr({ title: "{{ trans('lang.not_verified') }}", 'data-bs-original-title': "{{ trans('lang.not_verified') }}" }).show();
                     }
 
                     type = dirver.serviceType;

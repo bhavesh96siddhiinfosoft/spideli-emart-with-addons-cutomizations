@@ -97,20 +97,11 @@ class FinanceDeskController extends Controller
         }));
     }
 
-    private function names(array $uids)
+    private function names(array $uids, array $saved = [])
     {
-        $uids = array_values(array_unique(array_filter($uids, 'is_string')));
-        $out = [];
-        if ($uids) {
-            foreach ($this->db()->getMany(array_map(function ($u) {
-                return 'users/' . $u; }, $uids)) as $doc) {
-                if ($doc) {
-                    $d = $doc['data'];
-                    $out[$doc['id']] = trim(trim(($d['firstName'] ?? '') . ' ' . ($d['lastName'] ?? '')) . ' ' . (!empty($d['email']) ? '(' . $d['email'] . ')' : ''));
-                }
-            }
-        }
-        return $out;
+        return \App\Finance\Person::names($this->db(), $uids, $saved, function (array $d) {   // F33: with their badges
+            return trim(trim(($d['firstName'] ?? '') . ' ' . ($d['lastName'] ?? '')) . ' ' . (!empty($d['email']) ? '(' . $d['email'] . ')' : ''));
+        });
     }
 
     private function notify($uid, $type, array $values, array $data = [])
@@ -455,7 +446,8 @@ class FinanceDeskController extends Controller
         return view('finance.kyc.index', [
             'rows' => $rows,
             'names' => $this->names(array_map(function ($r) {
-                return $r['data']['userId'] ?? null; }, $rows)),
+                return $r['data']['userId'] ?? null; }, $rows), array_column(array_map(function ($r) {
+                return [(string)($r['data']['userId'] ?? ''), (string)($r['data']['personal']['fullName'] ?? '')]; }, $rows), 1, 0)),
             'locks' => Locks::held(array_map(function ($r) {
                 return 'kyc_applications/' . $r['id']; }, $rows)),
         ]);

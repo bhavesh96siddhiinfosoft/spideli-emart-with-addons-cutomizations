@@ -75,16 +75,7 @@ class FinanceInsuranceController extends Controller
 
     private function names(array $uids)
     {
-        $uids = array_values(array_unique(array_filter($uids, 'is_string')));
-        $out = [];
-        if ($uids) {
-            foreach ($this->db()->getMany(array_map(function ($u) { return 'users/' . $u; }, $uids)) as $doc) {
-                if ($doc) {
-                    $out[$doc['id']] = trim(($doc['data']['firstName'] ?? '') . ' ' . ($doc['data']['lastName'] ?? '')) ?: ($doc['data']['email'] ?? $doc['id']);
-                }
-            }
-        }
-        return $out;
+        return \App\Finance\Person::names($this->db(), $uids);   // F33: with their badges
     }
 
     private function done($msg, array $notes = [])

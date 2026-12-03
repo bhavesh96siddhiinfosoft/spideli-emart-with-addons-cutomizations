@@ -393,6 +393,7 @@
 
 
             $("#billing_name").text(ride.author.firstName + " " + ride.author.lastName);
+            spideliMarkAccount('#billing_name', ride.author.id);   // F33
 
 
             var billingAddressstring = '';
@@ -515,6 +516,7 @@
                 $('#driver_email').html('<a href="mailto:' + ride.driver.email + '">' + shortEmail(ride.driver.email) + '</a>');
                 $('#driver_firstName').text(ride.driver.firstName);
                 $('#driver_lastName').text(ride.driver.lastName);
+                spideliMarkAccount('#driver_lastName', ride.driver.id);   // F33
                 if(ride.driver.phoneNumber.includes('+')){
                     $('#driver_phone').text('+' + EditPhoneNumber(ride.driver.phoneNumber.slice(1)));
                 }else{
@@ -578,6 +580,8 @@
 
                 var driver = database.collection('users').where("id", "==", driverId);
 
+                if (ride.driver.firstName) { $('.vendor-title').text(ride.driver.firstName + ' ' + (ride.driver.lastName || '')); }   // F33: kept in the ride
+                spideliMarkAccount('.vendor-title', ride.driver.id);
                 driver.get().then(async function (snapshotsnew) {
                     if (!snapshotsnew.empty) {
                         var driverdata = snapshotsnew.docs[0].data();
@@ -632,7 +636,7 @@
                     } else {
 
                         $('.resturant-img').hide();
-                        $('.vendor-title').text('Driver deleted');
+                        $('.vendor-title').text(((ride.driver.firstName || '') + ' ' + (ride.driver.lastName || '')).trim() || "{{ trans('lang.deleted_account') }}");   // F33: the black badge follows
                         $('#vendor_email').hide();
                         $('#vendor_phone').hide();
                         $('#resturant-car').hide();

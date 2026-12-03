@@ -62,18 +62,9 @@ class FinanceGroupsController extends Controller
         return $rows;
     }
 
-    private function names(array $uids)
+    private function names(array $uids, array $saved = [])
     {
-        $uids = array_values(array_unique(array_filter($uids, 'is_string')));
-        $out = [];
-        if ($uids) {
-            foreach ($this->db()->getMany(array_map(function ($u) { return 'users/' . $u; }, $uids)) as $doc) {
-                if ($doc) {
-                    $out[$doc['id']] = trim(($doc['data']['firstName'] ?? '') . ' ' . ($doc['data']['lastName'] ?? '')) ?: ($doc['data']['email'] ?? $doc['id']);
-                }
-            }
-        }
-        return $out;
+        return \App\Finance\Person::names($this->db(), $uids, $saved);   // F33: with their badges
     }
 
     private function notify($uid, $type, array $values, array $data = [])
@@ -308,7 +299,11 @@ class FinanceGroupsController extends Controller
             [$t['cancelledBy'] ?? null], array_map(function ($c) { return $c['data']['changedBy'] ?? null; }, $changes),
             array_merge([], ...array_map(function ($c) { return Groups::tontineBeneficiaries($c['data']); }, $cycles)),
             array_map(function ($p) { return $p['data']['userId'] ?? null; }, $penalties), array_map(function ($p) { return $p['data']['beneficiaryUserId'] ?? null; }, $penalties));
-        $names = $this->names($uids);
+        $saved = [];   // F33: the names kept in the tontine, for an account that is gone
+        foreach ($members as $m) {
+            $saved[(string)($m['data']['userId'] ?? '')] = (string)($m['data']['displayName'] ?? '');
+        }
+        $names = $this->names($uids, $saved);
         foreach ($adminProblems as [$text, $uid]) {
             $flags[] = trim(__($text) . ' ' . ($uid === '' ? '' : ($names[$uid] ?? $uid)));
         }

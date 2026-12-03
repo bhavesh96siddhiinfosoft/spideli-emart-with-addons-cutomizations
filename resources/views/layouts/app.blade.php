@@ -3087,7 +3087,8 @@
             });
         }
 
-        /* Point #111: green "Verified" badge helpers.
+        /* F33: the same helper returns a grey badge for an account that is not verified.
+         * Point #111: green "Verified" badge helpers.
          * - Customer: verified when Finance KYC is approved (kycStatus === 'approved' or non-empty kycLevel !== 'none').
          * - Driver / Provider / Store / Worker: isDocumentVerify === true. */
         function spideliCustomerKycVerified(user) {
@@ -3102,12 +3103,9 @@
         }
 
         function spideliVerifiedBadge(isVerified, title) {
-            if (!isVerified) {
-                return '';
-            }
-            var label = title || "{{ trans('lang.verified') }}";
+            var label = isVerified ? (title || "{{ trans('lang.verified') }}") : "{{ trans('lang.not_verified') }}";
             var safe = String(label).replace(/"/g, '&quot;');
-            return ' <i class="mdi mdi-verified spideli-verified-badge" data-toggle="tooltip" title="' + safe + '" data-bs-original-title="' + safe + '"></i>';
+            return ' <i class="mdi mdi-verified ' + (isVerified ? 'spideli-verified-badge' : 'spideli-unverified-badge') + '" data-toggle="tooltip" title="' + safe + '" data-bs-original-title="' + safe + '"></i>';
         }
 
         async function spideliSyncVendorStoresVerified(ownerId, verified) {
@@ -3172,6 +3170,19 @@
         }
 
     </script>
+
+    <script>
+        /* F33: the pages of the accounts, for the badge of a deleted account. */
+        window.SPIDELI_ACCOUNTS = {
+            pages: {!! json_encode(array_map(function ($p) { return [route($p[0], ':id'), $p[1]]; }, [
+                ['users.view', 'users'], ['users.edit', 'users'], ['drivers.view', 'users'], ['drivers.edit', 'users'], ['fleet.drivers.view', 'users'], ['fleet.drivers.edit', 'users'],
+                ['owners.view', 'users'], ['owners.edit', 'users'], ['vendors.edit', 'users'], ['providers.view', 'users'], ['providers.edit', 'users'], ['deliveryman.edit', 'users'],
+                ['ondemand.workers.edit', 'providers_workers'], ['stores.view', 'vendors'], ['stores.edit', 'vendors'],
+            ])) !!},
+            deleted: {!! json_encode(trans('lang.deleted_account')) !!}
+        };
+    </script>
+    <script src="{{ asset('js/spideli-accounts.js') }}?v={{ @filemtime(public_path('js/spideli-accounts.js')) }}"></script>
 
     @yield('scripts')
 

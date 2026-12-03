@@ -930,6 +930,7 @@
                 } else {
                     $("#billing_name").text(order.author.firstName + ' ' + order.author.lastName);
                 }
+                spideliMarkAccount('#billing_name', order.authorID);   // F33
                 var billingAddressstring = '';
                 if (oid != '') {
                     $("#trackng_number").text(oid);
@@ -1120,6 +1121,7 @@
                         $('#driver_phone').text(EditPhoneNumber(order.driver.phoneNumber));
                     }
                     $('#driver-name').html(order.driver.firstName + ' ' + order.driver.lastName)
+                    spideliMarkAccount('#driver-name', order.driver.id);   // F33
                     if (order.driver.profilePictureURL != '' && order.driver.profilePictureURL != null) {
                         $('#driver-img').html('<img src="' + order.driver.profilePictureURL + '" class="rounded-circle"  alt="driver" width="70px" height="70px" onerror="this.onerror=null;this.src=\'' + place_image + '\'">');
                     } else {

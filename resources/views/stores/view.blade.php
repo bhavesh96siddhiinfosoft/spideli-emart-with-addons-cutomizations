@@ -1167,11 +1167,10 @@
                     vendorOwnerId = vendor.author;
                     await database.collection('users').where("id", "==", vendor.author).get().then(
                         async function(snapshots) {
+                            if (vendor.ownerDeleted === true || snapshots.empty) { $(".vendor_name").append(spideliDeletedBadge()); }   // F33
                             snapshots.docs.forEach((listval) => {
                                 var user = listval.data();
-                                if (vendor.isDocumentVerify === true || user.isDocumentVerify === true) {
-                                    $(".vendor_name").append(spideliVerifiedBadge(true));
-                                }
+                                $(".vendor_name").append(spideliVerifiedBadge(vendor.isDocumentVerify === true || user.isDocumentVerify === true));   // F33: grey when not
 
                                 $(".vendor_email").html(shortEmail(user.email));
                                 if (user.phoneNumber.includes('+')) {

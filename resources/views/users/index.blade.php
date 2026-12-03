@@ -446,7 +446,7 @@
         return html;
     }
     function verifiedMark(val) {
-        return spideliVerifiedBadge(spideliCustomerKycVerified(val));
+        return val.isDeleted ? spideliDeletedBadge() : spideliVerifiedBadge(spideliCustomerKycVerified(val));   // F33
     }
 
     $("#is_active").click(function() {

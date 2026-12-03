@@ -3757,5 +3757,6 @@ Format accepté : MP3',
     'net_retry' => 'La demande n\'a pas pu aboutir. Vérifiez votre connexion, puis réessayez.',
     'net_unknown' => 'Nous n\'avons pas pu confirmer le versement. Il a peut-être été envoyé. Vérifiez auprès de la passerelle de paiement avant de payer à nouveau.',
     'net_payout_again' => 'Un paiement de ce versement a déjà été envoyé ou n\'a pas pu être confirmé. Vérifiez d\'abord auprès de la passerelle : payer à nouveau peut le payer deux fois. Payer à nouveau ?',
+    'deleted_account' => 'Compte supprimé',
 ];
 ?>

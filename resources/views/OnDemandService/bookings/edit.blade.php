@@ -1130,6 +1130,7 @@
                 var providerDetail = await getProviderDetail(order.provider.author);
                 if (providerDetail == '' || providerDetail == undefined) {
                     $('.provider_name').html("{{trans('lang.unknown')}}");
+                    spideliMarkAccount('.provider_name', order.provider.author);   // F33
                     $('.provider_details').removeClass('redirecttopage');
                     $('.provider-img').attr('src', place_image);
 

@@ -432,6 +432,8 @@
 
                     var driver = database.collection('users').where("id", "==", order.driver.id);
 
+                    if (order.driver.firstName) { $('.vendor-title').text(order.driver.firstName + ' ' + (order.driver.lastName || '')); }   // F33: kept in the order
+                    spideliMarkAccount('.vendor-title', order.driver.id);
                     driver.get().then(async function(snapshotsnew) {
                         if (!snapshotsnew.empty) {
                             var driverdata = snapshotsnew.docs[0].data();
@@ -490,7 +492,7 @@
                         } else {
 
                             $('.resturant-img').hide();
-                            $('.vendor-title').text('Driver deleted');
+                            $('.vendor-title').text(((order.driver.firstName || '') + ' ' + (order.driver.lastName || '')).trim() || "{{ trans('lang.deleted_account') }}");   // F33: the black badge follows
                             $('#vendor_email').hide();
                             $('#vendor_phone').hide();
 
@@ -649,6 +651,7 @@
                     .author.email) + '</a>');
                 $('#user_firstName').text(order.author.firstName);
                 $('#user_lastName').text(order.author.lastName);
+                spideliMarkAccount('#user_lastName', order.authorID);   // F33
 
                 if (order.author.phoneNumber.includes('+')) {
                     $('#user_phone').text('+' + EditPhoneNumber(order.author.phoneNumber.slice(1)));

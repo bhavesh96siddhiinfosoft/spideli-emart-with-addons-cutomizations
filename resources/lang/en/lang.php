@@ -3755,5 +3755,6 @@ return [
     'net_retry' => 'The request could not be completed. Check your connection, then try again.',
     'net_unknown' => 'We could not confirm the payout. It may have been sent. Check it at the payment gateway before paying again.',
     'net_payout_again' => 'A payment of this payout was already sent or could not be confirmed. Check at the payment gateway first: paying again may pay it twice. Pay again?',
+    'deleted_account' => 'Deleted account',
 ];
 ?>

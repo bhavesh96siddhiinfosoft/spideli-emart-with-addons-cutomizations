@@ -424,7 +424,9 @@ ul.rating {
 /* The verified tick (point #111 & business accounts). Not an action icon, so the
    theme's circular border and fixed box are explicitly undone - it sits inline after a name. */
 .business-verified,
-.spideli-verified-badge {
+.spideli-verified-badge,
+.spideli-unverified-badge,
+.spideli-deleted-badge {
     color: #0FBF00;
     border: 0 !important;
     width: auto !important;
@@ -434,6 +436,18 @@ ul.rating {
     font-size: 16px;
     vertical-align: middle;
     display: inline-block;
+}
+/* F33: grey = not verified, black with a cross = deleted account (the theme colours and frames the icons of tables). */
+.spideli-unverified-badge, .table tr td .spideli-unverified-badge {
+    color: #9E9E9E !important;
+    border: 0 !important;
+}
+.spideli-deleted-badge, .table tr td .spideli-deleted-badge {
+    color: #000 !important;
+    border: 0 !important;
+}
+.verified-icon-heading.spideli-unverified-badge {
+    color: #9E9E9E !important;
 }
 .verified-icon-heading {
     color: #0FBF00;

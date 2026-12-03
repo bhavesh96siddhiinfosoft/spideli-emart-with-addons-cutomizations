@@ -15,7 +15,7 @@
             <fieldset>
                 <legend><i class="mr-3 mdi mdi-account-check"></i>{{ __('Application') }}</legend>
                 <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Customer') }}</label><div class="col-7"><span class="form-control-plaintext">
-                    <a href="{{ route('finance.customers.show', $a['userId'] ?? '') }}">{{ trim(($user['firstName'] ?? '') . ' ' . ($user['lastName'] ?? '')) ?: ($a['userId'] ?? '') }}</a>
+                    <a href="{{ route('finance.customers.show', $a['userId'] ?? '') }}">{{ trim(($user['firstName'] ?? '') . ' ' . ($user['lastName'] ?? '')) ?: ($a['userId'] ?? '') }}</a>{!! \App\Finance\Person::badge(\App\Finance\Person::stateOf($user ?: null)) !!}
                     <span class="finance-help">{{ $user['email'] ?? '' }}</span></span></div></div>
                 <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Status') }}</label><div class="col-7"><span class="form-control-plaintext"><strong>{{ $status }}</strong>
                     @if (!empty($a['reason']))<span class="finance-help">· {{ $a['reason'] }}</span>@endif</span></div></div>

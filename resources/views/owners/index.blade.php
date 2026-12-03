@@ -526,6 +526,7 @@ async function buildHTML(val) {
     }
 
     var verified = await getDocumentStatusIcon(val.id);
+    if (val.isDocumentVerify !== true && val.isAutoVerify !== true && verified.indexOf('mdi-verified') < 0) { verified = spideliVerifiedBadge(false) + verified; }   // F33
     if(val.isAutoVerify === true){
         verified += ' <i class="mdi mdi-check-circle verified-icon" data-toggle="tooltip" data-bs-original-title="{{ trans('lang.auto_approved') }}"></i>';
     }
