@@ -4,7 +4,9 @@
  * - any element marked with spideliMarkAccount(selector, id, collection).
  * Deleted = the profile no longer exists, or isDeleted / ownerDeleted; a store also when its owner no longer exists.
  * Read from the server only: what could not be read is never shown as deleted. Demo accounts are left alone.
- * Config: window.SPIDELI_ACCOUNTS = { pages: [[url with ":id", collection], ...], deleted: text }.
+ * A store's badge when the store does not say whether it is verified: <span data-spideli-owner="uid"> is replaced by the
+ * badge of its owner (spideliStoreBadge).
+ * Config: window.SPIDELI_ACCOUNTS = { pages: [[url with ":id", collection], ...], deleted: text, badge: html (optional) }.
  */
 (function () {
     var config = window.SPIDELI_ACCOUNTS || { pages: [], deleted: 'Deleted account' };
@@ -15,6 +17,7 @@
     var BADGES = '.spideli-verified-badge, .spideli-unverified-badge, .spideli-deleted-badge, .verified-icon, .unverified-icon';
     var SKIP = '.nav, .nav-tabs, .menu-tab, .left-sidebar, .sidebar-nav, .topbar, .breadcrumb, .action-btn, .dropdown-menu, .dt-buttons, .dataTables_paginate';
     var known = {};      // "collection/id" -> true (deleted) | false
+    var verified = {};   // uid -> true | false
     var failed = {};     // "collection/id" -> number of failed reads
     var timer = null;
     var busy = false;
@@ -22,14 +25,25 @@
 
     window.spideliDeletedBadge = function () {
         var safe = String(config.deleted).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        if (config.badge) { return config.badge.replace(/\{title\}/g, safe); }
         return ' <i class="mdi mdi-close-circle spideli-deleted-badge" role="img" aria-label="' + safe + '" title="' + safe + '"></i>';
     };
 
-    /** Marks a name that is not a link (an order's page). Call it after the name was written. */
-    window.spideliMarkAccount = function (selector, id, collection) {
+    /** The badge of a store: green, grey, black (its owner deleted the account), or looked up from its owner. */
+    window.spideliStoreBadge = function (store) {
+        if (!store) { return ''; }
+        if (store.ownerDeleted === true) { return window.spideliDeletedBadge(); }
+        if (typeof store.isDocumentVerify === 'boolean') { return spideliVerifiedBadge(store.isDocumentVerify); }
+        return valid(String(store.author || '')) ? '<span data-spideli-owner="' + store.author + '"></span>' : '';
+    };
+
+    /** Marks a name that is not a link (an order's page). Call it after the name was written. inside = the badge goes in the element. */
+    window.spideliMarkAccount = function (selector, id, collection, inside) {
         document.querySelectorAll(selector).forEach(function (el) {
+            el.querySelectorAll(':scope > .spideli-deleted-badge').forEach(function (b) { b.remove(); });
             if (el.nextElementSibling && el.nextElementSibling.matches('.spideli-deleted-badge')) { el.nextElementSibling.remove(); }
             el.setAttribute('data-spideli-account', (collection || 'users') + '/' + (id || ''));
+            if (inside) { el.setAttribute('data-spideli-inside', '1'); }
         });
         schedule();
     };
@@ -64,6 +78,7 @@
             var marked = el.hasAttribute('data-spideli-account');
             var next = el.nextElementSibling;
             if (next && next.matches(BADGES)) { return; }
+            if (marked && el.querySelector(':scope > .spideli-deleted-badge')) { return; }
             if (!marked) {
                 if (el.closest(SKIP) || el.querySelector('i, img, svg, button')) { return; }
                 if (!el.textContent.trim() && el.children.length) { return; }
@@ -78,8 +93,19 @@
         list.forEach(function (x) {
             if (known[x[1]] !== true) { return; }
             if (!x[0].textContent.trim()) { x[0].textContent = config.deleted; }
-            x[0].insertAdjacentHTML('afterend', window.spideliDeletedBadge());
+            x[0].insertAdjacentHTML(x[0].hasAttribute('data-spideli-inside') ? 'beforeend' : 'afterend', window.spideliDeletedBadge());
         });
+    }
+
+    /** The stores' badges waiting for their owner. */
+    function paintOwners() {
+        var wait = [];
+        document.querySelectorAll('[data-spideli-owner]').forEach(function (el) {
+            var uid = el.getAttribute('data-spideli-owner');
+            if (known['users/' + uid] === undefined) { wait.push(uid); return; }
+            el.outerHTML = known['users/' + uid] ? window.spideliDeletedBadge() : spideliVerifiedBadge(verified[uid] === true);
+        });
+        return wait;
     }
 
     /** id -> data (null = no such document); throws when it cannot be read. */
@@ -109,7 +135,10 @@
                     if (!state[id] && owners[author]) { state[id] = !people[author] || people[author].isDeleted === true; }
                 });
             }
-            ids.forEach(function (id) { known[collection + '/' + id] = state[id]; });
+            ids.forEach(function (id) {
+                known[collection + '/' + id] = state[id];
+                if (collection === 'users') { verified[id] = !!docs[id] && docs[id].isDocumentVerify === true; }
+            });
         } catch (e) {
             keys.forEach(function (k) { failed[k] = (failed[k] || 0) + 1; });
             console.warn('Accounts could not be checked', e && (e.code || e.message));
@@ -130,10 +159,12 @@
                     (todo[p[0]] = todo[p[0]] || {})[p[1]] = true;
                 }
             });
+            paintOwners().forEach(function (uid) { if ((failed['users/' + uid] || 0) < 3) { (todo.users = todo.users || {})[uid] = true; } });
             var collections = Object.keys(todo);
             if (collections.length) {
                 await Promise.all(collections.map(function (c) { return check(c, Object.keys(todo[c])); }));
                 paint(candidates());
+                paintOwners();
             }
         } catch (e) {
             console.warn('Accounts could not be checked', e);
@@ -143,14 +174,15 @@
     }
 
     function schedule() {
-        clearTimeout(timer);
-        timer = setTimeout(scan, 400);
+        if (timer) { return; }   // at most once every 400 ms, even on a page that never stops changing
+        timer = setTimeout(function () { timer = null; scan(); }, 400);
     }
     window.spideliScanAccounts = scan;
 
-    document.addEventListener('DOMContentLoaded', function () {
-        var root = document.querySelector('.page-wrapper') || document.body;
-        new MutationObserver(schedule).observe(root, { childList: true, subtree: true });
+    /* At once, not on DOMContentLoaded: a slow outside script can hold that back for many seconds. */
+    function start() {
+        new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
         schedule();
-    });
+    }
+    if (document.body) { start(); } else { document.addEventListener('DOMContentLoaded', start); }
 })();
