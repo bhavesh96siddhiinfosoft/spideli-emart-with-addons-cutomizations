@@ -42,7 +42,7 @@
             <div class="card-header border-0 d-flex justify-content-between align-items-center">
                 <div>
                     <h3 class="text-dark-2 mb-1 h4">{{ __('Tontines') }}</h3>
-                    <p class="mb-0 text-dark-2">{{ __('Groups that pay in each cycle; one member collects the pot per cycle.') }}</p>
+                    <p class="mb-0 text-dark-2">{{ __('Groups that pay in each cycle; one or more members collect the pot per cycle.') }}</p>
                 </div>
                 <form method="GET" class="form-inline">
                     <select name="status" class="form-control" onchange="this.form.submit()">
@@ -63,9 +63,10 @@
                                 <td>{{ $d['name'] ?? '' }} @if (!empty($d['demo']))<span class="badge badge-secondary">demo</span>@endif
                                     <div class="finance-help">{{ __(ucfirst(\App\Finance\Groups::tontineType($d))) }}</div>
                                     @if (!empty($problems[$r['id']]))<span class="finance-badge-bad" title="{{ __($problems[$r['id']]) }}">{{ __('Not a verified company') }}</span>@endif</td>
-                                <td class="finance-amount">{{ Money::format((int)($d['contributionAmount'] ?? 0), $d['currency'] ?? '') }}<div class="finance-help">{{ $d['frequency'] ?? '' }}</div></td>
+                                <td class="finance-amount">{{ Money::format((int)($d['contributionAmount'] ?? 0), $d['currency'] ?? '') }}<div class="finance-help">{{ $d['frequency'] ?? '' }}</div>
+                                    @if (\App\Finance\Groups::tontineHasPot($d))<div class="finance-help">{{ __('Pot') }}: {{ Money::format(\App\Finance\Groups::tontinePotAmount($d), $d['currency'] ?? '') }}</div>@endif</td>
                                 <td>{{ count((array)($d['memberIds'] ?? [])) }} / {{ $d['membersLimit'] ?? '' }}</td>
-                                <td>{{ $d['currentCycle'] ?? 0 }}</td>
+                                <td>{{ $d['currentCycle'] ?? 0 }}@if (\App\Finance\Groups::tontineHasPot($d)) / {{ \App\Finance\Groups::tontineDuration($d) }}@endif</td>
                                 <td>{{ $fmt($d['nextDueAt'] ?? null) }}</td>
                                 <td>{{ $d['status'] ?? '' }}</td>
                                 <td><a class="btn btn-sm btn-primary" href="{{ route('finance.tontines.show', $r['id']) }}">{{ __('Open') }}</a></td>

@@ -219,6 +219,16 @@ class SettingsSchema
                     'payoutOrderMethods' => ['type' => 'options', 'options' => ['fixed', 'random'], 'required' => true, 'label' => 'Payout order',
                         'help' => 'Without it every tontine creation is refused.'],
                     'minContribution' => ['type' => 'money', 'label' => 'Smallest contribution'],
+                    // F31: the creator sets the pot (what each member receives) and the duration (number of cycles):
+                    // tontines.potAmount + durationCycles; contributionAmount = pot / duration. Several members may then
+                    // receive in one cycle, and what is left stays in the tontine's fund.
+                    ['section' => 'Pot, duration and restart'],
+                    'pot.enabled' => ['type' => 'bool', 'label' => 'Pot and duration offered',
+                        'help' => 'On: whoever creates a tontine may set the pot (what each member receives) and the duration (number of cycles). The contribution is the pot divided by the duration. With more members than cycles, some cycles pay several members. Turn it on once the app offers it.'],
+                    'pot.maxCycles' => ['type' => 'int', 'min' => 2, 'max' => 365, 'label' => 'Longest duration (cycles)',
+                        'help' => 'The most cycles a tontine may last. Blank = no limit.'],
+                    'restart.enabled' => ['type' => 'bool', 'label' => 'Restart offered',
+                        'help' => 'On: when a tontine is finished, its creator is told that it can be restarted in the app, with the same settings and members or other ones. Every member accepts again. Turn it on once the app offers it.'],
                     // F21 (client, 16 Nov): Spideli's commission on each payout.
                     ['section' => 'Admin commission'],
                     'commissionPercent' => ['type' => 'number', 'min' => 0, 'max' => 99, 'label' => 'Admin commission on each payout (%)',

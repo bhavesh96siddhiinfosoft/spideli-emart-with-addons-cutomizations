@@ -216,7 +216,9 @@ class Groups
     /**
      * Approves a payout the beneficiary cannot approve (they are the only
      * admin): pays the cycle's collected amount from the pot and moves the
-     * tontine to its next cycle (or completes it).
+     * tontine to its next cycle (or completes it). F31: in a tontine with a
+     * pot, pays the pot amount; the rest stays in the fund, and the tontine
+     * moves on only when every beneficiary of the cycle is paid.
      */
     public function tontinePayoutApprove($payoutId)
     {
@@ -241,6 +243,15 @@ class Groups
             if ($amount <= 0) {
                 throw new FinanceException('nothing_to_collect', 'This cycle has collected nothing.');
             }
+            if (self::tontinePotInvalid($tontine)) {
+                throw new FinanceException('invalid_pot', 'The pot or the duration of this tontine is not valid.');
+            }
+            $last = true;   // the cycle's last payout
+            if (self::tontineHasPot($tontine)) {
+                $waiting = self::tontinePotPayoutCheck($tontine, $cycle, $p, $cycleId, $t->query('tontine_payouts', [['tontineId', '==', $p['tontineId']]], [], 1000), $payoutId);
+                $last = !$waiting;
+                $amount = self::tontinePotAmount($tontine);
+            }
             $cur = $tontine['currency'] ?? ($cycle['currency'] ?? '');
             /* F21: the tontine's admin commission (copied onto it at creation;
              * none on older tontines) goes to Spideli's platform account as the
@@ -255,17 +266,188 @@ class Groups
             $t->update('tontine_payouts/' . $payoutId, ['status' => 'paid', 'amount' => $net, 'grossAmount' => $amount, 'commission' => $commission,
                 'commissionPercent' => $pct, 'txId' => $tx['txId'], 'reference' => $tx['reference'],
                 'approvedBy' => $this->admin(), 'approvedAt' => Value::serverTimestamp(), 'paidAt' => Value::serverTimestamp()]);
-            $t->update('tontine_cycles/' . $cycleId, ['status' => 'paid', 'paidAt' => Value::serverTimestamp(), 'lastTxId' => $tx['txId'], 'updatedAt' => Value::serverTimestamp()]);
-            if ($next) {
+            $t->update('tontine_cycles/' . $cycleId, ($last ? ['status' => 'paid', 'paidAt' => Value::serverTimestamp()] : []) + ['lastTxId' => $tx['txId'], 'updatedAt' => Value::serverTimestamp()]);
+            if (!$last) {
+                // F31: other members of this cycle are still to be paid
+            } elseif ($next) {
                 $t->update('tontine_cycles/' . $next['id'], ['status' => 'collecting', 'updatedAt' => Value::serverTimestamp()]);
                 $t->update('tontines/' . $p['tontineId'], ['currentCycle' => $number + 1, 'nextDueAt' => $next['data']['dueDate'] ?? null, 'updatedAt' => Value::serverTimestamp()]);
             } else {
                 $t->update('tontines/' . $p['tontineId'], ['status' => 'completed', 'completedAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()]);
             }
             Audit::add($t, 'tontine.payout_approve', 'tontine_payouts', $payoutId, ['status' => 'pending_approval'],
-                ['status' => 'paid', 'amount' => $net, 'commission' => $commission, 'txId' => $tx['txId'], 'completed' => !$next]);
+                ['status' => 'paid', 'amount' => $net, 'commission' => $commission, 'txId' => $tx['txId'], 'cyclePaid' => $last, 'completed' => $last && !$next]);
             return array_merge($p, ['amount' => $net, 'currency' => $cur, 'tontineName' => $tontine['name'] ?? '']);   // the amount paid, not the request's
         });
+    }
+
+    /* ------------------------------------- pot and duration (F31) */
+
+    /** F31: the creator set the pot and the duration. Every older tontine: no. */
+    public static function tontineHasPot(array $tontine)
+    {
+        return self::tontinePotAmount($tontine) > 0 && self::tontineDuration($tontine) > 0;
+    }
+
+    /** F31: what each member receives (minor units); 0 = not set, or not a whole number. */
+    public static function tontinePotAmount(array $tontine)
+    {
+        return self::whole($tontine['potAmount'] ?? null);
+    }
+
+    /** F31: the number of cycles the creator set; 0 = not set, or not a whole number. */
+    public static function tontineDuration(array $tontine)
+    {
+        return self::whole($tontine['durationCycles'] ?? null);
+    }
+
+    /** F31: a pot or a duration is there but cannot be used: such a tontine is never paid as an older one. */
+    public static function tontinePotInvalid(array $tontine)
+    {
+        $set = function ($v) { return $v !== null && $v !== '' && $v !== 0; };
+        return !self::tontineHasPot($tontine) && ($set($tontine['potAmount'] ?? null) || $set($tontine['durationCycles'] ?? null));
+    }
+
+    private static function whole($v)   // an app may save 12 as 12.0 or "12"
+    {
+        return is_numeric($v) && (float)$v > 0 && (float)$v < 9.0e15 && (float)$v === floor((float)$v) ? (int)(float)$v : 0;
+    }
+
+    /**
+     * F31: how many members receive the pot in each cycle (1 => n, ...), for
+     * everybody to be paid once within the duration and the fund never to be
+     * negative: floor(members x k / duration) paid after cycle k.
+     */
+    public static function tontineSchedule($members, $duration)
+    {
+        $out = [];
+        for ($k = 1; $k <= $duration; $k++) {
+            $out[$k] = intdiv($members * $k, $duration) - intdiv($members * ($k - 1), $duration);
+        }
+        return $out;
+    }
+
+    /** The members receiving in a cycle, in order (one, except in a tontine with a pot). */
+    public static function tontineBeneficiaries(array $cycle)
+    {
+        $list = array_values(array_unique(array_filter((array)($cycle['beneficiaryUserIds'] ?? []), function ($u) { return is_string($u) && $u !== ''; })));
+        return $list ?: array_values(array_filter([(string)($cycle['beneficiaryUserId'] ?? '')], 'strlen'));
+    }
+
+    /**
+     * F31: refuses a payout that does not follow the plan; returns the cycle's
+     * other beneficiaries still to be paid. $payouts: the tontine's payouts.
+     */
+    private static function tontinePotPayoutCheck(array $tontine, array $cycle, array $payout, $cycleId, array $payouts, $payoutId)
+    {
+        $uid = (string)($payout['beneficiaryUserId'] ?? '');
+        $beneficiaries = self::tontineBeneficiaries($cycle);
+        if (!in_array($uid, $beneficiaries, true)) {
+            throw new FinanceException('not_beneficiary', 'This member does not receive in this cycle.');
+        }
+        if (($cycle['status'] ?? '') !== 'payout_pending' || (int)($cycle['collectedAmount'] ?? 0) < (int)($cycle['expectedAmount'] ?? 0)) {
+            throw new FinanceException('not_collected', 'Every member must have paid this cycle first.');
+        }
+        $paid = [];
+        foreach ($payouts as $x) {
+            if ($x['id'] !== $payoutId && ($x['data']['status'] ?? '') === 'paid') {
+                $who = (string)($x['data']['beneficiaryUserId'] ?? '');
+                if ($who === $uid) {
+                    throw new FinanceException('already_paid', 'This member has already received the pot in this tontine.');
+                }
+                if (($x['data']['cycleId'] ?? '') === $cycleId) {
+                    $paid[$who] = true;
+                }
+            }
+        }
+        return array_values(array_filter($beneficiaries, function ($b) use ($uid, $paid) { return $b !== $uid && !isset($paid[$b]); }));
+    }
+
+    /** F31: the payouts to create when a cycle has collected everything (id => document). */
+    public static function tontinePayoutsDue(array $tontine, $tontineId, array $cycle, $cycleId, $collected)
+    {
+        $pot = self::tontineHasPot($tontine);
+        $out = [];
+        foreach ($pot ? self::tontineBeneficiaries($cycle) : [(string)($cycle['beneficiaryUserId'] ?? '')] as $uid) {
+            $id = $pot ? $cycleId . '_' . $uid : $cycleId;
+            $out[$id] = ['id' => $id, 'tontineId' => $tontineId, 'cycleId' => $cycleId, 'cycleNumber' => (int)($cycle['number'] ?? 0), 'beneficiaryUserId' => $uid,
+                'amount' => $pot ? self::tontinePotAmount($tontine) : $collected, 'currency' => (string)($tontine['currency'] ?? ($cycle['currency'] ?? '')),
+                'status' => 'pending_approval', 'createdAt' => Value::serverTimestamp()];
+        }
+        return $out;
+    }
+
+    /** F31: what does not add up in a tontine with a pot ([] = fine). $cycles: rows. */
+    public static function tontinePotProblems(array $tontine, array $cycles)
+    {
+        if (!self::tontineHasPot($tontine)) {
+            return self::tontinePotInvalid($tontine) ? ['The pot or the duration of this tontine is not valid.'] : [];
+        }
+        $out = [];
+        $duration = self::tontineDuration($tontine);
+        $pot = self::tontinePotAmount($tontine);
+        $contribution = (int)($tontine['contributionAmount'] ?? 0);
+        if ($contribution * $duration !== $pot) {
+            $out[] = 'The pot is not the contribution multiplied by the number of cycles.';
+        }
+        if (!$cycles) {
+            return $out;   // not started
+        }
+        usort($cycles, function ($a, $b) { return (int)($a['data']['number'] ?? 0) <=> (int)($b['data']['number'] ?? 0); });
+        $members = array_values(array_unique(array_filter((array)($tontine['memberIds'] ?? []), 'is_string')));
+        if (count($cycles) !== $duration) {
+            $out[] = 'The number of cycles is not the duration.';
+        }
+        if (count($members) < $duration) {
+            $out[] = 'There are fewer members than cycles.';
+        }
+        $all = [];
+        $fund = 0;
+        $short = false;
+        $expected = true;
+        foreach ($cycles as $c) {
+            $who = self::tontineBeneficiaries($c['data']);
+            $all = array_merge($all, $who);
+            $expected = $expected && (int)($c['data']['expectedAmount'] ?? 0) === $contribution * count($members);
+            $fund += (int)($c['data']['expectedAmount'] ?? 0) - count($who) * $pot;
+            $short = $short || $fund < 0;
+        }
+        if (!$expected) {
+            $out[] = 'A cycle does not expect one contribution from each member.';
+        }
+        if ($short) {
+            $out[] = 'A cycle pays more than the fund will hold.';
+        }
+        $a = $all;
+        $b = $members;
+        sort($a);
+        sort($b);
+        if ($a !== $b) {
+            $out[] = 'Each member must receive the pot exactly once.';
+        }
+        return $out;
+    }
+
+    /** F31: what is wrong with a restarted tontine ([] = fine). $previous: the tontine it continues, null when missing. */
+    public static function tontineRestartProblems(array $tontine, array $previous = null)
+    {
+        if ((string)($tontine['previousTontineId'] ?? '') === '') {
+            return [];
+        }
+        if (!$previous) {
+            return ['The tontine it restarts does not exist.'];
+        }
+        $out = [];
+        if (($previous['status'] ?? '') !== 'completed') {
+            $out[] = 'The tontine it restarts is not finished.';
+        }
+        if (($previous['createdBy'] ?? null) !== ($tontine['createdBy'] ?? null)) {
+            $out[] = 'It was not restarted by the creator of the previous tontine.';
+        }
+        if (($previous['currency'] ?? null) !== ($tontine['currency'] ?? null) || ($previous['regionId'] ?? null) !== ($tontine['regionId'] ?? null)) {
+            $out[] = 'Its region or currency is not the previous one.';
+        }
+        return $out;
     }
 
     /**
@@ -382,7 +564,9 @@ class Groups
     /**
      * Records a cycle's penalties, once: every member who has not paid owes
      * the tontine's penalty to the cycle's beneficiary, unless nobody paid.
-     * The beneficiary never owes one (it would be paid to themselves). While
+     * The beneficiary never owes one (it would be paid to themselves). F31:
+     * with several beneficiaries it is shared equally between them (the other
+     * ones, when the late member is one), one record for each. While
      * a payment is being confirmed (pending, up to 3 days) the cycle waits.
      * Returns null when nothing was decided, else ['outcome' => 'none' |
      * 'nobody_paid' | 'charged', 'penalties' => rows].
@@ -415,22 +599,29 @@ class Groups
                 return null;
             }
             $members = array_values(array_unique(array_filter((array)($tontine['memberIds'] ?? []), 'is_string')));
-            $beneficiary = (string)($cycle['beneficiaryUserId'] ?? '');
-            $late = array_values(array_filter($members, function ($m) use ($paid, $beneficiary) {
-                return !isset($paid[$m]) && $m !== $beneficiary;
+            $beneficiaries = self::tontineHasPot($tontine) ? self::tontineBeneficiaries($cycle) : array_values(array_filter([(string)($cycle['beneficiaryUserId'] ?? '')], 'strlen'));
+            $late = array_values(array_filter($members, function ($m) use ($paid, $beneficiaries) {
+                return !isset($paid[$m]) && $beneficiaries !== [$m];
             }));
-            $outcome = !$late || $beneficiary === '' ? 'none' : (array_intersect($members, array_keys($paid)) ? 'charged' : 'nobody_paid');
+            $outcome = !$late || !$beneficiaries ? 'none' : (array_intersect($members, array_keys($paid)) ? 'charged' : 'nobody_paid');
             $rows = [];
             foreach ($outcome === 'charged' ? $late : [] as $uid) {
-                $id = $cycleId . '_' . $uid;
-                $rows[$id] = ['id' => $id, 'tontineId' => $tontineId, 'tontineName' => (string)($tontine['name'] ?? ''), 'cycleId' => $cycleId, 'cycleNumber' => $number,
-                    'userId' => $uid, 'beneficiaryUserId' => $beneficiary, 'regionId' => (string)($tontine['regionId'] ?? ''),
-                    'currency' => (string)($tontine['currency'] ?? ($cycle['currency'] ?? '')), 'amount' => $amount, 'status' => 'owed',
-                    'dueDate' => $cycle['dueDate'], 'createdAt' => Value::serverTimestamp()];
-                $t->create('tontine_penalties/' . $id, $rows[$id]);
+                $to = array_values(array_diff($beneficiaries, [$uid]));
+                foreach ($to as $i => $beneficiary) {
+                    $share = intdiv($amount, count($to)) + ($i < $amount % count($to) ? 1 : 0);
+                    if ($share === 0) {
+                        continue;
+                    }
+                    $id = $cycleId . '_' . $uid . (count($beneficiaries) > 1 ? '_' . $beneficiary : '');
+                    $rows[$id] = ['id' => $id, 'tontineId' => $tontineId, 'tontineName' => (string)($tontine['name'] ?? ''), 'cycleId' => $cycleId, 'cycleNumber' => $number,
+                        'userId' => $uid, 'beneficiaryUserId' => $beneficiary, 'regionId' => (string)($tontine['regionId'] ?? ''),
+                        'currency' => (string)($tontine['currency'] ?? ($cycle['currency'] ?? '')), 'amount' => $share, 'status' => 'owed',
+                        'dueDate' => $cycle['dueDate'], 'createdAt' => Value::serverTimestamp()];
+                    $t->create('tontine_penalties/' . $id, $rows[$id]);
+                }
             }
             $t->update('tontine_cycles/' . $cycleId, ['penaltyCheckedAt' => Value::serverTimestamp(), 'penaltyOutcome' => $outcome, 'penaltyCount' => count($rows)]);
-            Audit::add($t, 'job.tontine_penalties', 'tontine_cycles', $cycleId, [], ['outcome' => $outcome, 'members' => array_column($rows, 'userId'), 'amount' => $amount]);
+            Audit::add($t, 'job.tontine_penalties', 'tontine_cycles', $cycleId, [], ['outcome' => $outcome, 'members' => array_values(array_unique(array_column($rows, 'userId'))), 'amount' => $amount]);
             return ['outcome' => $outcome, 'penalties' => array_values($rows)];
         });
     }
@@ -531,11 +722,9 @@ class Groups
 
                 $collected = (int)($cycle['collectedAmount'] ?? 0) + $amount;
                 $completed = (int)($cycle['expectedAmount'] ?? 0) > 0 && $collected >= (int)$cycle['expectedAmount'];
-                $payout = $completed ? ['id' => $cycleId, 'tontineId' => $tid, 'cycleId' => $cycleId, 'cycleNumber' => $number, 'beneficiaryUserId' => (string)($cycle['beneficiaryUserId'] ?? ''),
-                    'amount' => $collected, 'currency' => $cur, 'status' => 'pending_approval', 'createdAt' => Value::serverTimestamp()] : null;
                 $t->update('tontine_cycles/' . $cycleId, ['collectedAmount' => Value::increment($amount), 'lastTxId' => $tx['txId'], 'updatedAt' => Value::serverTimestamp()] + ($completed ? ['status' => 'payout_pending'] : []));
-                if ($payout) {
-                    $t->create('tontine_payouts/' . $cycleId, $payout);
+                foreach ($completed ? self::tontinePayoutsDue($tontine, $tid, ['number' => $number, 'currency' => $cur] + $cycle, $cycleId, $collected) : [] as $payoutId => $payout) {
+                    $t->create('tontine_payouts/' . $payoutId, $payout);
                 }
                 $t->update('tontine_autopay/' . $autoId, ['lastAttemptAt' => Value::serverTimestamp(), 'lastResult' => 'paid', 'lastReason' => '', 'lastCycleId' => $cycleId, 'lastPaidAt' => Value::serverTimestamp(), 'lastTxId' => $tx['txId']]);
                 Audit::add($t, 'job.tontine_autopay', 'tontine_contributions', $contributionId, [], ['amount' => $amount, 'account' => $accountId, 'txId' => $tx['txId'], 'completed' => $completed]);

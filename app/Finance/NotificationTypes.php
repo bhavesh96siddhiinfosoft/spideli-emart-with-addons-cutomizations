@@ -62,6 +62,7 @@ class NotificationTypes
         'tontine_penalty_waived' => ['groups', false, true],
         'tontine_autopay_paid' => ['groups', false, true],   // F29
         'tontine_autopay_failed' => ['groups', true, true],
+        'tontine_ended' => ['groups', false, true],   // F31
 
         'loan_submitted' => ['loans', false, true],
         'loan_vote_requested' => ['loans', false, false],
@@ -122,7 +123,8 @@ class NotificationTypes
         // F25 (loan_approved says "by your group")
         'loan_published' => ['Loan request approved', 'Your loan request of {amount} was approved. It is now in the Loan Centre, open to lenders.'],
         // F23
-        'tontine_penalty_charged' => ['Late contribution penalty', 'Your contribution to {tontineName} (cycle {cycle}, due {dueDate}) was not paid: a penalty of {amount} is due. It goes to the member receiving this cycle.'],
+        'tontine_penalty_charged' => ['Late contribution penalty', 'Your contribution to {tontineName} (cycle {cycle}, due {dueDate}) was not paid: a penalty of {amount} is due. It goes to the member(s) receiving this cycle.'],
+        'tontine_ended' => ['Tontine finished', '{tontineName} is finished. In the app you can restart it with the same settings and members, or change them first. Every member accepts again.'],
         'tontine_penalty_waived' => ['Penalty cancelled', 'Your penalty of {amount} in {tontineName} (cycle {cycle}) was cancelled: {reason}'],
     ];
 

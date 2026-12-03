@@ -7,7 +7,8 @@
     $status = $t['status'] ?? '';
     $active = array_values(array_filter($members, function ($m) { return in_array($m['data']['status'] ?? '', ['active', 'restricted'], true); }));
 @endphp
-<div class="page-wrapper finance-page">
+<div class="page-wrapper finance-page tontine-show">
+    <style>.tontine-show fieldset{min-width:0;max-width:100%}.tontine-show .row.vendor_payout_create{display:block;max-width:100%}.tontine-show .form-group.row.width-100{width:100%}</style>
     @include('finance._top', ['pageTitle' => $t['name'] ?? __('Tontine'), 'tab' => 'tontines'])
     <div class="container-fluid">
         @if ($lockedBy)<div class="alert alert-warning">{{ __('Another admin is working on this tontine:') }} {{ $lockedBy }}</div>@endif
@@ -30,10 +31,18 @@
                     __('Admin commission') => isset($t['commissionPercent']) ? rtrim(rtrim(number_format((float)$t['commissionPercent'], 2, '.', ''), '0'), '.') . ' %' : __('none (created before the commission)'),
                     __('Late penalty') => !empty($t['penaltyAmount']) ? Money::format((int)$t['penaltyAmount'], $cur) . ' · ' . __('days of grace:') . ' ' . (int)($t['penaltyGraceDays'] ?? 0) : __('none'),
                     __('Administrators') => implode(', ', array_map(function ($u) use ($names, $t) { return ($names[$u] ?? $u) . ($u === ($t['createdBy'] ?? '') ? ' (' . __('creator') . ')' : ''); }, $adminIds)),
-                    __('Pot') => $pot ? Money::format((int)($pot['data']['balance'] ?? 0), $cur) : __('no account'),
+                    __('Pot per member') => $hasPot ? Money::format(\App\Finance\Groups::tontinePotAmount($t), $cur) : __('what each cycle collects'),
+                    __('Duration') => $hasPot ? \App\Finance\Groups::tontineDuration($t) . ' ' . __('cycles') : __('one cycle per member'),
+                    ($hasPot ? __('Fund') : __('Pot')) => $pot ? Money::format((int)($pot['data']['balance'] ?? 0), $cur) : __('no account'),
                 ] as $label => $value)
                     <div class="form-group row width-50"><label class="col-3 control-label">{{ $label }}</label><div class="col-7"><span class="form-control-plaintext">{{ $value !== '' ? $value : '—' }}</span></div></div>
                 @endforeach
+                @if ($previous || $nextRounds)
+                <div class="form-group row width-100" id="tontine_rounds"><label class="col-3 control-label">{{ __('Restarts') }}</label><div class="col-7"><span class="form-control-plaintext">
+                    @if ($previous){{ __('Restart of') }} <a href="{{ route('finance.tontines.show', $previous['id']) }}">{{ $previous['data']['name'] ?? $previous['id'] }}</a>@endif
+                    @foreach ($nextRounds as $r){{ $previous || !$loop->first ? ' · ' : '' }}{{ __('Restarted as') }} <a href="{{ route('finance.tontines.show', $r['id']) }}">{{ $r['data']['name'] ?? $r['id'] }}</a> ({{ $r['data']['status'] ?? '' }})@endforeach
+                </span></div></div>
+                @endif
                 @if (!empty($t['rules']))<div class="form-group row width-100"><label class="col-3 control-label">{{ __('Rules') }}</label><div class="col-7"><span class="form-control-plaintext">{{ $t['rules'] }}</span></div></div>@endif
                 <div class="form-group row width-100"><div class="col-7">
                     @if ($flags)
@@ -49,16 +58,19 @@
                 <div class="form-group row width-100"><div class="col-7">
                     <div class="table-responsive">
                     <table class="table table-bordered table-sm mb-0">
-                        <thead><tr><th>{{ __('Cycle') }}</th><th>{{ __('Due') }}</th><th>{{ __('Beneficiary') }}</th><th>{{ __('Collected') }}</th><th>{{ __('Status') }}</th>
+                        <thead><tr><th>{{ __('Cycle') }}</th><th>{{ __('Due') }}</th><th>{{ __('Beneficiary') }}</th><th>{{ __('Collected') }}</th>@if ($hasPot)<th>{{ __('Fund after the payouts') }}</th>@endif<th>{{ __('Status') }}</th>
                             @foreach ($active as $m)<th class="text-center">{{ $names[$m['data']['userId'] ?? ''] ?? ($m['data']['displayName'] ?? '') }}</th>@endforeach</tr></thead>
                         <tbody>
+                        @php $fund = 0; @endphp
                         @forelse ($cycles as $c)
                             @php $d = $c['data']; $late = ($d['dueDate'] ?? null) instanceof \DateTimeInterface && $d['dueDate'] < new \DateTimeImmutable(); @endphp
                             <tr>
                                 <td>{{ $d['number'] ?? '' }}</td>
                                 <td>{{ $fmt($d['dueDate'] ?? null) }}</td>
-                                <td>{{ $names[$d['beneficiaryUserId'] ?? ''] ?? '' }}</td>
+                                <td>@if ($hasPot)@foreach (\App\Finance\Groups::tontineBeneficiaries($d) as $b)<div>{{ $names[$b] ?? $b }} @if (isset($payoutBy[$c['id']][$b]))<span class="{{ $payoutBy[$c['id']][$b] === 'paid' ? 'finance-badge-ok' : 'finance-help' }}">{{ $payoutBy[$c['id']][$b] === 'paid' ? __('paid') : __('to approve') }}</span>@endif</div>@endforeach
+                                    @else{{ $names[$d['beneficiaryUserId'] ?? ''] ?? '' }}@endif</td>
                                 <td class="finance-amount">{{ Money::format((int)($d['collectedAmount'] ?? 0), $cur) }}<div class="finance-help">/ {{ Money::format((int)($d['expectedAmount'] ?? 0), $cur) }}</div></td>
+                                @if ($hasPot)@php $fund += (int)($d['expectedAmount'] ?? 0) - count(\App\Finance\Groups::tontineBeneficiaries($d)) * \App\Finance\Groups::tontinePotAmount($t); @endphp<td class="finance-amount">{{ Money::format($fund, $cur) }}</td>@endif
                                 <td>{{ $d['status'] ?? '' }}</td>
                                 @foreach ($active as $m)
                                     @php $uid = $m['data']['userId'] ?? ''; @endphp
@@ -76,6 +88,7 @@
                     </table>
                     </div>
                     <div class="finance-help mt-1">{{ __('"Overdue" is shown, never written: the member can still pay. The daily job sends the overdue notice.') }}</div>
+                    @if ($hasPot)<div class="finance-help mt-1">{{ __('Each member receives the pot once. A cycle pays its members when everybody has paid; what is left stays in the fund for the next cycles.') }}</div>@endif
                 </div></div>
             </fieldset>
 
@@ -132,7 +145,7 @@
                         </tbody>
                     </table>
                     </div>
-                    <div class="finance-help mt-1">{{ __('The daily job records a penalty for each member who has not paid after the due date and the days of grace, once per cycle; none when nobody paid. The member pays it in the app, and all of it goes to the member receiving that cycle.') }}</div>
+                    <div class="finance-help mt-1">{{ __('The daily job records a penalty for each member who has not paid after the due date and the days of grace, once per cycle; none when nobody paid. The member pays it in the app, and all of it goes to the member(s) receiving that cycle, in equal shares.') }}</div>
                 </div></div>
             </fieldset>
             @endif
@@ -143,7 +156,8 @@
                 @foreach ($pending as $p)
                     @php $d = $p['data']; @endphp
                     <div class="form-group row width-100"><div class="col-7">
-                        <p>{{ __('Cycle') }} {{ $d['cycleNumber'] ?? '' }}: {{ $names[$d['beneficiaryUserId'] ?? ''] ?? '' }} {{ __('is the beneficiary and the only admin, so nobody else can approve it. Approving pays the cycle\'s collected amount from the pot to their wallet and moves the tontine to the next cycle.') }}
+                        <p>{{ __('Cycle') }} {{ $d['cycleNumber'] ?? '' }}: {{ $names[$d['beneficiaryUserId'] ?? ''] ?? '' }} @if ($hasPot){{ __('is the beneficiary and the only admin, so nobody else can approve it. Approving pays the pot to their wallet; the rest stays in the fund. The tontine moves to the next cycle when every member of this cycle is paid.') }} ({{ Money::format(\App\Finance\Groups::tontinePotAmount($t), $cur) }})
+                            @else{{ __('is the beneficiary and the only admin, so nobody else can approve it. Approving pays the cycle\'s collected amount from the pot to their wallet and moves the tontine to the next cycle.') }}@endif
                             @if (!empty($t['commissionPercent'])) {{ __('The tontine\'s admin commission is deducted from it for Spideli.') }}@endif</p>
                         <form method="POST" action="{{ route('finance.tontines.action', [$id, 'approve-payout']) }}" onsubmit="return confirm('{{ __('Approve and pay this payout?') }}')">@csrf
                             <input type="hidden" name="payoutId" value="{{ $p['id'] }}"><button class="btn btn-success">{{ __('Approve and pay') }}</button></form>

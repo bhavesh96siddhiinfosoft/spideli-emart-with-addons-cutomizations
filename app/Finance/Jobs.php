@@ -71,7 +71,7 @@ class Jobs
 
     public function daily()
     {
-        foreach (['loanSchedules', 'tontineAutopay', 'tontineReminders', 'tontinePenalties', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
+        foreach (['loanSchedules', 'tontineAutopay', 'tontineReminders', 'tontinePenalties', 'tontineEnded', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
             'insuranceQuotes', 'insuranceRenewals', 'insurancePremiums', 'fixedRates', 'creditScores'] as $job) {
             $this->line("[$job]");
             try {
@@ -292,13 +292,15 @@ class Jobs
             $values['source'] = ($source['type'] ?? '') === 'pocket' ? __('your pocket') . ' "' . ($source['pocketName'] ?? '') . '"' : __('your Finance wallet');
             $this->notifyOnce('tontine_autopay_paid_' . $r['cycleId'] . '_' . $d['userId'], $d['userId'], 'tontine_autopay_paid', $values, $link);
             if ($r['completed']) {   // everybody has paid: the other administrators approve the payout, as after the last payment in the app
-                $beneficiary = (string)($r['cycle']['beneficiaryUserId'] ?? '');
-                $u = $beneficiary !== '' ? $this->db->get('users/' . $beneficiary) : null;
-                $name = $u ? trim(($u['data']['firstName'] ?? '') . ' ' . ($u['data']['lastName'] ?? '')) : '';
-                foreach ((array)($r['tontine']['adminIds'] ?? []) as $admin) {
-                    if ($admin !== $beneficiary) {
-                        $this->notifyOnce('tontine_payout_pending_' . $r['cycleId'] . '_' . $admin, $admin, 'tontine_payout_pending_approval',
-                            ['amount' => Money::format((int)($r['cycle']['expectedAmount'] ?? 0), $r['currency']), 'beneficiaryName' => $name, 'tontineName' => $r['tontine']['name'] ?? ''], $link);
+                foreach (Groups::tontinePayoutsDue($r['tontine'], $d['tontineId'], $r['cycle'], $r['cycleId'], (int)($r['cycle']['expectedAmount'] ?? 0)) as $payoutId => $payout) {
+                    $beneficiary = $payout['beneficiaryUserId'];
+                    $u = $beneficiary !== '' ? $this->db->get('users/' . $beneficiary) : null;
+                    $name = $u ? trim(($u['data']['firstName'] ?? '') . ' ' . ($u['data']['lastName'] ?? '')) : '';
+                    foreach ((array)($r['tontine']['adminIds'] ?? []) as $admin) {
+                        if ($admin !== $beneficiary) {
+                            $this->notifyOnce('tontine_payout_pending_' . $payoutId . '_' . $admin, $admin, 'tontine_payout_pending_approval',
+                                ['amount' => Money::format($payout['amount'], $r['currency']), 'beneficiaryName' => $name, 'tontineName' => $r['tontine']['name'] ?? ''], $link);
+                        }
                     }
                 }
             }
@@ -369,8 +371,12 @@ class Jobs
                         continue;
                     }
                     $this->line("  tontine {$tn['id']} cycle {$c['id']}: {$r['outcome']}, " . count($r['penalties']) . ' penalt(y/ies)');
+                    $byMember = [];   // F31: one notice, whatever the number of beneficiaries it is shared between
                     foreach ($r['penalties'] as $p) {
-                        $this->notifyOnce('tontine_penalty_' . $p['id'], $p['userId'], 'tontine_penalty_charged',
+                        $byMember[$p['userId']] = ['amount' => ($byMember[$p['userId']]['amount'] ?? 0) + $p['amount']] + ($byMember[$p['userId']] ?? $p);
+                    }
+                    foreach ($byMember as $p) {
+                        $this->notifyOnce('tontine_penalty_' . $c['id'] . '_' . $p['userId'], $p['userId'], 'tontine_penalty_charged',
                             ['amount' => Money::format($p['amount'], $p['currency']), 'tontineName' => $p['tontineName'], 'cycle' => (string)$p['cycleNumber'], 'dueDate' => $this->date($p['dueDate'])],
                             ['tontineId' => $tn['id'], 'cycleId' => $c['id'], 'penaltyId' => $p['id']]);
                     }
@@ -382,6 +388,28 @@ class Jobs
                 report($e);
                 $this->line("  tontine {$tn['id']} failed: " . $e->getMessage());
             }
+        }
+    }
+
+    /** F31: a tontine finished in the last 30 days, not restarted yet → its creator is told, once. Regions that offer it only. */
+    public function tontineEnded()
+    {
+        $regions = [];
+        foreach ($this->db->query('tontines', [['status', '==', 'completed']], [], 2000) as $tn) {
+            $d = $tn['data'];
+            $at = $d['completedAt'] ?? null;
+            $owner = (string)($d['createdBy'] ?? '');
+            if (self::demo($d) || $owner === '' || !$at instanceof \DateTimeInterface || $at < $this->now->modify('-30 days')) {
+                continue;
+            }
+            $region = (string)($d['regionId'] ?? '');
+            if (!isset($regions[$region])) {
+                $regions[$region] = ($this->regions->moduleSettings('tontines', [$region])[0]['restart']['enabled'] ?? false) === true;
+            }
+            if (!$regions[$region] || $this->db->query('tontines', [['previousTontineId', '==', $tn['id']]], [], 1)) {
+                continue;
+            }
+            $this->notifyOnce('tontine_ended_' . $tn['id'], $owner, 'tontine_ended', ['tontineName' => $d['name'] ?? ''], ['tontineId' => $tn['id']]);
         }
     }
 

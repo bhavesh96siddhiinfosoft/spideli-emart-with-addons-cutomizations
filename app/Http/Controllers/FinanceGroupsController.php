@@ -268,6 +268,19 @@ class FinanceGroupsController extends Controller
         }
         $adminIds = array_values(array_unique(array_filter((array)($t['adminIds'] ?? []), 'is_string')));
         $adminProblems = Groups::tontineAdminProblems($t, $members);
+        // F31: pot and duration, and the tontines before and after this one.
+        foreach (Groups::tontinePotProblems($t, $cycles) as $text) {
+            $flags[] = __('Pot and duration:') . ' ' . __($text);
+        }
+        $previous = preg_match('/^[A-Za-z0-9_-]{1,128}$/', (string)($t['previousTontineId'] ?? '')) ? $db->get('tontines/' . $t['previousTontineId']) : null;
+        foreach (Groups::tontineRestartProblems($t, $previous ? $previous['data'] : null) as $text) {
+            $flags[] = __('Restart:') . ' ' . __($text);
+        }
+        $nextRounds = $db->query('tontines', [['previousTontineId', '==', $id]], [], 10);
+        $payoutBy = [];
+        foreach ($payouts as $p) {
+            $payoutBy[$p['data']['cycleId'] ?? ''][$p['data']['beneficiaryUserId'] ?? ''] = $p['data']['status'] ?? '';
+        }
         // F12: a professional tontine needs a verified company as its sponsor.
         $type = Groups::tontineType($t);
         $sponsor = null;
@@ -287,6 +300,7 @@ class FinanceGroupsController extends Controller
         $lockedBy = $actionable && $this->can('finance.groups.manage') ? Locks::take('tontines/' . $id) : null;
         $uids = array_merge(array_map(function ($m) { return $m['data']['userId'] ?? null; }, $members), array_map(function ($d) { return $d['data']['raisedBy'] ?? null; }, $disputes),
             array_map(function ($d) { return $d['data']['againstUserId'] ?? null; }, $disputes), $adminIds, [$t['createdBy'] ?? null],
+            array_merge([], ...array_map(function ($c) { return Groups::tontineBeneficiaries($c['data']); }, $cycles)),
             array_map(function ($p) { return $p['data']['userId'] ?? null; }, $penalties), array_map(function ($p) { return $p['data']['beneficiaryUserId'] ?? null; }, $penalties));
         $names = $this->names($uids);
         foreach ($adminProblems as [$text, $uid]) {
@@ -295,6 +309,7 @@ class FinanceGroupsController extends Controller
         return view('finance.tontines.show', [
             'id' => $id, 't' => $t, 'members' => $members, 'cycles' => $cycles, 'paidBy' => $paidBy, 'payouts' => $payouts, 'pending' => $pending,
             'disputes' => $disputes, 'pot' => $pot, 'flags' => $flags, 'names' => $names, 'penalties' => $penalties, 'adminIds' => $adminIds, 'autopay' => $autopay, 'autoPaid' => $autoPaid,
+            'hasPot' => Groups::tontineHasPot($t), 'previous' => $previous, 'nextRounds' => $nextRounds, 'payoutBy' => $payoutBy,
             'type' => $type, 'sponsor' => $sponsor, 'sponsorProblem' => $sponsorProblem,
             'lockedBy' => $lockedBy, 'canManage' => $this->can('finance.groups.manage') && $lockedBy === null,
         ]);
