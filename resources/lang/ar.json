@@ -1985,7 +1985,7 @@
     "Admin panel": "لوحة الإدارة",
     "Users (apps and panels)": "المستخدمون (التطبيقات واللوحات)",
     "What users did in the apps and panels": "ما قام به المستخدمون في التطبيقات واللوحات",
-    "Customers, drivers, stores, providers and workers, from the apps, the website and the store and provider panels: who created, changed or deleted which record, the names of the fields changed and the status. Their personal details are never copied here. Kept 12 months.": "العملاء والسائقون والمتاجر ومقدمو الخدمات والعمال، من التطبيقات والموقع ولوحات المتاجر ومقدمي الخدمات: من أنشأ أو عدّل أو حذف أي سجل، وأسماء الحقول المعدّلة والحالة. لا تُنسخ بياناتهم الشخصية هنا أبدًا. يُحتفظ بها 12 شهرًا.",
+    "Customers, drivers, stores, providers and workers, from the apps, the website and the store and provider panels: who created, changed or deleted which record, their store or provider, the region, the names of the fields changed and what was switched on or off or changed status. Their personal details are never copied here. Kept 12 months.": "العملاء والسائقون والمتاجر ومقدمو الخدمات والعمال، من التطبيقات والموقع ولوحتي المتاجر ومقدمي الخدمات: من أنشأ أو غيّر أو حذف أي سجل، ومتجره أو مقدم خدمته، والمنطقة، وأسماء الحقول التي تغيّرت، وما تم تشغيله أو إيقافه أو تغيّرت حالته. لا تُنسخ بياناتهم الشخصية هنا. تُحفظ 12 شهرًا.",
     "Person": "الشخص",
     "Done by": "بواسطة",
     "record id, field, status": "معرّف السجل، الحقل، الحالة",
@@ -2005,7 +2005,7 @@
     "Finance money": "أموال التمويل",
     "Identity checks": "التحقق من الهوية",
     "A signed-in user": "مستخدم مسجّل الدخول",
-    "Not signed in (admin panel pages, or other)": "غير مسجّل الدخول (صفحات لوحة الإدارة أو غيرها)",
+    "Not signed in (a panel page without a Firebase sign-in)": "غير مسجّل الدخول (صفحة لوحة بدون تسجيل دخول Firebase)",
     "Spideli's servers": "خوادم سبيديلي",
     "An API key": "مفتاح API",
     "Firebase": "Firebase",
@@ -2020,5 +2020,14 @@
     "Provider services": "خدمات مقدمي الخدمات",
     "Workers": "العمال",
     "Withdraw methods": "طرق السحب",
-    "Employee roles": "أدوار الموظفين"
+    "Employee roles": "أدوار الموظفين",
+    "Store": "المتجر",
+    "Record of": "سجل",
+    "Store owner": "مالك المتجر",
+    "Store employee": "موظف المتجر",
+    "Enabled": "مفعّل",
+    "Online": "متصل",
+    "Public": "عام",
+    "Documents verified": "المستندات موثّقة",
+    "Identity check": "التحقق من الهوية"
 }

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Finance\Regions;
 use App\Support\ActivityLog;
+use App\Support\AppActivityContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -62,10 +64,10 @@ class SystemLogController extends Controller
         'vendor_products' => 'Products', 'coupons' => 'Store coupons', 'providers_coupons' => 'Provider coupons',
         'providers_services' => 'Provider services', 'providers_workers' => 'Workers', 'withdraw_method' => 'Withdraw methods',
         'subscription_history' => 'Subscriptions', 'documents_verify' => 'Documents', 'vendor_employee_roles' => 'Employee roles'];
-    const WHO = ['app_user' => 'A signed-in user', 'unauthenticated' => 'Not signed in (admin panel pages, or other)', 'service_account' => 'Spideli\'s servers',
+    const WHO = ['app_user' => 'A signed-in user', 'unauthenticated' => 'Not signed in (a panel page without a Firebase sign-in)', 'service_account' => 'Spideli\'s servers',
         'api_key' => 'An API key', 'system' => 'Firebase', 'unknown' => 'Unknown'];
 
-    /** [rows on this page, total, names, error] for the App users tab. */
+    /** [rows on this page, total, context (who, store, region), error, page, capped] for the Users (apps and panels) tab. */
     private function appRows(Request $request, array &$f, $all = false)
     {
         $f = [
@@ -76,6 +78,7 @@ class SystemLogController extends Controller
             'op' => in_array($request->input('op'), self::OPS, true) ? $request->input('op') : '',
             'who' => array_key_exists((string)$request->input('who'), self::WHO) ? (string)$request->input('who') : '',
             'q' => mb_substr(trim((string)$request->input('q', '')), 0, 100),
+            'region' => preg_match('/^[A-Za-z0-9_-]{1,128}$/', (string)$request->input('region')) ? (string)$request->input('region') : '',
         ];
         $db = app(\App\Finance\Firestore::class);
         $error = null;
@@ -110,35 +113,41 @@ class SystemLogController extends Controller
             if ($f['op'] !== '' && ($d['op'] ?? '') !== $f['op']) { return false; }
             if ($f['who'] !== '' && ($d['authType'] ?? '') !== $f['who']) { return false; }
             if ($person !== '' && ($d['uid'] ?? '') !== $person && !in_array($person, (array)($d['owners'] ?? []), true)) { return false; }
-            if ($q !== '' && strpos(mb_strtolower(($d['docId'] ?? '') . ' ' . implode(' ', (array)($d['fields'] ?? [])) . ' ' . ($d['statusFrom'] ?? '') . ' ' . ($d['statusTo'] ?? '')), $q) === false) { return false; }
+            $hay = ($d['docId'] ?? '') . ' ' . implode(' ', (array)($d['fields'] ?? [])) . ' ' . ($d['statusFrom'] ?? '') . ' ' . ($d['statusTo'] ?? '');
+            foreach (AppActivityContext::changes($d) as $c) { $hay .= ' ' . implode(' ', $c); }
+            if ($q !== '' && strpos(mb_strtolower($hay), $q) === false) { return false; }
             return true;
         }));
+        // F37 (4 Dec): the region. An admin tied to regions only sees theirs; the header's region and the filter narrow it.
+        $ctx = new AppActivityContext($db);
+        $allowed = Regions::allowedIds();
+        $header = isset($_COOKIE['region_id']) ? (string)$_COOKIE['region_id'] : '';
+        if ($allowed && !in_array($header, $allowed, true)) { $header = ''; }
+        if ($f['region'] !== '' && $allowed && !in_array($f['region'], $allowed, true)) { $f['region'] = ''; }
+        $want = $f['region'] !== '' ? [$f['region']] : ($header !== '' ? [$header] : $allowed);
+        if ($want) {
+            $ctx->load($rows);
+            $rows = array_values(array_filter($rows, function ($r) use ($ctx, $want) {
+                $g = $ctx->regionOf($r['data']);
+                return $g !== null && in_array($g, $want, true);
+            }));
+        }
         $total = count($rows);
         $page = max(1, (int)$request->input('page', 1));
         $shown = $all ? $rows : array_slice($rows, ($page - 1) * 50, 50);
-        // who they are
-        $uids = array_values(array_unique(array_filter(array_map(function ($r) { return $r['data']['uid'] ?? null; }, $shown), function ($u) { return is_string($u) && preg_match('/^[A-Za-z0-9_-]{4,128}$/', $u); })));
-        $people = [];
-        try {
-            foreach ($uids ? $db->getMany(array_map(function ($u) { return 'users/' . $u; }, $uids)) : [] as $doc) {
-                if ($doc) { $people[$doc['id']] = $doc['data'] + ['_kind' => $doc['data']['role'] ?? 'customer']; }
-            }
-            $left = array_values(array_diff($uids, array_keys($people)));
-            foreach ($left ? $db->getMany(array_map(function ($u) { return 'providers_workers/' . $u; }, $left)) : [] as $doc) {
-                if ($doc) { $people[$doc['id']] = $doc['data'] + ['_kind' => 'worker']; }
-            }
-        } catch (\Throwable $e) {
-            report($e);
+        $ctx->load($shown);
+        if ($allowed) {
+            $ctx->regions = array_intersect_key($ctx->regions, array_flip($allowed));
         }
-        return [$shown, $total, $people, $error, $page, count($rows) >= $limit || $total >= $limit];
+        return [$shown, $total, $ctx, $error, $page, count($rows) >= $limit || $total >= $limit];
     }
 
     public function index(Request $request)
     {
         if ($request->input('tab') === 'app') {
             $f = [];
-            [$rows, $total, $people, $error, $page, $capped] = $this->appRows($request, $f);
-            return view('system_log.app', ['tab' => 'app', 'rows' => $rows, 'total' => $total, 'people' => $people, 'error' => $error, 'page' => $page, 'capped' => $capped,
+            [$rows, $total, $ctx, $error, $page, $capped] = $this->appRows($request, $f);
+            return view('system_log.app', ['tab' => 'app', 'rows' => $rows, 'total' => $total, 'ctx' => $ctx, 'error' => $error, 'page' => $page, 'capped' => $capped,
                 'f' => $f, 'records' => self::APP_RECORDS, 'who' => self::WHO]);
         }
         ActivityLog::prune();
@@ -156,18 +165,19 @@ class SystemLogController extends Controller
     {
         if ($request->input('tab') === 'app') {
             $f = [];
-            [$rows, , $people] = $this->appRows($request, $f, true);
-            $people = $this->appPeople($rows) + $people;
-            return response()->streamDownload(function () use ($rows, $people) {
+            [$rows, , $ctx] = $this->appRows($request, $f, true);
+            return response()->streamDownload(function () use ($rows, $ctx) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
-                fputcsv($out, ['Date', 'Who', 'Role', 'User id', 'Signed in as', 'Action', 'Record type', 'Record', 'Fields changed', 'Status from', 'Status to', 'Amount', 'Currency']);
+                fputcsv($out, ['Date', 'Who', 'Role', 'User id', 'Store / provider', 'Region', 'Signed in as', 'Action', 'Record type', 'Record', 'Fields changed', 'Changes', 'Status from', 'Status to', 'Amount', 'Currency']);
                 $tz = new \DateTimeZone(config('app.timezone'));
                 foreach ($rows as $r) {
-                    $d = $r['data']; $p = $people[$d['uid'] ?? ''] ?? null;
-                    $cells = [($d['at'] ?? null) instanceof \DateTimeInterface ? $d['at']->setTimezone($tz)->format('Y-m-d H:i:s') : '', $p ? trim(($p['firstName'] ?? '') . ' ' . ($p['lastName'] ?? '')) : '',
-                        $p['_kind'] ?? '', $d['uid'] ?? '', $d['authType'] ?? '', $d['op'] ?? '', $d['collection'] ?? '', $d['docId'] ?? '', implode(' ', (array)($d['fields'] ?? [])),
-                        $d['statusFrom'] ?? '', $d['statusTo'] ?? '', $d['amount'] ?? '', $d['currency'] ?? ''];
+                    $d = $r['data']; $p = $ctx->users[$d['uid'] ?? ''] ?? null;
+                    [$who, $detail] = $ctx->who($r, self::WHO);
+                    $changes = implode('; ', array_map(function ($c) { return $c[0] . ': ' . $c[1] . ' -> ' . $c[2]; }, AppActivityContext::changes($d)));
+                    $cells = [($d['at'] ?? null) instanceof \DateTimeInterface ? $d['at']->setTimezone($tz)->format('Y-m-d H:i:s') : '', $p ? $ctx->nameOf($p) : $who,
+                        $p['_kind'] ?? '', $d['uid'] ?? '', (string)$detail, (string)$ctx->regionName($d), $d['authType'] ?? '', $d['op'] ?? '', $d['collection'] ?? '', $d['docId'] ?? '',
+                        implode(' ', (array)($d['fields'] ?? [])), $changes, $d['statusFrom'] ?? '', $d['statusTo'] ?? '', $d['amount'] ?? '', $d['currency'] ?? ''];
                     fputcsv($out, array_map(function ($c) { $c = (string)$c; return $c !== '' && strpbrk($c[0], '=+-@') !== false ? "'" . $c : $c; }, $cells));
                 }
                 fclose($out);
@@ -189,23 +199,6 @@ class SystemLogController extends Controller
             });
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    /** The names of every person in the rows (for the export, which has more rows than one page). */
-    private function appPeople(array $rows)
-    {
-        $uids = array_values(array_unique(array_filter(array_map(function ($r) { return $r['data']['uid'] ?? null; }, $rows), function ($u) { return is_string($u) && preg_match('/^[A-Za-z0-9_-]{4,128}$/', $u); })));
-        $out = [];
-        try {
-            foreach (array_chunk($uids, 100) as $chunk) {
-                foreach (app(\App\Finance\Firestore::class)->getMany(array_map(function ($u) { return 'users/' . $u; }, $chunk)) as $doc) {
-                    if ($doc) { $out[$doc['id']] = $doc['data'] + ['_kind' => $doc['data']['role'] ?? 'customer']; }
-                }
-            }
-        } catch (\Throwable $e) {
-            report($e);
-        }
-        return $out;
     }
 
     /** The writes the panel's pages made to Firestore (public/js/spideli-activity.js). */

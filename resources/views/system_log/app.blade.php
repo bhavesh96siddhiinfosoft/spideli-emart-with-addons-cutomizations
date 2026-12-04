@@ -21,7 +21,7 @@
         <div class="card border mb-4">
             <div class="card-header border-0">
                 <h3 class="text-dark-2 mb-1 h4">{{ __('What users did in the apps and panels') }}</h3>
-                <p class="mb-0 text-dark-2">{{ __('Customers, drivers, stores, providers and workers, from the apps, the website and the store and provider panels: who created, changed or deleted which record, the names of the fields changed and the status. Their personal details are never copied here. Kept 12 months.') }}</p>
+                <p class="mb-0 text-dark-2">{{ __('Customers, drivers, stores, providers and workers, from the apps, the website and the store and provider panels: who created, changed or deleted which record, their store or provider, the region, the names of the fields changed and what was switched on or off or changed status. Their personal details are never copied here. Kept 12 months.') }}</p>
             </div>
             <div class="card-body">
                 @include('system_log._tabs')
@@ -39,8 +39,11 @@
                     <div class="col-md-2 form-group"><label>{{ __('Done by') }}</label>
                         <select name="who" class="form-control"><option value="">{{ __('All') }}</option>
                             @foreach ($who as $k => $l)<option value="{{ $k }}" {{ $f['who'] === $k ? 'selected' : '' }}>{{ __($l) }}</option>@endforeach</select></div>
-                    <div class="col-md-4 form-group"><label>{{ __('Search') }}</label><input type="text" name="q" class="form-control" value="{{ $f['q'] }}" placeholder="{{ __('record id, field, status') }}"></div>
-                    <div class="col-md-8 form-group d-flex align-items-end">
+                    <div class="col-md-2 form-group"><label>{{ __('Region') }}</label>
+                        <select name="region" class="form-control"><option value="">{{ __('All') }}</option>
+                            @foreach ($ctx->regions as $k => $l)<option value="{{ $k }}" {{ $f['region'] === $k ? 'selected' : '' }}>{{ $l }}</option>@endforeach</select></div>
+                    <div class="col-md-3 form-group"><label>{{ __('Search') }}</label><input type="text" name="q" class="form-control" value="{{ $f['q'] }}" placeholder="{{ __('record id, field, status') }}"></div>
+                    <div class="col-md-7 form-group d-flex align-items-end">
                         <button class="btn btn-primary mr-2">{{ __('Filter') }}</button>
                         <a class="btn btn-outline-primary" href="{{ route('system-log.export', $f + ['tab' => 'app']) }}">{{ __('Export (CSV)') }}</a>
                         <span class="ml-auto text-muted">{{ $total }} {{ __('entries') }}</span>
@@ -50,26 +53,28 @@
                 @if ($capped)<div class="alert alert-warning">{{ __('Only the latest 3,000 entries of this period are searched: choose fewer days.') }}</div>@endif
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped" id="appUsersLogTable">
-                        <thead><tr><th style="width:150px">{{ __('Date') }}</th><th>{{ __('Who') }}</th><th>{{ __('Action') }}</th><th>{{ __('Record') }}</th><th>{{ __('Fields changed') }}</th><th>{{ __('Status') }}</th></tr></thead>
+                        <thead><tr><th style="width:150px">{{ __('Date') }}</th><th>{{ __('Who') }}</th><th>{{ __('Region') }}</th><th>{{ __('Action') }}</th><th>{{ __('Record') }}</th><th>{{ __('Fields changed') }}</th><th>{{ __('Status') }}</th></tr></thead>
                         <tbody>
                         @forelse ($rows as $r)
-                            @php $d = $r['data']; $p = $people[$d['uid'] ?? ''] ?? null; $at = $d['at'] ?? null; @endphp
+                            @php $d = $r['data']; $at = $d['at'] ?? null; [$whoMain, $whoDetail, $whoKind] = $ctx->who($r, $who); $region = $ctx->regionName($d); @endphp
                             <tr>
                                 <td class="text-nowrap">{{ $at instanceof \DateTimeInterface ? $at->setTimezone($tz)->format('Y-m-d H:i:s') : '' }}</td>
                                 <td>
-                                    @if ($p){{ trim(($p['firstName'] ?? '') . ' ' . ($p['lastName'] ?? '')) ?: ($p['email'] ?? '') }} <span class="text-muted small">({{ __(ucfirst($p['_kind'])) }})</span>
-                                    @elseif (!empty($d['uid'])){{ __('Deleted account') }} <i class="mdi mdi-close-circle spideli-deleted-badge"></i>
-                                    @else<span class="text-muted">{{ __($who[$d['authType'] ?? 'unknown'] ?? 'Unknown') }}</span>@endif
+                                    @if ($whoKind === 'deleted'){{ $whoMain }} <i class="mdi mdi-close-circle spideli-deleted-badge"></i>
+                                    @elseif ($whoKind === 'none')<span class="text-muted">{{ $whoMain }}</span>
+                                    @else<strong>{{ $whoMain }}</strong>@endif
+                                    @if ($whoDetail)<div class="small">{{ $whoDetail }}</div>@endif
                                     @if (!empty($d['uid']))<div class="text-muted small" style="word-break:break-all">{{ $d['uid'] }}</div>@endif
                                 </td>
+                                <td class="small">{{ $region ?? '—' }}</td>
                                 <td><span class="badge {{ $badge[$d['op'] ?? ''] ?? 'badge-dark' }}">{{ $ops[$d['op'] ?? ''] ?? ($d['op'] ?? '') }}</span></td>
                                 <td><strong>{{ __($records[$d['collection'] ?? ''] ?? ($d['collection'] ?? '')) }}</strong><div class="small" style="word-break:break-all">{{ $d['docId'] ?? '' }}</div></td>
                                 <td class="small" style="max-width:360px;word-break:break-word">{{ implode(', ', (array)($d['fields'] ?? [])) }}@if (!empty($d['moreFields'])) … +{{ (int)$d['moreFields'] }}@endif</td>
-                                <td class="small">@if (array_key_exists('statusTo', $d)){{ $d['statusFrom'] ?? '—' }} → <strong>{{ $d['statusTo'] ?? '—' }}</strong>@endif
+                                <td class="small">@foreach (\App\Support\AppActivityContext::changes($d) as [$label, $from, $to])<div class="text-nowrap">{{ $label }}: {{ $from }} → <strong>{{ $to }}</strong></div>@endforeach
                                     @if (isset($d['amount']))<div>{{ $d['amount'] }} {{ $d['currency'] ?? '' }}</div>@endif</td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-muted">{{ __('Nothing in this period.') }}</td></tr>
+                            <tr><td colspan="7" class="text-muted">{{ __('Nothing in this period.') }}</td></tr>
                         @endforelse
                         </tbody>
                     </table>
