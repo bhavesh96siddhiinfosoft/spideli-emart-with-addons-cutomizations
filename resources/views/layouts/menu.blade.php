@@ -53,7 +53,8 @@ $service_type = @$_COOKIE['service_type'];
         
         @if (
             in_array('roles', $role_has_permission) || 
-            in_array('admins', $role_has_permission)
+            in_array('admins', $role_has_permission) ||
+            in_array('system-log', $role_has_permission)
             )
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.access_management') }}</span></li>
 
@@ -69,6 +70,15 @@ $service_type = @$_COOKIE['service_type'];
             <li><a class="waves-effect waves-dark" href="{!! route('admin.users') !!}" aria-expanded="false">
                     <i class="ri-user-2-fill"></i>
                     <span class="hide-menu">{{ trans('lang.admin_plural') }}</span>
+                </a>
+            </li>
+            @endif
+
+            @if (in_array('system-log', $role_has_permission))
+            {{-- F37 --}}
+            <li><a class="waves-effect waves-dark" href="{!! route('system-log') !!}" aria-expanded="false">
+                    <i class="ri-file-list-3-fill"></i>
+                    <span class="hide-menu">{{ __('System log') }}</span>
                 </a>
             </li>
             @endif

@@ -794,6 +794,16 @@
 
                                             <tr>
                                                 <td>
+                                                    <strong>{{ __('System log') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="system-log" value="system-log" name="system-log[]" class="permission" {{ in_array('system-log', $permissions) ? 'checked' : '' }}>
+                                                    <label class=" control-label2" for="system-log">{{ __('View') }}</label>
+                                                </td>
+                                            </tr>
+
+                                            <tr>
+                                                <td>
                                                     <strong>{{ __('Finance: audit log') }}</strong>
                                                 </td>
                                                 <td>

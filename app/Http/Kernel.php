@@ -39,6 +39,7 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\LanguageManager::class,
             \App\Http\Middleware\CheckUserRoleMiddleware::class,
+            \App\Http\Middleware\LogAdminRequests::class,   // F37: the system log
 
         ],
 

@@ -1107,6 +1107,13 @@ Route::middleware(['permission:providers,providers.chat'])->group(function () {
 Route::middleware(['permission:ondemand-workers,ondemand.workers.chat'])->group(function () {
     Route::get('/worker/chat/{id}', [App\Http\Controllers\OnDemandServiceController::class, 'workerChat'])->name('ondemand.workers.chat');
 });
+/* F37: the system log of the admin panel (page and export: permission system-log; the browser's
+ * Firestore writes are sent to system-log.record by every signed-in admin page). */
+Route::post('system-log/record', [App\Http\Controllers\SystemLogController::class, 'record'])->name('system-log.record');
+Route::middleware(['permission:system-log,system-log'])->group(function () {
+    Route::get('system-log', [App\Http\Controllers\SystemLogController::class, 'index'])->name('system-log');
+    Route::get('system-log/export', [App\Http\Controllers\SystemLogController::class, 'export'])->name('system-log.export');
+});
 /* Spideli Finance - admin Phase A: settings, platform accounts, ledger,
  * four-eyes approvals and the audit log (docs/FINANCE-ADMIN-PHASE-A.md). */
 Route::middleware(['permission:finance-settings,finance.settings'])->group(function () {

@@ -27,6 +27,18 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        //
+        // F37: sign-ins, failed attempts and sign-outs go to the system log (never the password).
+        Event::listen(\Illuminate\Auth\Events\Login::class, function ($e) {
+            \App\Support\ActivityLog::record('sign_in', ['page' => '/login'], $e->user);
+        });
+        Event::listen(\Illuminate\Auth\Events\Failed::class, function ($e) {
+            \App\Support\ActivityLog::record('sign_in_failed', ['page' => '/login', 'email' => (string)($e->credentials['email'] ?? ''),
+                'fields' => ['email' => (string)($e->credentials['email'] ?? '')]], $e->user);
+        });
+        Event::listen(\Illuminate\Auth\Events\Logout::class, function ($e) {
+            if ($e->user) {
+                \App\Support\ActivityLog::record('sign_out', [], $e->user);
+            }
+        });
     }
 }
