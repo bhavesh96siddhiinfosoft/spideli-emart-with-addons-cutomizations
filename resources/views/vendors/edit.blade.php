@@ -81,6 +81,7 @@ foreach ($countries as $keycountry => $valuecountry) {
                                         </div>
                                     </div>
                                 </div>
+                                @include('partials.email_verification', ['uid' => $id, 'markRoute' => 'vendors.email_verified'])
  
 
                                 <div class="form-group row width-50">

@@ -124,6 +124,7 @@ foreach ($countries as $keycountry => $valuecountry) {
                                 </div>
                             </div>
                         </div>
+                        @include('partials.email_verification', ['uid' => $id, 'markRoute' => 'users.email_verified'])
                         <div class="form-group row width-50">
                             <label class="col-3 control-label">{{trans('lang.user_phone')}}</label>
                             <div class="col-7">

@@ -61,6 +61,7 @@
                                     </div>
                                 </div>
                             </div>
+                            @include('partials.email_verification', ['uid' => $id, 'markRoute' => 'providers.email_verified'])
 
 
                             <div class="form-group row width-50">

@@ -2055,5 +2055,20 @@
     "The request has no interest rate.": "الطلب لا يحتوي على سعر فائدة.",
     "The request has no last repayment date.": "الطلب لا يحتوي على تاريخ آخر سداد.",
     "Needed when the borrower chooses the terms.": "مطلوب عندما يختار المقترض الشروط.",
-    "Must be at least the lowest interest.": "يجب ألا يقل عن أدنى فائدة."
+    "Must be at least the lowest interest.": "يجب ألا يقل عن أدنى فائدة.",
+    "E-mail verification at sign-up": "التحقق من البريد الإلكتروني عند التسجيل",
+    "Customers (website and customer app)": "العملاء (الموقع وتطبيق العملاء)",
+    "Stores (store panel and store app)": "المتاجر (لوحة المتجر وتطبيق المتجر)",
+    "Providers (provider panel and provider app)": "مقدمو الخدمات (لوحة مقدم الخدمة وتطبيقه)",
+    "Ticked: an account created with an e-mail and a password receives an e-mail from Firebase with a link, and can sign in only after clicking it. Accounts created before, by the admin, a store or a provider, or with Google, Apple or a phone number are not affected. The e-mail's text and sender are set in the Firebase console (Authentication > Templates).": "عند التحديد: يتلقى الحساب الذي أُنشئ ببريد إلكتروني وكلمة مرور رسالة من Firebase تحتوي على رابط، ولا يمكنه تسجيل الدخول إلا بعد النقر عليه. لا تتأثر الحسابات التي أُنشئت قبل ذلك، أو بواسطة المسؤول أو متجر أو مقدم خدمة، أو عبر Google أو Apple أو رقم هاتف. يُضبط نص الرسالة ومرسلها في وحدة تحكم Firebase (Authentication > Templates).",
+    "E-mail verification": "التحقق من البريد الإلكتروني",
+    "Not verified yet: this person cannot sign in until they click the link in the e-mail.": "لم يتم التحقق بعد: لا يمكن لهذا الشخص تسجيل الدخول حتى ينقر على الرابط في الرسالة.",
+    "Not verified (not required: created before the check, or not by e-mail).": "غير موثّق (غير مطلوب: أُنشئ قبل التحقق أو ليس بالبريد الإلكتروني).",
+    "No sign-in account.": "لا يوجد حساب تسجيل دخول.",
+    "Could not be checked now.": "تعذّر التحقق الآن.",
+    "Mark this e-mail as verified? Only when you are sure the address belongs to this person.": "وضع علامة موثّق على هذا البريد؟ فقط عندما تكون متأكدًا أن العنوان يخص هذا الشخص.",
+    "Mark as verified": "وضع علامة موثّق",
+    "This person has no sign-in account.": "هذا الشخص ليس لديه حساب تسجيل دخول.",
+    "Firebase did not accept the change. Try again.": "لم يقبل Firebase التغيير. حاول مرة أخرى.",
+    "The e-mail is marked as verified: this person can sign in.": "تم وضع علامة موثّق على البريد: يمكن لهذا الشخص تسجيل الدخول."
 }

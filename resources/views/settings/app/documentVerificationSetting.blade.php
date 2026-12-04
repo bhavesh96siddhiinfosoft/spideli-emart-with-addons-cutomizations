@@ -32,6 +32,23 @@
                             for="enable_driver">{{ trans('lang.enable_document_verification_owner')}}</label>
                     </div>
               </fieldset>
+              {{-- F39 (client, 4 Dec 2026): an account created with an e-mail and a password signs in only once its e-mail is verified --}}
+              <fieldset id="email_verification_settings">
+                <legend>{{ __('E-mail verification at sign-up') }}</legend>
+                    <div class="form-check width-100">
+                        <input type="checkbox" class="form-check-inline" id="ev_customers">
+                        <label class="col-5 control-label" for="ev_customers">{{ __('Customers (website and customer app)') }}</label>
+                    </div>
+                    <div class="form-check width-100">
+                        <input type="checkbox" class="form-check-inline" id="ev_stores">
+                        <label class="col-5 control-label" for="ev_stores">{{ __('Stores (store panel and store app)') }}</label>
+                    </div>
+                    <div class="form-check width-100">
+                        <input type="checkbox" class="form-check-inline" id="ev_providers">
+                        <label class="col-5 control-label" for="ev_providers">{{ __('Providers (provider panel and provider app)') }}</label>
+                    </div>
+                    <div class="form-text text-muted width-100">{{ __('Ticked: an account created with an e-mail and a password receives an e-mail from Firebase with a link, and can sign in only after clicking it. Accounts created before, by the admin, a store or a provider, or with Google, Apple or a phone number are not affected. The e-mail\'s text and sender are set in the Firebase console (Authentication > Templates).') }}</div>
+              </fieldset>
             </div>
           </div>
           <div class="form-group col-12 text-center">
@@ -65,6 +82,13 @@
           }
           jQuery("#data-table_processing").hide();
         })
+        // F39: settings/email_verification {customers, stores, providers}
+        database.collection('settings').doc('email_verification').get().then(function (snap) {
+            var ev = snap.exists ? (snap.data() || {}) : {};
+            $('#ev_customers').prop('checked', ev.customers === true);
+            $('#ev_stores').prop('checked', ev.stores === true);
+            $('#ev_providers').prop('checked', ev.providers === true);
+        });
 
         $(".edit-setting-btn").click(function(){
           var enableDriver = $("#enable_driver").is(":checked");
@@ -74,6 +98,14 @@
               'isDriverVerification':enableDriver,
               'isStoreVerification':enableStore,
               'isOwnerVerification':enableOwner,
+          }).then(function(result) {
+              // F39: saved with the same button
+              return database.collection('settings').doc('email_verification').set({
+                  customers: $('#ev_customers').is(':checked'),
+                  stores: $('#ev_stores').is(':checked'),
+                  providers: $('#ev_providers').is(':checked'),
+                  updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
           }).then(function(result) {
               window.location.href = '{{ url("settings/app/documentVerification")}}';
           });

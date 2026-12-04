@@ -37,6 +37,7 @@ Route::middleware(['permission:users,users.edit'])->group(function () {
     Route::get('/users/edit/{id}', [App\Http\Controllers\UserController::class, 'edit'])->name('users.edit');
     /* Suspend / re-activate: Firebase sign-in follows, audited (spec 6.3). */
     Route::post('/users/{id}/active', [App\Http\Controllers\CustomerAccountController::class, 'setActive'])->name('users.active');
+    Route::post('/users/{id}/email-verified', [App\Http\Controllers\EmailVerificationController::class, 'markVerified'])->name('users.email_verified');   // F39
 });
 /* Point 84: removes a Firebase sign-in when a driver, store, owner, provider,
  * worker, employee or fleet driver is deleted (the Cloud Function answered 403). */
@@ -68,6 +69,7 @@ Route::middleware(['permission:vendors,vendors.create'])->group(function () {
 });
 Route::middleware(['permission:vendors,vendors.edit'])->group(function () {
     Route::get('/vendor/edit/{id}', [App\Http\Controllers\VendorController::class, 'edit'])->name('vendors.edit');
+    Route::post('/vendor/{id}/email-verified', [App\Http\Controllers\EmailVerificationController::class, 'markVerified'])->name('vendors.email_verified');   // F39
 });
 Route::middleware(['permission:vendors-document,vendor.document.list'])->group(function () {
     Route::get('vendors/document-list/{id}', [App\Http\Controllers\VendorController::class, 'DocumentList'])->name('vendors.document');
@@ -715,6 +717,7 @@ Route::middleware(['permission:providers,providers.create'])->group(function () 
 });
 Route::middleware(['permission:providers,providers.edit'])->group(function () {
     Route::get('/providers/edit/{id}', [App\Http\Controllers\ProvidersController::class, 'edit'])->name('providers.edit');
+    Route::post('/providers/{id}/email-verified', [App\Http\Controllers\EmailVerificationController::class, 'markVerified'])->name('providers.email_verified');   // F39
 });
 Route::middleware(['permission:providers,providers.view'])->group(function () {
     Route::get('/providers/view/{id}', [App\Http\Controllers\ProvidersController::class, 'view'])->name('providers.view');

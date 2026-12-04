@@ -55,6 +55,8 @@ class AuthAccounts
                 'providers' => array_values(array_unique(array_map(function ($p) { return (string)($p['providerId'] ?? ''); }, (array)($u['providerUserInfo'] ?? [])))),
                 'lastSignIn' => self::millis($u['lastLoginAt'] ?? null),
                 'created' => self::millis($u['createdAt'] ?? null),
+                'email' => (string)($u['email'] ?? ''),                       // F39
+                'emailVerified' => ($u['emailVerified'] ?? false) === true,   // F39
             ];
         } catch (\Throwable $e) {
             report($e);
@@ -82,6 +84,15 @@ class AuthAccounts
     public function resetTwoStep($uid)
     {
         return $this->admin('accounts:update', ['localId' => (string)$uid, 'mfa' => new \stdClass()]);
+    }
+
+    /**
+     * F39: marks the account's e-mail as verified (accounts:update emailVerified), for a person who cannot receive
+     * Firebase's e-mail (support case). True, or 'missing'.
+     */
+    public function setEmailVerified($uid)
+    {
+        return $this->admin('accounts:update', ['localId' => (string)$uid, 'emailVerified' => true]);
     }
 
     /** Deletes a customer's sign-in account (accounts:delete). True, or 'missing'. */
