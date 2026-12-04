@@ -13,8 +13,11 @@ use Illuminate\Http\UploadedFile;
  */
 class LogAdminRequests
 {
-    /** Not changes, or logged elsewhere (sign-in / sign-out by the auth events, browser saves by their own endpoint). */
-    const SKIP = ['system-log.record', 'firebase-auth.check', 'login', 'logout', 'changeLang'];
+    /**
+     * Not changes, or logged elsewhere (sign-in / sign-out by the auth events, browser saves by their own endpoint).
+     * store-firebase-service: the layout sends Firebase's service file on every page load (not an admin's action, and a secret).
+     */
+    const SKIP = ['system-log.record', 'firebase-auth.check', 'login', 'logout', 'changeLang', 'store-firebase-service'];
 
     public function handle($request, Closure $next)
     {

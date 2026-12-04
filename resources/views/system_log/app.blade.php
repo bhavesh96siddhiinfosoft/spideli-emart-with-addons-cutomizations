@@ -20,7 +20,7 @@
     <div class="container-fluid">
         <div class="card border mb-4">
             <div class="card-header border-0">
-                <h3 class="text-dark-2 mb-1 h4">{{ __('What app users did') }}</h3>
+                <h3 class="text-dark-2 mb-1 h4">{{ __('What users did in the apps and panels') }}</h3>
                 <p class="mb-0 text-dark-2">{{ __('Customers, drivers, stores, providers and workers, from the apps, the website and the store and provider panels: who created, changed or deleted which record, the names of the fields changed and the status. Their personal details are never copied here. Kept 12 months.') }}</p>
             </div>
             <div class="card-body">

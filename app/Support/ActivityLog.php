@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 class ActivityLog
 {
     const KEEP_DAYS = 365;
-    const SECRET = '/(pass(word)?|secret|token|api[_-]?key|private|credential|otp|\bpin\b|cvv|card[_-]?number|iban|signature)/i';
+    const SECRET = '/(pass(word)?|secret|token|api[_-]?key|private|credential|otp|\bpin\b|cvv|card[_-]?number|iban|signature|service[_-]?json|service[_-]?account)/i';
     const ACTIONS = ['sign_in', 'sign_in_failed', 'sign_out', 'create', 'set', 'update', 'delete', 'request'];
 
     /** A value as it is kept: secrets hidden, strings and lists cut. */
