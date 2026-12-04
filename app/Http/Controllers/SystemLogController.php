@@ -111,7 +111,9 @@ class SystemLogController extends Controller
             $d = $r['data'];
             if ($f['record'] !== '' && ($d['collection'] ?? '') !== $f['record']) { return false; }
             if ($f['op'] !== '' && ($d['op'] ?? '') !== $f['op']) { return false; }
-            if ($f['who'] !== '' && ($d['authType'] ?? '') !== $f['who']) { return false; }
+            // a signed-in save from a browser or an app reaches Firebase as "api_key" with the person's id: a signed-in user
+            $by = ($d['authType'] ?? '') === 'api_key' && !empty($d['uid']) ? 'app_user' : ($d['authType'] ?? '');
+            if ($f['who'] !== '' && $by !== $f['who']) { return false; }
             if ($person !== '' && ($d['uid'] ?? '') !== $person && !in_array($person, (array)($d['owners'] ?? []), true)) { return false; }
             $hay = ($d['docId'] ?? '') . ' ' . implode(' ', (array)($d['fields'] ?? [])) . ' ' . ($d['statusFrom'] ?? '') . ' ' . ($d['statusTo'] ?? '');
             foreach (AppActivityContext::changes($d) as $c) { $hay .= ' ' . implode(' ', $c); }
