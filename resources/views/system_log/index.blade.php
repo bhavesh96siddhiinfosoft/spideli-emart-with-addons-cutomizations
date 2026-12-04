@@ -27,6 +27,7 @@
                 <p class="mb-0 text-dark-2">{{ __('Sign-ins, and every change saved in the admin panel: who, when, on which page, which record and what was sent. Passwords and keys are never shown. Kept 12 months.') }}</p>
             </div>
             <div class="card-body">
+                @include('system_log._tabs')
                 <form method="GET" action="{{ route('system-log') }}" class="row" id="system-log-filters">
                     <div class="col-md-2 form-group"><label>{{ __('From') }}</label><input type="date" name="from" class="form-control" value="{{ $f['from'] }}"></div>
                     <div class="col-md-2 form-group"><label>{{ __('To') }}</label><input type="date" name="to" class="form-control" value="{{ $f['to'] }}"></div>
