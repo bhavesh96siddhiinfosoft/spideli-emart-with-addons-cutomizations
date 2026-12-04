@@ -2014,5 +2014,11 @@
     "Vendor": "متجر",
     "Provider": "مقدم خدمة",
     "Worker": "عامل",
-    "Employee": "موظف"
+    "Employee": "موظف",
+    "Store coupons": "قسائم المتاجر",
+    "Provider coupons": "قسائم مقدمي الخدمات",
+    "Provider services": "خدمات مقدمي الخدمات",
+    "Workers": "العمال",
+    "Withdraw methods": "طرق السحب",
+    "Employee roles": "أدوار الموظفين"
 }

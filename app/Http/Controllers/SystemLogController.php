@@ -57,7 +57,11 @@ class SystemLogController extends Controller
     const APP_RECORDS = ['vendor_orders' => 'Orders (stores)', 'rides' => 'Rides', 'parcel_orders' => 'Parcels', 'rental_orders' => 'Rentals',
         'provider_orders' => 'Service bookings', 'booked_table' => 'Table bookings', 'event_orders' => 'Event tickets', 'wallet' => 'Wallet',
         'payouts' => 'Store payouts', 'driver_payouts' => 'Driver payouts', 'vendors' => 'Stores', 'ledger_transactions' => 'Finance money',
-        'loan_applications' => 'Loans', 'tontines' => 'Tontines', 'kyc_applications' => 'Identity checks'];
+        'loan_applications' => 'Loans', 'tontines' => 'Tontines', 'kyc_applications' => 'Identity checks',
+        // F37 (4 Dec): what the store, provider and website panels save
+        'vendor_products' => 'Products', 'coupons' => 'Store coupons', 'providers_coupons' => 'Provider coupons',
+        'providers_services' => 'Provider services', 'providers_workers' => 'Workers', 'withdraw_method' => 'Withdraw methods',
+        'subscription_history' => 'Subscriptions', 'documents_verify' => 'Documents', 'vendor_employee_roles' => 'Employee roles'];
     const WHO = ['app_user' => 'A signed-in user', 'unauthenticated' => 'Not signed in (admin panel pages, or other)', 'service_account' => 'Spideli\'s servers',
         'api_key' => 'An API key', 'system' => 'Firebase', 'unknown' => 'Unknown'];
 
