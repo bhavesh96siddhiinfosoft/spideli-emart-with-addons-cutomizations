@@ -93,6 +93,71 @@ class Loans
     }
 
     /**
+     * F38 (client, 4 Dec): the terms the borrower chose in the app, or null for a loan on the region's fixed terms.
+     * ['installments' => int, 'finalDate' => DateTimeInterface|null, 'interest' => float|null]
+     */
+    public static function borrowerTerms(array $l)
+    {
+        if (($l['termsChosenByBorrower'] ?? false) !== true) {
+            return null;
+        }
+        return [
+            'installments' => (int)($l['installmentCount'] ?? 0),
+            'finalDate' => ($l['finalRepaymentDate'] ?? null) instanceof \DateTimeInterface ? $l['finalRepaymentDate'] : null,
+            'interest' => is_numeric($l['interestPercent'] ?? null) ? (float)$l['interestPercent'] : null,
+        ];
+    }
+
+    /**
+     * F38: why the borrower's own terms cannot be approved, against the region's limits now (an empty list = they can).
+     * The app checks the same limits; this is the panel's check, as anyone can write a request.
+     */
+    public static function borrowerTermsProblems(array $l, array $lending, \DateTimeInterface $now)
+    {
+        $t = self::borrowerTerms($l);
+        if ($t === null) {
+            return [];
+        }
+        $bt = (array)($lending['borrowerTerms'] ?? []);
+        $p = [];
+        if (($bt['enabled'] ?? false) !== true) {
+            $p[] = 'This region does not let borrowers choose their terms now (Finance settings > Member loans > Terms chosen by the borrower).';
+        }
+        $lo = is_numeric($bt['minInterestPercent'] ?? null) ? (float)$bt['minInterestPercent'] : 0.0;
+        $hi = is_numeric($bt['maxInterestPercent'] ?? null) ? (float)$bt['maxInterestPercent'] : null;
+        if ($t['interest'] === null || $t['interest'] < 0) {
+            $p[] = 'The request has no interest rate.';
+        } elseif ($t['interest'] < $lo || ($hi !== null && $t['interest'] > $hi)) {
+            $p[] = 'The interest rate (' . self::pct($t['interest']) . ' a year) is outside the region\'s limits (' . self::pct($lo) . ' to ' . ($hi === null ? '?' : self::pct($hi)) . ').';
+        }
+        $most = is_numeric($bt['maxInstallments'] ?? null) ? (int)$bt['maxInstallments'] : 12;
+        if ($t['installments'] < 1 || $t['installments'] > $most) {
+            $p[] = 'The number of instalments (' . $t['installments'] . ') must be from 1 to ' . $most . '.';
+        }
+        $months = is_numeric($bt['maxMonths'] ?? null) ? (int)$bt['maxMonths'] : 12;
+        $gap = is_numeric($bt['minDaysBetween'] ?? null) ? max(1, (int)$bt['minDaysBetween']) : 7;
+        if ($t['finalDate'] === null) {
+            $p[] = 'The request has no last repayment date.';
+        } else {
+            $asked = ($l['createdAt'] ?? null) instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($l['createdAt']) : \DateTimeImmutable::createFromInterface($now);
+            if ($t['finalDate'] > $asked->modify('+' . $months . ' months')) {
+                $p[] = 'The last repayment date is more than ' . $months . ' month(s) after the request.';
+            }
+            $need = max(1, $t['installments']) * $gap;
+            $left = (int)floor(($t['finalDate']->getTimestamp() - $now->getTimestamp()) / 86400);
+            if ($left < $need) {
+                $p[] = 'Too little time left: ' . max(1, $t['installments']) . ' instalment(s) need ' . $need . ' days (' . $gap . ' days apart), and the last repayment date is in ' . max(0, $left) . ' day(s).';
+            }
+        }
+        return $p;
+    }
+
+    private static function pct($v)
+    {
+        return rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.') . ' %';
+    }
+
+    /**
      * F25 (client): a Loan Centre request has no group vote; the guarantor's
      * consent and the admin's review replace it. Approving it opens it for
      * funding and publishes it in the Loan Centre (its loan_offers copy).
@@ -113,6 +178,11 @@ class Loans
                     'publishedAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()];
                 foreach (['amount', 'currency', 'durationMonths', 'repaymentFrequency', 'interestPercent', 'purpose', 'fundedAmount', 'createdAt'] as $k) {
                     $offer[$k] = $l[$k] ?? null;
+                }
+                foreach (['termsChosenByBorrower', 'installmentCount', 'finalRepaymentDate'] as $k) {   // F38: the lenders see the borrower's terms
+                    if (array_key_exists($k, $l)) {
+                        $offer[$k] = $l[$k];
+                    }
                 }
                 $t->create('loan_offers/' . $loanId, $offer);
             }

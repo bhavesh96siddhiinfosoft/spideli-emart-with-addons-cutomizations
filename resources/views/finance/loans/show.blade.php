@@ -27,7 +27,10 @@
                     __('Group') => $l['groupName'] ?? '',
                     __('Approved') => !empty($l['approvedAt']) ? $fmt($l['approvedAt']) : null,
                     __('Amount') => Money::format((int)($l['amount'] ?? 0), $cur),
-                    __('Duration') => ($l['durationMonths'] ?? '') . ' ' . __('months') . ' · ' . ($l['repaymentFrequency'] ?? ''),
+                    __('Duration') => ($bTerms = \App\Finance\Loans::borrowerTerms($l)) ? null : ($l['durationMonths'] ?? '') . ' ' . __('months') . ' · ' . ($l['repaymentFrequency'] ?? ''),
+                    {{-- F38: the terms the borrower chose --}}
+                    __('Repayment (chosen by the borrower)') => $bTerms ? $bTerms['installments'] . ' ' . __('instalment(s)') . ' · ' . __('last on') . ' ' . ($day($bTerms['finalDate']) ?: '—') : null,
+                    __('Interest') => is_numeric($l['interestPercent'] ?? null) ? rtrim(rtrim(number_format((float)$l['interestPercent'], 2, '.', ''), '0'), '.') . ' % ' . __('a year') . ($bTerms ? ' · ' . __('proposed by the borrower') : '') : null,
                     __('Purpose') => $l['purpose'] ?? '',
                     __('Funded') => Money::format((int)($l['fundedAmount'] ?? 0), $cur),
                     __('Outstanding') => Money::format((int)($l['outstandingAmount'] ?? 0), $cur) . ' · ' . __('repaid') . ' ' . Money::format((int)($l['repaidAmount'] ?? 0), $cur),
@@ -49,6 +52,13 @@
                     </span></div></div>
                 @else
                     <div class="form-group row width-100"><label class="col-3 control-label">{{ __('Spideli fees on this loan') }}</label><div class="col-7"><span class="form-control-plaintext">{{ __('none (created before the loan fees)') }}</span></div></div>
+                @endif
+                @if ($termsProblems && in_array($status, ['submitted', 'under_review', 'voting'], true))
+                    <div class="form-group row width-100"><div class="col-7"><div class="alert alert-warning mb-0" id="loan_terms_problems">
+                        <strong>{{ __('The borrower\'s terms are outside the region\'s limits:') }}</strong>
+                        <ul class="mb-0">@foreach ($termsProblems as $tp)<li>{{ __($tp) }}</li>@endforeach</ul>
+                        {{ __('The request cannot be approved or put to the vote as it is. Reject it, giving the reason, so the borrower can send it again.') }}
+                    </div></div></div>
                 @endif
                 @if (!empty($l['description']))<div class="form-group row width-100"><label class="col-3 control-label">{{ __('Description') }}</label><div class="col-7"><span class="form-control-plaintext">{{ $l['description'] }}</span></div></div>@endif
                 @if (!empty($l['reason']))<div class="form-group row width-100"><label class="col-3 control-label">{{ __('Reason') }}</label><div class="col-7"><span class="form-control-plaintext">{{ $l['reason'] }}</span></div></div>@endif

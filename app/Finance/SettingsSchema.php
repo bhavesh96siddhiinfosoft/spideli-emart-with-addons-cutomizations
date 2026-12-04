@@ -307,6 +307,20 @@ class SettingsSchema
                     'interest.annualPercent' => ['type' => 'number', 'min' => 0, 'max' => 100, 'label' => 'Annual interest (%)'],
                     'latePenaltyPercent' => ['type' => 'number', 'min' => 0, 'max' => 100, 'label' => 'Late penalty (%)',
                         'help' => 'Added once to an instalment still unpaid after the grace days, on what is unpaid.'],
+                    // F38 (client, 4 Dec): the borrower sets the interest, the number of instalments and the last repayment date, within these limits.
+                    ['section' => 'Terms chosen by the borrower'],
+                    'borrowerTerms.enabled' => ['type' => 'bool', 'default' => false, 'label' => 'Let the borrower choose the terms',
+                        'help' => 'On: in the app, the borrower proposes the interest rate, the number of instalments (once, twice...) and the last repayment date, within the limits below. Off: the durations, frequencies and interest above apply, as before.'],
+                    'borrowerTerms.minInterestPercent' => ['type' => 'number', 'min' => 0, 'max' => 100, 'label' => 'Lowest interest the borrower may propose (% a year)',
+                        'help' => 'Blank = 0.'],
+                    'borrowerTerms.maxInterestPercent' => ['type' => 'number', 'min' => 0, 'max' => 100, 'label' => 'Highest interest the borrower may propose (% a year)',
+                        'help' => 'Needed when the switch is on.'],
+                    'borrowerTerms.maxInstallments' => ['type' => 'int', 'min' => 1, 'max' => 120, 'default' => 12, 'label' => 'Most instalments',
+                        'help' => '1 = repaid in one go. Blank = 12.'],
+                    'borrowerTerms.maxMonths' => ['type' => 'int', 'min' => 1, 'max' => 120, 'default' => 12, 'label' => 'Latest repayment date (months after the request)',
+                        'help' => 'The last instalment cannot be later than this. Blank = 12.'],
+                    'borrowerTerms.minDaysBetween' => ['type' => 'int', 'min' => 1, 'max' => 90, 'default' => 7, 'label' => 'Fewest days between two instalments',
+                        'help' => 'Also counted from the approval to the first instalment. Blank = 7.'],
                     // F18 (client "About loan", 16 Nov): Spideli's three revenue lines on a loan.
                     // Copied onto a loan when it is created (loan_applications.fees).
                     ['section' => 'Spideli fees on a loan'],
@@ -918,6 +932,15 @@ class SettingsSchema
             case 'lending':
             case 'financing':
                 $money('minAmount', 'maxAmount');
+                if ($doc === 'lending') {   // F38
+                    $lo = self::getPath($d, 'borrowerTerms.minInterestPercent');
+                    $hi = self::getPath($d, 'borrowerTerms.maxInterestPercent');
+                    if (self::getPath($d, 'borrowerTerms.enabled') === true && !is_numeric($hi)) {
+                        $e['borrowerTerms.maxInterestPercent'] = 'Needed when the borrower chooses the terms.';
+                    } elseif (is_numeric($lo) && is_numeric($hi) && $hi < $lo) {
+                        $e['borrowerTerms.maxInterestPercent'] = 'Must be at least the lowest interest.';
+                    }
+                }
                 if ($doc === 'financing') {
                     $types = self::getPath($d, 'documentTypes') ?: [];
                     foreach (self::getPath($d, 'requiredDocuments') ?: [] as $r) {

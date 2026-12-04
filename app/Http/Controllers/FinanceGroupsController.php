@@ -440,10 +440,20 @@ class FinanceGroupsController extends Controller
             'repayments' => self::sortBy($db->query('loan_repayments', [['loanId', '==', $id]], [], 300), 'createdAt'),
             'assessment' => $assessment ? $assessment['data'] : null, 'suggestion' => $loans->suggest($l),
             'account' => $acc ? $acc['data'] : null, 'stuck' => self::stuck($l),
+            'termsProblems' => Loans::borrowerTermsProblems($l, $lending, new \DateTimeImmutable()),   // F38
             'gDueNow' => $gDueNow, 'gAfter' => $gAfter, 'gAuto' => ($gset['autoCharge'] ?? false) === true, 'gDebt' => $gDebt ? $gDebt['data'] : null,
             'names' => $this->names(array_merge([$l['borrowerId'] ?? null, $l['guarantor']['userId'] ?? null], (array)($l['eligibleVoterIds'] ?? []), array_map(function ($f) { return $f['data']['lenderId'] ?? null; }, $fundings))),
             'lockedBy' => $lockedBy, 'canManage' => $this->can('finance.groups.manage') && $lockedBy === null,
         ]);
+    }
+
+    /** F38: a request with the borrower's own terms is approved or put to the vote only within the region's limits. */
+    private static function assertBorrowerTerms(array $l, array $lending)
+    {
+        $p = Loans::borrowerTermsProblems($l, $lending, new \DateTimeImmutable());
+        if ($p) {
+            throw new FinanceException('borrower_terms', implode(' ', array_map('__', $p)) . ' ' . __('Reject the request, giving the reason, so the borrower can send it again.'));
+        }
     }
 
     public function loanAction(Request $request, $id, $action)
@@ -467,10 +477,12 @@ class FinanceGroupsController extends Controller
                     $loans->saveAssessment($id, $request->input('score'), $request->input('band'), (array)$request->input('factors', []));
                     return $this->done(__('Credit assessment saved.'));
                 case 'approve-public':
+                    self::assertBorrowerTerms($l, $lending);   // F38
                     $loans->approvePublic($id);
                     Locks::release('loan_applications/' . $id);
                     return $this->done(__('Loan approved and published in the Loan Centre.'), $notifier->send($l['borrowerId'], 'loan_published', ['amount' => $amount], ['loanId' => $id]));
                 case 'open-vote':
+                    self::assertBorrowerTerms($l, $lending);   // F38
                     $opened = $loans->openVote($id, (int)($lending['voting']['durationHours'] ?? 0));
                     $fresh = $db->get('loan_applications/' . $id)['data'] + ['id' => $id];
                     $ends = $fresh['votingEndsAt'] ?? null;
