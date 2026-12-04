@@ -1945,5 +1945,21 @@
     "the borrower": "المقترض",
     "Nothing is due from the guarantor now.": "لا شيء مستحق على الضامن الآن.",
     "The guarantor's Finance wallet holds no money: nothing was taken.": "لا تحتوي المحفظة المالية للضامن على مال: لم يُؤخذ شيء.",
-    "Taken from the guarantor:": "المأخوذ من الضامن:"
+    "Taken from the guarantor:": "المأخوذ من الضامن:",
+    "Service on": "الخدمة مفعّلة",
+    "Message when it is off": "الرسالة عند إيقافها",
+    "Off: customers of this region cannot start anything new in this service; what is already running (repayments, contributions, payouts, withdrawals of their money) carries on, and they still see their history.": "متوقفة: لا يمكن لعملاء هذه المنطقة بدء أي شيء جديد في هذه الخدمة؛ ويستمر ما هو جارٍ (السداد، المساهمات، المدفوعات، سحب أموالهم)، ويظلون يرون سجلهم.",
+    "Off: customers of this region cannot start anything new in this service; what is already running (repayments, contributions, payouts, withdrawals of their money) carries on, and they still see their history. Off: nobody can add money, convert or move money between wallets; withdrawing stays possible. Most other services need the wallet.": "متوقفة: لا يمكن لعملاء هذه المنطقة بدء أي شيء جديد في هذه الخدمة؛ ويستمر ما هو جارٍ، ويظلون يرون سجلهم. لا يمكن لأحد إضافة المال أو التحويل بين المحافظ؛ ويبقى السحب ممكنًا. معظم الخدمات الأخرى تحتاج إلى المحفظة.",
+    "Off: customers of this region cannot start anything new in this service; what is already running (repayments, contributions, payouts, withdrawals of their money) carries on, and they still see their history. Off: nobody can send a new identity verification. Services that require a verified identity cannot be started by those not verified yet.": "متوقفة: لا يمكن لعملاء هذه المنطقة بدء أي شيء جديد في هذه الخدمة؛ ويستمر ما هو جارٍ، ويظلون يرون سجلهم. لا يمكن لأحد إرسال طلب توثيق هوية جديد، ولا يمكن لغير الموثّقين بدء الخدمات التي تتطلب التوثيق.",
+    "Optional, shown to customers while the service is off, e.g. \"Back on 15 January\". Blank: \"This service is not available at the moment.\"": "اختيارية، تُعرض للعملاء أثناء إيقاف الخدمة، مثل \"تعود في 15 يناير\". فارغة: \"هذه الخدمة غير متاحة حاليًا.\"",
+    "Off": "متوقفة",
+    "Switch off": "إيقاف",
+    "Switch on": "تشغيل",
+    "Off: the service is closed to new use in that region; what is already running carries on.": "متوقفة: الخدمة مغلقة أمام الاستخدام الجديد في تلك المنطقة؛ ويستمر ما هو جارٍ.",
+    "Switch this service off in this region? Customers cannot start anything new in it; what is running carries on.": "إيقاف هذه الخدمة في هذه المنطقة؟ لا يمكن للعملاء بدء أي شيء جديد فيها؛ ويستمر ما هو جارٍ.",
+    "Switch this service on in this region?": "تشغيل هذه الخدمة في هذه المنطقة؟",
+    "nothing changed.": "لم يتغير شيء.",
+    "switched on.": "تم التشغيل.",
+    "switched off: closed to new use.": "تم الإيقاف: مغلقة أمام الاستخدام الجديد.",
+    "This region has no settings for this service yet: set them first.": "لا توجد إعدادات لهذه الخدمة في هذه المنطقة بعد: اضبطها أولًا."
 }

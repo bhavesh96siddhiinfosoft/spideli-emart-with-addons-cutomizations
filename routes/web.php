@@ -1115,6 +1115,7 @@ Route::middleware(['permission:finance-settings,finance.settings'])->group(funct
 });
 Route::middleware(['permission:finance-settings,finance.settings.edit'])->group(function () {
     Route::post('finance/settings/{doc}', [App\Http\Controllers\FinanceController::class, 'settingsUpdate'])->name('finance.settings.update');
+    Route::post('finance/settings/{doc}/service/{regionId}', [App\Http\Controllers\FinanceController::class, 'settingsService'])->name('finance.settings.service');   // F36
     Route::post('finance/four-eyes', [App\Http\Controllers\FinanceController::class, 'fourEyesUpdate'])->name('finance.four-eyes.update');
     Route::post('finance/regions/{regionId}/seed', [App\Http\Controllers\FinanceController::class, 'seedRegion'])->name('finance.regions.seed');
 });

@@ -78,6 +78,8 @@ class FinanceController extends Controller
                 $data = $doc ? $doc['data'] : null;
                 $matrix[$id][$module] = [
                     'exists' => $data !== null,
+                    'on' => SettingsSchema::serviceOn($data),   // F36
+                    'message' => (string)($data['disabledMessage'] ?? ''),
                     'missing' => SettingsSchema::missing($module, $data),
                     'warnings' => SettingsSchema::warnings($module, $data),
                 ];
@@ -241,6 +243,23 @@ class FinanceController extends Controller
             $lines[] = $regions->name($id) . ': ' . implode(', ', $fields);
         }
         return redirect($back)->with('success', __('Saved.') . ' ' . implode(' · ', $lines));
+    }
+
+    /** F36: one service of one region on or off, from the table of modules. */
+    public function settingsService(Request $request, $doc, $regionId)
+    {
+        $regions = new Regions(app(Firestore::class));
+        if (!in_array($doc, SettingsSchema::docs(), true) || !$regions->filterIds([$regionId])) {
+            abort(404);
+        }
+        $on = $request->input('enabled') === '1';
+        try {
+            $changed = (new Operations())->setService($regionId, $doc, $on, $request->has('disabledMessage') ? (string)$request->input('disabledMessage') : null);
+        } catch (\Throwable $e) {
+            return back()->with('error', $this->failure($e));
+        }
+        $what = $regions->name($regionId) . ' · ' . __(SettingsSchema::titles()[$doc]) . ': ';
+        return back()->with('success', $what . (!$changed ? __('nothing changed.') : ($on ? __('switched on.') : __('switched off: closed to new use.'))));
     }
 
     /**

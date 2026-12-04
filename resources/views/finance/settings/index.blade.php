@@ -14,7 +14,8 @@
         <div class="card border mb-4">
             <div class="card-header border-0">
                 <h3 class="text-dark-2 mb-1 h4">{{ __('Modules by region') }}</h3>
-                <p class="mb-0 text-dark-2">{{ __('Finance settings are kept per region. A module whose settings are missing or incomplete in a region shows "not available yet" to that region\'s customers.') }}</p>
+                <p class="mb-0 text-dark-2">{{ __('Finance settings are kept per region. A module whose settings are missing or incomplete in a region shows "not available yet" to that region\'s customers.') }}
+                    {{ __('Off: the service is closed to new use in that region; what is already running carries on.') }}</p>
             </div>
             <div class="card-body">
                 @if ($regions)
@@ -39,6 +40,8 @@
                                         <a href="{{ route('finance.settings.edit', ['doc' => $doc, 'regions' => [$id]]) }}" class="finance-cell-link">
                                             @if (!$m['exists'])
                                                 <span class="finance-badge-no">{{ __('Not set') }}</span>
+                                            @elseif (!$m['on'])
+                                                <span class="finance-badge-bad">{{ __('Off') }}</span>
                                             @elseif (!$m['missing'])
                                                 <span class="finance-badge-ok">{{ __('Offered') }}</span>
                                             @else
@@ -47,6 +50,18 @@
                                         </a>
                                         @if ($m['exists'] && $m['missing'])
                                             <div class="finance-help">{{ __('Missing:') }} {{ implode(', ', array_map('__', $m['missing'])) }}</div>
+                                        @endif
+                                        @if ($m['exists'] && !$m['on'] && $m['message'] !== '')
+                                            <div class="finance-help">“{{ $m['message'] }}”</div>
+                                        @endif
+                                        @if ($m['exists'] && $canEdit)
+                                            {{-- F36: on / off for this region --}}
+                                            <form method="POST" action="{{ route('finance.settings.service', [$doc, $id]) }}" class="mt-1 finance-service-switch"
+                                                  onsubmit="return confirm('{{ $m['on'] ? __('Switch this service off in this region? Customers cannot start anything new in it; what is running carries on.') : __('Switch this service on in this region?') }}')">
+                                                @csrf
+                                                <input type="hidden" name="enabled" value="{{ $m['on'] ? '0' : '1' }}">
+                                                <button class="btn btn-sm {{ $m['on'] ? 'btn-outline-danger' : 'btn-outline-success' }}">{{ $m['on'] ? __('Switch off') : __('Switch on') }}</button>
+                                            </form>
                                         @endif
                                         @foreach ($m['warnings'] as $w)
                                             <div class="finance-help text-warning">{{ __($w) }}</div>

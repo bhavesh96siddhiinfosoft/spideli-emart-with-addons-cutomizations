@@ -13,7 +13,7 @@
 @endphp
 <div class="form-group row {{ $wide ? 'width-100' : 'width-50' }}">
     @if ($f['type'] === 'bool')
-        @php $checked = $hasOld ? (bool)old($name) : (bool)$stored; @endphp
+        @php $checked = $hasOld ? (bool)old($name) : ($stored === null && ($f['default'] ?? false) === true ? true : (bool)$stored); @endphp
         <div class="form-check">
             <input type="hidden" name="{{ $name }}" value="0">
             <input type="checkbox" id="f-{{ $name }}" name="{{ $name }}" value="1" {{ $checked ? 'checked' : '' }} {{ $disabled }}>

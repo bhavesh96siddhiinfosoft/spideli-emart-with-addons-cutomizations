@@ -145,6 +145,39 @@ class Operations
     }
 
     /**
+     * F36: switches one service of one region on or off (with an optional
+     * message), from the table of modules. Only a region that has the
+     * service's settings; audited. Returns false when nothing changed.
+     */
+    public function setService($regionId, $doc, $on, $message = null)
+    {
+        if (!in_array($doc, SettingsSchema::docs(), true)) {
+            throw new FinanceException('invalid', 'Unknown service.');
+        }
+        $message = $message === null ? null : mb_substr(trim((string)$message), 0, 300);
+        return $this->db->transaction(function (Transaction $t) use ($regionId, $doc, $on, $message) {
+            $path = 'finance_settings/' . Regions::docId($regionId, $doc);
+            $snap = $t->get($path);
+            if (!$snap) {
+                throw new FinanceException('missing', 'This region has no settings for this service yet: set them first.');
+            }
+            $before = ['enabled' => SettingsSchema::serviceOn($snap['data'])];
+            $changes = ['enabled' => (bool)$on];
+            if ($message !== null) {
+                $changes['disabledMessage'] = $message;
+                $before['disabledMessage'] = (string)($snap['data']['disabledMessage'] ?? '');
+            }
+            if ($before === $changes) {
+                return false;
+            }
+            $t->update($path, $changes + ['serviceChangedAt' => Value::serverTimestamp(), 'serviceChangedBy' => 'admin:' . $this->adminId(),
+                'updatedAt' => Value::serverTimestamp(), 'updatedBy' => 'admin:' . $this->adminId()]);
+            Audit::add($t, $on ? 'settings.service_on' : 'settings.service_off', 'finance_settings', Regions::docId($regionId, $doc), $before, $changes);
+            return true;
+        });
+    }
+
+    /**
      * First time a region is enabled for Finance: every module it has no
      * settings for yet starts from the app's current platform_settings/{module}
      * values (left untouched), in the region's own currency. Amounts in

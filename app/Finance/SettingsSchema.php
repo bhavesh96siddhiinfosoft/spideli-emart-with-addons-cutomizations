@@ -55,8 +55,49 @@ class SettingsSchema
         ];
     }
 
+    /**
+     * F36 (client, 4 Dec): every service can be switched off per region.
+     * Missing = on (every document saved before F36). Off = closed to new
+     * use: what is already running carries on (see APP-SPEC-F36).
+     */
+    public static function serviceFields($doc)
+    {
+        $warn = ['wallet' => ' Off: nobody can add money, convert or move money between wallets; withdrawing stays possible. Most other services need the wallet.',
+            'kyc' => ' Off: nobody can send a new identity verification. Services that require a verified identity cannot be started by those not verified yet.'][$doc] ?? '';
+        return [
+            'enabled' => ['type' => 'bool', 'default' => true, 'label' => 'Service on',
+                'help' => 'Off: customers of this region cannot start anything new in this service; what is already running (repayments, contributions, payouts, withdrawals of their money) carries on, and they still see their history.' . $warn],
+            'disabledMessage' => ['type' => 'text', 'label' => 'Message when it is off',
+                'help' => 'Optional, shown to customers while the service is off, e.g. "Back on 15 January". Blank: "This service is not available at the moment."'],
+        ];
+    }
+
+    /** True unless the service was switched off (F36). */
+    public static function serviceOn($data)
+    {
+        return !is_array($data) || ($data['enabled'] ?? true) !== false;
+    }
+
     /** [path => definition], with ['section' => title] entries as headings. */
     public static function fields($doc)
+    {
+        $own = self::moduleFields($doc);
+        if ($own === []) {
+            return [];
+        }
+        $out = self::serviceFields($doc);
+        $out[] = ['section' => 'Settings'];
+        foreach ($own as $k => $v) {
+            if (is_string($k)) {
+                $out[$k] = $v;
+            } else {
+                $out[] = $v;
+            }
+        }
+        return $out;
+    }
+
+    private static function moduleFields($doc)
     {
         $pm = ['type' => 'options', 'options' => 'payment_methods', 'required' => true];
 
