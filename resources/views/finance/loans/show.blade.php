@@ -191,6 +191,29 @@
             </fieldset>
             @endif
 
+            @if (!empty($l['guarantor']['userId']) && (($l['guarantor']['status'] ?? '') === 'accepted'))
+            {{-- F35: the guarantor pays a late instalment --}}
+            <fieldset id="loan_guarantor_pays">
+                <legend><i class="mr-3 mdi mdi-shield-account"></i>{{ __('Paid by the guarantor') }}</legend>
+                @php $gPaid = (int)($l['guarantorPaidAmount'] ?? 0); $gOwed = $gDebt ? max(0, (int)($gDebt['amount'] ?? 0) - (int)($gDebt['repaidAmount'] ?? 0)) : 0; @endphp
+                @foreach ([
+                    __('Taken from the guarantor') => Money::format($gPaid, $cur),
+                    __('The borrower owes the guarantor') => Money::format($gOwed, $cur) . ($gDebt && $gOwed === 0 && $gPaid > 0 ? ' · ' . __('paid back') : ''),
+                    __('Automatic charge') => $gAuto ? __('on, after') . ' ' . $gAfter . ' ' . __('day(s)') : __('off in this region'),
+                    __('Due from the guarantor now') => Money::format($gDueNow, $cur),
+                ] as $label => $value)
+                    <div class="form-group row width-50"><label class="col-3 control-label">{{ $label }}</label><div class="col-7"><span class="form-control-plaintext finance-amount">{{ $value }}</span></div></div>
+                @endforeach
+                @if ($canManage && $gDueNow > 0)
+                    <div class="form-group row width-100"><div class="col-7">
+                        <form method="POST" action="{{ route('finance.loans.action', [$id, 'charge-guarantor']) }}" onsubmit="return confirm('{{ __('Take the late instalments from the guarantor\'s Finance wallet now?') }}')">@csrf
+                            <button class="btn btn-warning">{{ __('Charge the guarantor now') }}</button>
+                            <span class="finance-help ml-2">{{ __('Takes what is overdue, as much as their Finance wallet holds, as a repayment of this loan. The borrower then owes it to the guarantor, and both are told.') }}</span></form>
+                    </div></div>
+                @endif
+            </fieldset>
+            @endif
+
             @if ($fundings)
             <fieldset>
                 <legend><i class="mr-3 mdi mdi-account-cash"></i>{{ __('Lenders') }}</legend>
@@ -239,10 +262,11 @@
                 <legend><i class="mr-3 mdi mdi-cash-refund"></i>{{ __('Repayments') }}</legend>
                 <div class="form-group row width-100"><div class="col-7">
                     <table class="table table-bordered table-sm mb-0">
-                        <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Reference') }}</th></tr></thead>
+                        <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Paid by') }}</th><th>{{ __('Reference') }}</th></tr></thead>
                         <tbody>
                         @foreach ($repayments as $r)
                             <tr><td>{{ $fmt($r['data']['createdAt'] ?? null) }}</td><td class="finance-amount">{{ Money::format((int)($r['data']['amount'] ?? 0), $cur) }}</td>
+                                <td>{{ ($r['data']['funding'] ?? '') === 'guarantor' ? __('the guarantor') : __('the borrower') }}</td>
                                 <td class="finance-mono">@if (!empty($r['data']['txId']))<a href="{{ route('finance.ledger.show', $r['data']['txId']) }}">{{ $r['data']['reference'] ?? '' }}</a>@else{{ $r['data']['reference'] ?? '' }}@endif</td></tr>
                         @endforeach
                         </tbody>

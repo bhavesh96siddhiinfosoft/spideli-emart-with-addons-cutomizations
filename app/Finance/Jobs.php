@@ -71,7 +71,7 @@ class Jobs
 
     public function daily()
     {
-        foreach (['loanSchedules', 'tontineAutopay', 'tontineReminders', 'tontinePenalties', 'tontineEnded', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
+        foreach (['loanSchedules', 'loanGuarantors', 'tontineAutopay', 'tontineReminders', 'tontinePenalties', 'tontineEnded', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
             'insuranceQuotes', 'insuranceRenewals', 'insurancePremiums', 'fixedRates', 'creditScores'] as $job) {
             $this->line("[$job]");
             try {
@@ -215,6 +215,67 @@ class Jobs
                         ['amount' => Money::format((int)($it['amountDue'] ?? $it['amount'] ?? 0), $cur), 'dueDate' => $this->date($due)], ['loanId' => $id]);
                 }
             }
+        }
+    }
+
+    /**
+     * F35: the guarantor is warned, then charged, for the instalments still
+     * unpaid after the region's days (after the instalments above were marked
+     * late). Regions that turned it on only.
+     */
+    public function loanGuarantors()
+    {
+        $loans = new Loans($this->db);
+        foreach ($this->db->query('loan_applications', [['status', '==', 'overdue']], [], 500) as $loan) {
+            $l = $loan['data'];
+            $gid = Loans::chargeableGuarantor($l);
+            if (self::demo($l) || !$gid) {
+                continue;
+            }
+            $set = (array)($this->settingsFor('lending', $l, $l['borrowerId'] ?? '')['guarantor'] ?? []);
+            if (($set['autoCharge'] ?? false) !== true) {
+                continue;
+            }
+            $after = is_numeric($set['chargeAfterDays'] ?? null) ? (int)$set['chargeAfterDays'] : 7;
+            $warn = is_numeric($set['warnDaysBefore'] ?? null) ? (int)$set['warnDaysBefore'] : 3;
+            $id = $loan['id'];
+            $cur = (string)($l['currency'] ?? '');
+            $names = [];
+            foreach ([$gid, (string)($l['borrowerId'] ?? '')] as $u) {
+                $d = $u !== '' ? $this->db->get('users/' . $u) : null;
+                $names[$u] = $d ? trim(($d['data']['firstName'] ?? '') . ' ' . ($d['data']['lastName'] ?? '')) : '';
+            }
+            $link = ['loanId' => $id];
+            // the warning, a few days before
+            if ($warn > 0) {
+                $sched = $this->db->get('loan_schedules/' . $id);
+                $soon = Loans::guarantorDue((array)($sched['data']['installments'] ?? []), $this->now->modify("+$warn days"), $after);
+                $now = Loans::guarantorDue((array)($sched['data']['installments'] ?? []), $this->now, $after);
+                foreach (array_diff_key($soon, $now) as $number => $unpaid) {
+                    $values = ['amount' => Money::format($unpaid, $cur), 'borrowerName' => $names[$l['borrowerId'] ?? ''] ?? '', 'guarantorName' => $names[$gid], 'days' => (string)$warn];
+                    $this->notifyOnce("loan_guarantor_warning_{$id}_{$number}", $gid, 'loan_guarantor_warning', $values, $link);
+                    $this->notifyOnce("loan_guarantor_will_pay_{$id}_{$number}", $l['borrowerId'] ?? '', 'loan_guarantor_will_pay', $values, $link);
+                }
+            }
+            try {
+                $r = $loans->chargeGuarantor($id, $this->now, $after);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->line("  loan $id: guarantor not charged: " . $e->getMessage());
+                continue;
+            }
+            if (!$r) {
+                continue;
+            }
+            $values = ['amount' => Money::format($r['amount'], $cur), 'due' => Money::format($r['due'], $cur), 'borrowerName' => $names[$l['borrowerId'] ?? ''] ?? '', 'guarantorName' => $names[$gid]];
+            if ($r['result'] === 'empty') {
+                $this->line("  loan $id: the guarantor's wallet holds nothing");
+                $this->notifyOnce("loan_guarantor_empty_{$id}_" . $this->now->format('Ymd'), $gid, 'loan_guarantor_charge_failed', $values, $link);
+                continue;
+            }
+            $this->line("  loan $id: guarantor charged {$r['amount']} of {$r['due']}");
+            $this->notifyOnce('loan_guarantor_charged_' . $r['txId'], $gid, 'loan_guarantor_charged', $values + ['remaining' => Money::format($r['remaining'], $cur)], $link);
+            $this->notifyOnce('loan_guarantor_paid_for_you_' . $r['txId'], $l['borrowerId'] ?? '', 'loan_guarantor_paid_for_you', $values + ['owed' => Money::format($r['owed'], $cur)], $link);
         }
     }
 

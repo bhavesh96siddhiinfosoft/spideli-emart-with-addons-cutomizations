@@ -73,6 +73,11 @@ class NotificationTypes
         'loan_repayment_due' => ['loans', false, true],
         'loan_repayment_overdue' => ['loans', true, true],
         'loan_lender_repayment' => ['loans', false, true],
+        'loan_guarantor_warning' => ['loans', true, true],         // F35
+        'loan_guarantor_will_pay' => ['loans', true, true],
+        'loan_guarantor_charged' => ['loans', true, true],
+        'loan_guarantor_charge_failed' => ['loans', true, true],
+        'loan_guarantor_paid_for_you' => ['loans', true, true],
 
         'investment_payment_confirmed' => ['investments', false, true],
         'investment_units_allocated' => ['investments', false, true],
@@ -120,6 +125,12 @@ class NotificationTypes
         // F29
         'tontine_autopay_paid' => ['Automatic payment made', 'Your contribution of {amount} to {tontineName} (cycle {cycle}) was paid automatically from {source}.'],
         'tontine_autopay_failed' => ['Automatic payment not made', 'Your contribution of {amount} to {tontineName} (due {dueDate}) could not be paid automatically: {reason} We try again every day until the due date; you can also pay it in the app.'],
+        // F35
+        'loan_guarantor_warning' => ['Loan you guarantee is late', '{borrowerName} has not paid {amount} of the loan you guarantee. If it is still unpaid in {days} day(s), it will be taken from your Spideli Finance wallet.'],
+        'loan_guarantor_will_pay' => ['Your loan is late', 'You have not paid {amount} of your loan. If it is still unpaid in {days} day(s), your guarantor {guarantorName} will pay it from their wallet, and you will owe it to them.'],
+        'loan_guarantor_charged' => ['You paid as guarantor', '{amount} was taken from your Spideli Finance wallet to pay the late loan of {borrowerName}. {borrowerName} now owes you this amount. Still unpaid: {remaining}.'],
+        'loan_guarantor_charge_failed' => ['Guarantee not paid', '{borrowerName} has not paid {due} of the loan you guarantee, and your Spideli Finance wallet holds no money to pay it. We will try again tomorrow.'],
+        'loan_guarantor_paid_for_you' => ['Your guarantor paid for you', 'Your guarantor {guarantorName} paid {amount} of your late loan. You now owe {owed} to {guarantorName}, and you cannot ask for a new loan until you pay it back.'],
         // F25 (loan_approved says "by your group")
         'loan_published' => ['Loan request approved', 'Your loan request of {amount} was approved. It is now in the Loan Centre, open to lenders.'],
         // F23

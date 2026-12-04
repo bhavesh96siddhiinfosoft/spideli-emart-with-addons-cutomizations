@@ -425,6 +425,12 @@ class FinanceGroupsController extends Controller
                 $withheld[$f['id']] = $p['commission'] + $p['lateFee'];
             }
         }
+        // F35: what the guarantor must pay now, what they paid, what the borrower owes them back
+        $gset = (array)($lending['guarantor'] ?? []);
+        $gAfter = is_numeric($gset['chargeAfterDays'] ?? null) ? (int)$gset['chargeAfterDays'] : 7;
+        $gDueNow = Loans::chargeableGuarantor($l) && in_array($l['status'] ?? '', ['active', 'overdue'], true)
+            ? array_sum(Loans::guarantorDue($schedule ? (array)($schedule['data']['installments'] ?? []) : [], new \DateTimeImmutable(), $gAfter)) : 0;
+        $gDebt = $db->get('loan_guarantor_debts/' . $id);
         $decision = in_array($l['status'] ?? '', ['submitted', 'under_review', 'voting', 'funding', 'agreement_pending', 'active', 'overdue', 'repaid'], true);
         $lockedBy = $decision && $this->can('finance.groups.manage') ? Locks::take('loan_applications/' . $id) : null;
         return view('finance.loans.show', [
@@ -434,6 +440,7 @@ class FinanceGroupsController extends Controller
             'repayments' => self::sortBy($db->query('loan_repayments', [['loanId', '==', $id]], [], 300), 'createdAt'),
             'assessment' => $assessment ? $assessment['data'] : null, 'suggestion' => $loans->suggest($l),
             'account' => $acc ? $acc['data'] : null, 'stuck' => self::stuck($l),
+            'gDueNow' => $gDueNow, 'gAfter' => $gAfter, 'gAuto' => ($gset['autoCharge'] ?? false) === true, 'gDebt' => $gDebt ? $gDebt['data'] : null,
             'names' => $this->names(array_merge([$l['borrowerId'] ?? null, $l['guarantor']['userId'] ?? null], (array)($l['eligibleVoterIds'] ?? []), array_map(function ($f) { return $f['data']['lenderId'] ?? null; }, $fundings))),
             'lockedBy' => $lockedBy, 'canManage' => $this->can('finance.groups.manage') && $lockedBy === null,
         ]);
@@ -497,6 +504,24 @@ class FinanceGroupsController extends Controller
                         $notes[] = $notifier->send($lender, 'loan_lender_repayment', ['amount' => Money::format($paid, $l['currency'] ?? ''), 'borrowerName' => $borrower], ['loanId' => $id]);
                     }
                     return $this->done(__('Lenders paid.'), implode(' / ', $notes));
+                case 'charge-guarantor':   // F35: the admin does what the daily job does, now
+                    $after = is_numeric($lending['guarantor']['chargeAfterDays'] ?? null) ? (int)$lending['guarantor']['chargeAfterDays'] : 7;
+                    $r = $loans->chargeGuarantor($id, new \DateTimeImmutable(), $after, 'admin');
+                    if (!$r) {
+                        return $this->done(__('Nothing is due from the guarantor now.'));
+                    }
+                    $cur = $l['currency'] ?? '';
+                    $gName = $db->get('users/' . $r['guarantorId']);
+                    $gName = $gName ? trim(($gName['data']['firstName'] ?? '') . ' ' . ($gName['data']['lastName'] ?? '')) : '';
+                    $bName = trim(($u['data']['firstName'] ?? '') . ' ' . ($u['data']['lastName'] ?? ''));
+                    $values = ['amount' => Money::format($r['amount'], $cur), 'due' => Money::format($r['due'], $cur), 'borrowerName' => $bName, 'guarantorName' => $gName];
+                    if ($r['result'] === 'empty') {
+                        return back()->with('error', __('The guarantor\'s Finance wallet holds no money: nothing was taken.') . ' ' . __('Notification:') . ' '
+                            . $notifier->send($r['guarantorId'], 'loan_guarantor_charge_failed', $values, ['loanId' => $id]));
+                    }
+                    return $this->done(__('Taken from the guarantor:') . ' ' . Money::format($r['amount'], $cur) . '.', implode(' / ', [
+                        $notifier->send($r['guarantorId'], 'loan_guarantor_charged', $values + ['remaining' => Money::format($r['remaining'], $cur)], ['loanId' => $id]),
+                        $notifier->send($l['borrowerId'] ?? '', 'loan_guarantor_paid_for_you', $values + ['owed' => Money::format($r['owed'], $cur)], ['loanId' => $id])]));
                 case 'sweep':
                     $left = $loans->sweep($id);
                     return $this->done(__('Rounding moved to the platform account:') . ' ' . Money::format($left, $l['currency'] ?? '') . '.');

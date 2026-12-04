@@ -296,6 +296,13 @@ class SettingsSchema
                     'guarantor.noteText' => ['type' => 'textarea', 'label' => 'Note the guarantor reads and signs',
                         'default' => "I, {guarantor}, agree to be the guarantor of the loan of {amount} requested by {borrower} on Spideli Finance. I understand that if {borrower} does not repay this loan as agreed, Spideli may debit my Spideli Finance wallet to repay what is still due on it. I have read this note and I sign it freely.",
                         'help' => 'Shown to the guarantor before they sign and accept. {guarantor}, {borrower} and {amount} are replaced by the names and the loan amount. The text they signed is kept on the loan.'],
+                    // F35 (client, 4 Dec): the daily job takes a late instalment from the guarantor's Finance wallet.
+                    'guarantor.autoCharge' => ['type' => 'bool', 'label' => 'Charge the guarantor automatically',
+                        'help' => 'On: when a loan instalment is still unpaid the number of days below after its due date, the daily job takes what is overdue (with its late penalty) from the guarantor\'s Finance wallet, as much as the wallet holds, and tries again each day. The borrower then owes that amount to the guarantor. Off: nothing is taken; the admin can still do it from the loan.'],
+                    'guarantor.chargeAfterDays' => ['type' => 'int', 'min' => 0, 'max' => 90, 'default' => 7, 'label' => 'Days after the due date',
+                        'help' => 'Counted from the instalment\'s due date. An instalment is late 3 days after its due date, so fewer than 3 days means 3. Blank = 7.'],
+                    'guarantor.warnDaysBefore' => ['type' => 'int', 'min' => 0, 'max' => 30, 'default' => 3, 'label' => 'Warning (days before)',
+                        'help' => 'The guarantor and the borrower are told this many days before the guarantor is charged. 0 = no warning. Blank = 3.'],
                 ];
 
             case 'investments':

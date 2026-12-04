@@ -200,6 +200,124 @@ class Loans
         return $loan;
     }
 
+    /* ============================================== the guarantor pays (F35) */
+
+    /**
+     * F35: the overdue instalments the guarantor must pay now: unpaid, late,
+     * and due at least $afterDays days ago. [number => what is unpaid].
+     */
+    public static function guarantorDue(array $installments, \DateTimeInterface $now, $afterDays)
+    {
+        $out = [];
+        foreach ($installments as $it) {
+            $due = $it['dueDate'] ?? null;
+            $left = (int)($it['amountDue'] ?? $it['amount'] ?? 0) - (int)($it['paidAmount'] ?? 0);
+            if (($it['status'] ?? '') === 'overdue' && $left > 0 && $due instanceof \DateTimeInterface
+                && $now->getTimestamp() >= $due->getTimestamp() + max(0, (int)$afterDays) * 86400) {
+                $out[(int)($it['number'] ?? 0)] = $left;
+            }
+        }
+        return $out;
+    }
+
+    /** F35: the guarantor who accepted, when they can be charged; else null. */
+    public static function chargeableGuarantor(array $l)
+    {
+        $g = (array)($l['guarantor'] ?? []);
+        $uid = (string)($g['userId'] ?? '');
+        return ($g['status'] ?? '') === 'accepted' && preg_match('/^[A-Za-z0-9_-]{4,128}$/', $uid) && $uid !== (string)($l['borrowerId'] ?? '') ? $uid : null;
+    }
+
+    /**
+     * F35 (client): the borrower has not paid: the overdue instalments are
+     * taken from the guarantor's Finance wallet, as much as it holds, as a
+     * repayment of the loan (the lenders are paid back as usual). The
+     * borrower then owes it to the guarantor (loan_guarantor_debts/{loanId})
+     * and is kept out of new loans. One transaction. Null when nothing is due;
+     * ['result' => 'empty'] when the wallet holds nothing; else 'charged'.
+     */
+    public function chargeGuarantor($loanId, \DateTimeInterface $now, $afterDays, $by = 'job')
+    {
+        return $this->db->transaction(function (Transaction $t) use ($loanId, $now, $afterDays, $by) {
+            $snap = $t->get('loan_applications/' . $loanId);
+            $l = $snap ? $snap['data'] : [];
+            $gid = self::chargeableGuarantor($l);
+            if (!$snap || !empty($l['demo']) || !in_array($l['status'] ?? '', ['active', 'overdue'], true) || !$gid) {
+                return null;
+            }
+            $sched = $t->get('loan_schedules/' . $loanId);
+            $items = $sched ? array_values((array)($sched['data']['installments'] ?? [])) : [];
+            $due = array_sum(self::guarantorDue($items, $now, $afterDays));
+            $outstanding = (int)($l['outstandingAmount'] ?? 0);
+            if ($due <= 0 || $outstanding <= 0) {
+                return null;
+            }
+            $cur = (string)($l['currency'] ?? '');
+            $walletId = $this->ledger->walletIdFor($t, $gid, $cur);
+            $wallet = $t->get('financial_accounts/' . $walletId);
+            $balance = $wallet && ($wallet['data']['status'] ?? '') === 'active' && ($wallet['data']['currency'] ?? '') === $cur && ($wallet['data']['kind'] ?? 'wallet') === 'wallet'
+                ? max(0, (int)($wallet['data']['balance'] ?? 0)) : 0;
+            $take = min($due, $balance, $outstanding);
+            $out = ['loan' => $l + ['id' => $loanId], 'guarantorId' => $gid, 'due' => $due, 'currency' => $cur];
+            if ($take <= 0) {
+                return ['result' => 'empty', 'amount' => 0] + $out;
+            }
+            $debtSnap = $t->get('loan_guarantor_debts/' . $loanId);
+            $borrower = $t->get('users/' . ($l['borrowerId'] ?? '_'));
+
+            $state = Ledger::newState();
+            $plan = $this->ledger->plan($t, $state, 'loan_repayment', $cur, $walletId, 'loan_' . $loanId, $take, 0,
+                [$gid, (string)($l['borrowerId'] ?? '')], ['kind' => 'loan_guarantor_debts', 'id' => $loanId], 'Guarantor payment of a late loan instalment');
+            $tx = $this->ledger->write($t, $state, $plan, $by === 'job' ? 'job' : Auth::id());
+
+            // the instalments, oldest first, as a repayment does
+            usort($items, function ($a, $b) { return (int)($a['number'] ?? 0) <=> (int)($b['number'] ?? 0); });
+            $left = $take;
+            foreach ($items as $i => $it) {
+                $unpaid = (int)($it['amountDue'] ?? $it['amount'] ?? 0) - (int)($it['paidAmount'] ?? 0);
+                if ($left <= 0 || $unpaid <= 0) {
+                    continue;
+                }
+                $pay = min($left, $unpaid);
+                $left -= $pay;
+                $items[$i]['paidAmount'] = (int)($it['paidAmount'] ?? 0) + $pay;
+                $items[$i]['status'] = $pay === $unpaid ? 'paid' : (($it['status'] ?? '') === 'overdue' ? 'overdue' : 'partially_paid');
+            }
+            $t->update('loan_schedules/' . $loanId, ['installments' => $items, 'updatedAt' => Value::serverTimestamp()]);
+
+            $key = 'guarantor-' . $tx['txId'];
+            $t->create('loan_repayments/' . $loanId . '_' . $key, ['id' => $loanId . '_' . $key, 'loanId' => $loanId, 'borrowerId' => (string)($l['borrowerId'] ?? ''),
+                'payerId' => $gid, 'amount' => $take, 'currency' => $cur, 'status' => 'succeeded', 'funding' => 'guarantor', 'reference' => $tx['reference'], 'txId' => $tx['txId'],
+                'requestKey' => $key, 'createdAt' => Value::serverTimestamp()]);
+
+            $left = $outstanding - $take;
+            $stillLate = (bool)array_filter($items, function ($it) { return ($it['status'] ?? '') === 'overdue'; });
+            $changes = ['outstandingAmount' => Value::increment(-$take), 'repaidAmount' => Value::increment($take), 'guarantorPaidAmount' => Value::increment($take), 'updatedAt' => Value::serverTimestamp()];
+            if ($left <= 0) {
+                $changes += ['status' => 'repaid', 'repaidAt' => Value::serverTimestamp()];
+            } elseif (!$stillLate && ($l['status'] ?? '') === 'overdue') {
+                $changes['status'] = 'active';
+            }
+            $t->update('loan_applications/' . $loanId, $changes);
+
+            $debt = $debtSnap ? $debtSnap['data'] : [];
+            $owed = (int)($debt['amount'] ?? 0) + $take;
+            $t->set('loan_guarantor_debts/' . $loanId, ['id' => $loanId, 'loanId' => $loanId, 'borrowerId' => (string)($l['borrowerId'] ?? ''), 'guarantorId' => $gid,
+                'regionId' => (string)($l['regionId'] ?? ''), 'currency' => $cur, 'amount' => $owed, 'repaidAmount' => (int)($debt['repaidAmount'] ?? 0),
+                'status' => $owed > (int)($debt['repaidAmount'] ?? 0) ? 'owed' : 'repaid', 'lastTxId' => $tx['txId'], 'lastChargedAt' => Value::serverTimestamp(),
+                'createdAt' => $debt['createdAt'] ?? Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()]);
+
+            // the borrower is kept out of new loans until they pay their guarantor back
+            if ($borrower && empty($borrower['data']['financeRestriction'])) {
+                $t->update('users/' . $l['borrowerId'], ['financeRestriction' => ['status' => 'restricted', 'reason' => 'Their guarantor paid a late loan instalment',
+                    'since' => Value::serverTimestamp(), 'scopes' => ['loans'], 'by' => 'system', 'source' => 'guarantor_paid', 'loanId' => $loanId]]);
+            }
+            Audit::add($t, 'loan.guarantor_charge', 'loan_applications', $loanId, ['outstanding' => $outstanding],
+                ['taken' => $take, 'due' => $due, 'guarantor' => $gid, 'txId' => $tx['txId'], 'by' => $by]);
+            return ['result' => 'charged', 'amount' => $take, 'remaining' => $due - $take, 'outstanding' => max(0, $left), 'owed' => $owed - (int)($debt['repaidAmount'] ?? 0), 'txId' => $tx['txId']] + $out;
+        });
+    }
+
     /* =========================================================== credit score */
 
     public function saveAssessment($loanId, $score, $band, array $factors)

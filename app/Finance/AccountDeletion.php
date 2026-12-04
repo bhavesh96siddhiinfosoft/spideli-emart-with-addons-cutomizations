@@ -175,6 +175,8 @@ class AccountDeletion
             'guarantor' => ['loan_applications', 'guarantor.userId', ['status', 'guarantor.status'], false, function (array $r) use ($loanOpen) {
                 return ($r['guarantor']['status'] ?? '') === 'accepted' && in_array($r['status'] ?? '', $loanOpen, true) ? 'They are the guarantor of a loan still open.' : null;
             }],
+            // F35: what a guarantor paid for them
+            'guarantorDebt' => ['loan_guarantor_debts', 'borrowerId', ['status'], false, $in(['owed'], 'They owe money to the guarantor who paid their loan.')],
             'tontines' => ['tontines', 'memberIds', ['status', 'name'], true, $in(['forming', 'active', 'suspended'], function (array $r) { return 'They are a member of the tontine "' . ($r['name'] ?? '') . '".'; })],
             'savings' => ['savings_goals', 'memberIds', ['status', 'name', 'savedAmount'], true, function (array $r) {
                 return ($r['status'] ?? '') !== 'cancelled' && (int)($r['savedAmount'] ?? 0) > 0 ? 'The savings goal "' . ($r['name'] ?? '') . '" still holds money.' : null;
