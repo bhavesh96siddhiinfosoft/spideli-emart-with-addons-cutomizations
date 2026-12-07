@@ -123,8 +123,15 @@
                                 ['business_plan', 'financial_statements', 'registration', 'tax_certificate', 'id_documents'])))
                             : array_values(array_unique(array_merge(['national_id', 'passport', 'selfie', 'proof_of_address', 'business_registration'],
                                 array_keys((array)SettingsSchema::getPath($data, 'documentTypes')))));
+                        // F34: the KYC types' English names, shown beside their codes in the level lists
+                        $docTypeNames = [];
+                        if ($path !== 'requiredDocuments') {
+                            foreach ($docTypeOptions as $code) {
+                                $docTypeNames[$code] = SettingsSchema::kycDocNames($code, (array)(SettingsSchema::getPath($data, 'documentTypes')[$code] ?? []))['en'];
+                            }
+                        }
                     @endphp
-                    @include('finance.settings._rows', ['f' => $f, 'name' => $name, 'rows' => $rows, 'disabled' => $disabled, 'docTypeOptions' => $docTypeOptions])
+                    @include('finance.settings._rows', ['f' => $f, 'name' => $name, 'rows' => $rows, 'disabled' => $disabled, 'docTypeOptions' => $docTypeOptions, 'docTypeNames' => $docTypeNames])
                     @break
 
                 @default

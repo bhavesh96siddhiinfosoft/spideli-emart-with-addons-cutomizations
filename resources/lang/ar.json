@@ -2147,5 +2147,12 @@
     "No factor.": "لا يوجد عامل.",
     "Shown to the voters only while the vote is open, without the details. Saving a new assessment during the vote updates it.": "يُعرض على المصوّتين فقط أثناء فتح التصويت، دون التفاصيل. حفظ تقييم جديد أثناء التصويت يحدّثه.",
     "No credit assessment yet: save one above before opening the vote. The group members see it before they vote.": "لا يوجد تقييم ائتماني بعد: احفظ تقييمًا أعلاه قبل فتح التصويت. يراه أعضاء المجموعة قبل أن يصوّتوا.",
-    "Save a credit assessment first: the group members see it before they vote.": "احفظ تقييمًا ائتمانيًا أولًا: يراه أعضاء المجموعة قبل أن يصوّتوا."
+    "Save a credit assessment first: the group members see it before they vote.": "احفظ تقييمًا ائتمانيًا أولًا: يراه أعضاء المجموعة قبل أن يصوّتوا.",
+    "Each document a customer can upload: its name (shown to customers, in English, French and Arabic) and which of its sides. To add one, click Add and type its name: the panel makes its code. Then ask for it in a verification level below.": "كل مستند يمكن للعميل رفعه: اسمه (يظهر للعملاء بالإنجليزية والفرنسية والعربية) وأي وجه منه. لإضافة مستند، انقر على إضافة واكتب اسمه: تنشئ اللوحة رمزه. ثم اطلبه في أحد مستويات التحقق أدناه.",
+    "Document type (English name)": "نوع المستند (الاسم بالإنجليزية)",
+    "French name": "الاسم بالفرنسية",
+    "Arabic name": "الاسم بالعربية",
+    "e.g. Driving licence": "مثال: Driving licence",
+    "e.g. Permis de conduire": "مثال: Permis de conduire",
+    "Give the new document type an English or French name (for example \"Driving licence\").": "أعطِ نوع المستند الجديد اسمًا بالإنجليزية أو الفرنسية (مثل \"Driving licence\")."
 }

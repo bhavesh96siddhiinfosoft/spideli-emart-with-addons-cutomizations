@@ -105,7 +105,7 @@ class SettingsSchema
             case 'kyc':
                 return [
                     'documentTypes' => ['type' => 'kyc_documents', 'required' => true, 'label' => 'Document types and sides',
-                        'help' => 'Each document a customer can upload, and which of its sides. Pick a known type or type a new one.'],
+                        'help' => 'Each document a customer can upload: its name (shown to customers, in English, French and Arabic) and which of its sides. To add one, click Add and type its name: the panel makes its code. Then ask for it in a verification level below.'],
                     'levels' => ['type' => 'kyc_levels', 'required' => true, 'label' => 'Verification levels',
                         'help' => 'Each verification level: its name, who it is for, and the documents it asks for.'],
                     'allowedContentTypes' => ['type' => 'options', 'required' => true, 'label' => 'Allowed file types',
@@ -766,16 +766,70 @@ class SettingsSchema
     }
 
     /** Rows {type, front, back} -> { type: { sides: [...] } } */
+    /** F34 (client, 7 Dec 2026): the names customers see for the built-in KYC document types (editable in the settings). */
+    public const KYC_DOC_NAMES = [
+        'national_id' => ['en' => 'National ID card', 'fr' => "Carte nationale d'identité", 'ar' => 'بطاقة الهوية الوطنية'],
+        'passport' => ['en' => 'Passport', 'fr' => 'Passeport', 'ar' => 'جواز السفر'],
+        'selfie' => ['en' => 'Selfie', 'fr' => 'Selfie', 'ar' => 'صورة شخصية'],
+        'proof_of_address' => ['en' => 'Proof of address', 'fr' => 'Justificatif de domicile', 'ar' => 'إثبات العنوان'],
+        'business_registration' => ['en' => 'Business registration', 'fr' => 'Registre du commerce', 'ar' => 'السجل التجاري'],
+    ];
+
+    /** F34: a document type's code from its name: "Permis de conduire" -> permis_de_conduire ('' when nothing usable is left). */
+    public static function kycDocCode($name)
+    {
+        $s = trim((string)$name);
+        if ($s === '') {
+            return '';
+        }
+        if (class_exists('Normalizer')) {
+            $s = \Normalizer::normalize($s, \Normalizer::FORM_D);
+            $s = preg_replace('/\p{Mn}+/u', '', $s);
+        }
+        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s);
+        $s = strtolower($ascii !== false ? $ascii : $s);
+        $s = trim(preg_replace('/[^a-z0-9]+/', '_', $s), '_');
+        return substr($s, 0, 40);
+    }
+
+    /** F34: a type's names: the stored ones, else the built-in names of a known type. */
+    public static function kycDocNames($code, array $stored = null)
+    {
+        $out = [];
+        foreach (['en', 'fr', 'ar'] as $l) {
+            $v = trim((string)($stored['names'][$l] ?? ''));
+            $out[$l] = $v !== '' ? $v : (self::KYC_DOC_NAMES[$code][$l] ?? '');
+        }
+        return $out;
+    }
+
     private static function parseKycDocuments(array $rows)
     {
         $out = [];
         foreach ($rows as $row) {
+            /* F34: an existing row keeps its code (hidden field "type"); a new one gets it from its name */
+            $names = [];
+            foreach (['en', 'fr', 'ar'] as $l) {
+                $v = trim((string)($row['name_' . $l] ?? ''));
+                if ($v !== '') {
+                    $names[$l] = mb_substr($v, 0, 80);
+                }
+            }
             $type = trim((string)($row['type'] ?? ''));
-            if ($type === '') {
+            if ($type === '' && !$names) {
                 continue;
+            }
+            if ($type === '') {
+                $type = self::kycDocCode($names['en'] ?? ($names['fr'] ?? ''));
+                if ($type === '') {
+                    throw new FinanceException('invalid', 'Give the new document type an English or French name (for example "Driving licence").');
+                }
             }
             if (!preg_match('/^[a-z0-9_]+$/', $type)) {
                 throw new FinanceException('invalid', "\"$type\": use lower-case letters, digits and _ only.");
+            }
+            if (isset($out[$type])) {
+                throw new FinanceException('invalid', "Two document types have the same name (\"$type\").");
             }
             $sides = [];
             if (!empty($row['front']) && $row['front'] !== '0') {
@@ -787,7 +841,7 @@ class SettingsSchema
             if (!$sides) {
                 throw new FinanceException('invalid', "Tick at least one side for \"$type\".");
             }
-            $out[$type] = ['sides' => $sides];
+            $out[$type] = ['sides' => $sides] + ($names ? ['names' => $names] : []);
         }
         return $out;
     }
@@ -834,7 +888,9 @@ class SettingsSchema
                 $rows = [];
                 foreach ($value as $type => $d) {
                     $sides = (array)($d['sides'] ?? []);
-                    $rows[] = ['type' => (string)$type, 'front' => in_array('front', $sides, true), 'back' => in_array('back', $sides, true)];
+                    $n = self::kycDocNames((string)$type, is_array($d) ? $d : []);   // F34
+                    $rows[] = ['type' => (string)$type, 'front' => in_array('front', $sides, true), 'back' => in_array('back', $sides, true),
+                        'name_en' => $n['en'], 'name_fr' => $n['fr'], 'name_ar' => $n['ar']];
                 }
                 return $rows;
             case 'kyc_levels':
@@ -894,7 +950,7 @@ class SettingsSchema
                     foreach ($l['requiredDocuments'] ?? [] as $g) {
                         foreach ($g['anyOf'] ?? [] as $t) {
                             if (!in_array($t, $types, true)) {
-                                $e['levels'] = "The level $level needs \"$t\", which is not a document type.";
+                                $e['levels'] = "The level $level needs \"$t\", which is not a document type. Keep the type, or remove it from the level first.";
                             }
                         }
                     }
@@ -1036,7 +1092,8 @@ class SettingsSchema
             case 'kyc_documents':
                 $lines = [];
                 foreach (is_array($value) ? $value : [] as $type => $d) {
-                    $lines[] = $type . ': ' . implode(', ', $d['sides'] ?? []);
+                    $en = self::kycDocNames((string)$type, is_array($d) ? $d : [])['en'];   // F34
+                    $lines[] = $type . ($en !== '' ? ' (' . $en . ')' : '') . ': ' . implode(', ', $d['sides'] ?? []);
                 }
                 return implode("\n", $lines);
             case 'kyc_levels':

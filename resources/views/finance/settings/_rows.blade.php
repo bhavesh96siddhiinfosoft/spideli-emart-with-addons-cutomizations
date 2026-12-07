@@ -15,7 +15,9 @@
             <tr>
                 @switch($f['type'])
                     @case('kyc_documents')
-                        <th>{{ __('Document type') }}</th><th style="width:110px">{{ __('Front side') }}</th><th style="width:110px">{{ __('Back side') }}</th>
+                        {{-- F34: the name customers see, in 3 languages; the code is made from it --}}
+                        <th>{{ __('Document type (English name)') }}</th><th>{{ __('French name') }}</th><th>{{ __('Arabic name') }}</th>
+                        <th style="width:100px">{{ __('Front side') }}</th><th style="width:100px">{{ __('Back side') }}</th>
                         @break
                     @case('kyc_levels')
                         <th style="width:22%">{{ __('Level') }}</th><th style="width:22%">{{ __('Account types') }}</th><th>{{ __('Required documents') }}</th>

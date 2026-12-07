@@ -12,7 +12,7 @@
     </div>
     <select name="{{ $base }}[groups][{{ $gkey }}][]" multiple class="form-control finance-select2" data-tags="1" data-placeholder="{{ __('Choose the documents…') }}" {{ $disabled }}>
         @foreach (array_values(array_unique(array_merge($knownDocTypes, $types))) as $o)
-            <option value="{{ $o }}" {{ in_array($o, $types, true) ? 'selected' : '' }}>{{ $o }}</option>
+            <option value="{{ $o }}" {{ in_array($o, $types, true) ? 'selected' : '' }}>{{ !empty($docTypeNames[$o]) ? $docTypeNames[$o] . ' (' . $o . ')' : $o }}</option>
         @endforeach
     </select>
 </div>

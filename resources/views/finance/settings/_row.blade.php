@@ -5,14 +5,15 @@
     @switch($f['type'])
         @case('kyc_documents')
             @php $type = (string)($row['type'] ?? ''); @endphp
+            {{-- F34: an existing type keeps its code (hidden); a new row gets its code from its name when saved --}}
             <td>
-                <select name="{{ $base }}[type]" class="form-control finance-select2" data-tags="1" data-single="1" {{ $disabled }}>
-                    <option value=""></option>
-                    @foreach (array_values(array_unique(array_merge($knownDocTypes, $type !== '' ? [$type] : []))) as $o)
-                        <option value="{{ $o }}" {{ $type === $o ? 'selected' : '' }}>{{ $o }}</option>
-                    @endforeach
-                </select>
+                <input type="hidden" name="{{ $base }}[type]" value="{{ $type }}">
+                <input type="text" class="form-control" name="{{ $base }}[name_en]" value="{{ $row['name_en'] ?? '' }}" maxlength="80"
+                       placeholder="{{ __('e.g. Driving licence') }}" {{ $disabled }}>
+                @if ($type !== '')<div class="form-text text-muted small">{{ __('Code') }}: <code>{{ $type }}</code></div>@endif
             </td>
+            <td><input type="text" class="form-control" name="{{ $base }}[name_fr]" value="{{ $row['name_fr'] ?? '' }}" maxlength="80" placeholder="{{ __('e.g. Permis de conduire') }}" {{ $disabled }}></td>
+            <td><input type="text" class="form-control" name="{{ $base }}[name_ar]" value="{{ $row['name_ar'] ?? '' }}" maxlength="80" dir="rtl" {{ $disabled }}></td>
             @foreach (['front' => __('Front side'), 'back' => __('Back side')] as $side => $label)
                 <td>
                     <div class="form-check">
