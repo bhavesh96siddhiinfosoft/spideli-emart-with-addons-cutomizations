@@ -32,7 +32,7 @@ class Desk
      * $statuses, optionally reverse its posting, write $changes, audit.
      * Returns [the document before, the reversal postings].
      */
-    private function decide($collection, $id, array $statuses, array $changes, $action, $reason = '', $reverse = false, callable $check = null)
+    private function decide($collection, $id, array $statuses, $changes, $action, $reason = '', $reverse = false, callable $check = null)   // F40: $changes may be a Closure($d)
     {
         return $this->db->transaction(function (Transaction $t) use ($collection, $id, $statuses, $changes, $action, $reason, $reverse, $check) {
             $snap = $t->get($collection . '/' . $id);
@@ -45,6 +45,9 @@ class Desk
             }
             if ($check) {
                 $check($d);
+            }
+            if ($changes instanceof \Closure) {   // F40: changes that depend on the request as it is now
+                $changes = $changes($d);
             }
             $written = [];
             if ($reverse) {
@@ -330,22 +333,120 @@ class Desk
 
     /* ===================================================== payout queues */
 
+    /*
+     * F40 (client, 7 Dec 2026): a withdrawal or an external transfer is reviewed before it is paid. The money left the
+     * wallet when the customer asked (held until the decision). The admin starts the review, then approves it with the
+     * method used to pay it (mobile money, Wave, bank...) or rejects it (the money goes back to the wallet). An approved
+     * request is paid, then marked paid with the payment's reference - or, if the payment failed, refunded.
+     * Kept in `review` beside the request's own `status` (pending / processing until completed or reversed), which the
+     * app already reads: {status: under_review | approved | rejected, startedAt, startedBy, decidedAt, decidedBy,
+     * method, methodNote, reason}.
+     */
+    public const PAYOUT_METHODS = ['mobile_money' => 'Mobile money', 'wave' => 'Wave', 'bank' => 'Bank transfer', 'cash' => 'Cash (agent or office)', 'other' => 'Other'];
+    private const PAYOUTS = ['withdrawal' => ['wallet_operations', 'pending'], 'transfer' => ['money_transfers', 'processing']];
+
+    /** The review step of a request: none, under_review, approved, rejected; 'started' = a transfer started before F40. */
+    public static function reviewStep(array $d)
+    {
+        $s = (string)($d['review']['status'] ?? '');
+        if ($s !== '') {
+            return $s;
+        }
+        return !empty($d['adminLockedAt']) ? 'started' : 'none';
+    }
+
+    private function payoutCheck($kind, array $d)
+    {
+        if ($kind === 'withdrawal' && ($d['type'] ?? '') !== 'withdrawal') {
+            throw new FinanceException('invalid', 'Not a withdrawal.');
+        }
+    }
+
+    /** Starting the review. A transfer can then no longer be cancelled by its sender. */
+    public function payoutReview($kind, $id)
+    {
+        [$collection, $open] = self::PAYOUTS[$kind];
+        return $this->decide($collection, $id, [$open], function ($d) use ($kind) {
+            $c = ['review' => ['status' => 'under_review', 'startedAt' => Value::serverTimestamp(), 'startedBy' => $this->admin()]];
+            if ($kind === 'transfer' && empty($d['adminLockedAt'])) {
+                $c['adminLockedAt'] = Value::serverTimestamp();
+            }
+            return $c;
+        }, $kind . '.review', '', false, function ($d) use ($kind) {
+            $this->payoutCheck($kind, $d);
+            if (!empty($d['cancelRequested']) && empty($d['adminLockedAt'])) {
+                throw new FinanceException('cancel_requested', 'The sender asked to cancel: cancel it instead.');
+            }
+            if (self::reviewStep($d) !== 'none') {
+                throw new FinanceException('state_changed', 'The review of this request is already started.');
+            }
+        })[0];
+    }
+
+    /** Approving, with the method used to pay it. */
+    public function payoutApprove($kind, $id, $method, $note = '')
+    {
+        if (!isset(self::PAYOUT_METHODS[$method])) {
+            throw new FinanceException('invalid', 'Choose how it will be paid.');
+        }
+        $note = mb_substr(trim((string)$note), 0, 200);
+        if ($method === 'other' && $note === '') {
+            throw new FinanceException('invalid', 'Say how it will be paid.');
+        }
+        [$collection, $open] = self::PAYOUTS[$kind];
+        return $this->decide($collection, $id, [$open], function ($d) use ($method, $note) {
+            return ['review' => array_merge((array)$d['review'], ['status' => 'approved', 'method' => $method, 'methodNote' => $note, 'decidedAt' => Value::serverTimestamp(), 'decidedBy' => $this->admin()])];
+        }, $kind . '.approve', '', false, function ($d) use ($kind) {
+            $this->payoutCheck($kind, $d);
+            if (self::reviewStep($d) !== 'under_review') {
+                throw new FinanceException('state_changed', 'Start the review first.');
+            }
+        })[0];
+    }
+
+    /** Rejecting: the money goes back to the wallet (the posting is reversed). */
+    public function payoutReject($kind, $id, $reason)
+    {
+        $this->needReason($reason);
+        [$collection, $open] = self::PAYOUTS[$kind];
+        return $this->decide($collection, $id, [$open], function ($d) use ($reason) {
+            return ['status' => 'reversed', 'reason' => $reason, 'completedAt' => Value::serverTimestamp(), 'processedBy' => $this->admin(),
+                'review' => array_merge((array)$d['review'], ['status' => 'rejected', 'reason' => $reason, 'decidedAt' => Value::serverTimestamp(), 'decidedBy' => $this->admin()])];
+        }, $kind . '.reject', $reason, true, function ($d) use ($kind) {
+            $this->payoutCheck($kind, $d);
+            if (self::reviewStep($d) !== 'under_review') {
+                throw new FinanceException('state_changed', 'Start the review first.');
+            }
+        })[0];
+    }
+
+    /** Paying is for an approved request (or a transfer started before F40). */
+    private static function assertApproved(array $d)
+    {
+        if (!in_array(self::reviewStep($d), ['approved', 'started'], true)) {
+            throw new FinanceException('invalid', 'Approve it first, choosing how it will be paid.');
+        }
+    }
+
     public function withdrawalComplete($id, $payoutReference)
     {
         if (trim((string)$payoutReference) === '') {
             throw new FinanceException('invalid', 'Enter the payout reference (from the mobile money / bank payment).');
         }
-        return $this->decide('wallet_operations', $id, ['pending'], ['status' => 'completed', 'payoutReference' => trim($payoutReference),
-            'completedAt' => Value::serverTimestamp(), 'processedBy' => $this->admin()], 'withdrawal.complete', '', false,
-            function ($d) { if (($d['type'] ?? '') !== 'withdrawal') { throw new FinanceException('invalid', 'Not a withdrawal.'); } })[0];
+        return $this->decide('wallet_operations', $id, ['pending'], function ($d) use ($payoutReference) {
+            return ['status' => 'completed', 'payoutReference' => trim($payoutReference), 'payoutMethod' => (string)($d['review']['method'] ?? ''),
+                'completedAt' => Value::serverTimestamp(), 'processedBy' => $this->admin()];
+        }, 'withdrawal.complete', '', false,
+            function ($d) { if (($d['type'] ?? '') !== 'withdrawal') { throw new FinanceException('invalid', 'Not a withdrawal.'); } self::assertApproved($d); })[0];
     }
 
+    /** The payment of an approved withdrawal failed: the money goes back to the wallet. */
     public function withdrawalFail($id, $reason)
     {
         $this->needReason($reason);
         return $this->decide('wallet_operations', $id, ['pending'], ['status' => 'reversed', 'reason' => $reason,
             'completedAt' => Value::serverTimestamp(), 'processedBy' => $this->admin()], 'withdrawal.reverse', $reason, true,
-            function ($d) { if (($d['type'] ?? '') !== 'withdrawal') { throw new FinanceException('invalid', 'Not a withdrawal.'); } })[0];
+            function ($d) { if (($d['type'] ?? '') !== 'withdrawal') { throw new FinanceException('invalid', 'Not a withdrawal.'); } self::assertApproved($d); })[0];
     }
 
     /** Starting a transfer: the customer can no longer ask to cancel it. */
@@ -367,12 +468,15 @@ class Desk
         if (trim((string)$providerReference) === '') {
             throw new FinanceException('invalid', 'Enter the provider reference of the payment.');
         }
-        return $this->decide('money_transfers', $id, ['processing'], ['status' => 'completed', 'providerReference' => trim($providerReference),
-            'completedAt' => Value::serverTimestamp(), 'recipientVerified' => (bool)$recipientVerified], 'transfer.complete', '', false,
+        return $this->decide('money_transfers', $id, ['processing'], function ($d) use ($providerReference, $recipientVerified) {
+            return ['status' => 'completed', 'providerReference' => trim($providerReference), 'payoutMethod' => (string)($d['review']['method'] ?? ''),
+                'completedAt' => Value::serverTimestamp(), 'recipientVerified' => (bool)$recipientVerified];
+        }, 'transfer.complete', '', false,
             function ($d) {
                 if (empty($d['adminLockedAt'])) {
                     throw new FinanceException('invalid', 'Start the transfer first, before paying it.');
                 }
+                self::assertApproved($d);   // F40
             })[0];
     }
 
@@ -380,7 +484,7 @@ class Desk
     {
         $this->needReason($reason);
         return $this->decide('money_transfers', $id, ['processing'], ['status' => 'reversed', 'reason' => $reason,
-            'completedAt' => Value::serverTimestamp()], 'transfer.reverse', $reason, true)[0];
+            'completedAt' => Value::serverTimestamp()], 'transfer.reverse', $reason, true, function ($d) { self::assertApproved($d); })[0];   // F40: before approval, reject instead
     }
 
     /** The sender asked to cancel and the payout has not started. */

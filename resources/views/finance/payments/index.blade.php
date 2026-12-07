@@ -23,8 +23,8 @@
                 <h3 class="text-dark-2 mb-1 h4">{{ $tabs[$kind] }}</h3>
                 <p class="mb-0 text-dark-2">
                     @switch($kind)
-                        @case('withdrawals'){{ __('The money left the wallet when the customer asked. Pay the destination and complete, or refund it (the withdrawal is reversed).') }}@break
-                        @case('transfers'){{ __('Transfers to mobile money, Wave or a bank. Start one (the sender can no longer cancel), pay the recipient, then complete it - or refund it.') }}@break
+                        @case('withdrawals'){{ __('The money left the wallet when the customer asked and is held until your decision. Start the review, then approve it with the way you will pay it, or refuse it (the money goes back). Once paid, mark it paid with the reference.') }}@break
+                        @case('transfers'){{ __('Transfers to mobile money, Wave or a bank, held until your decision. Start the review (the sender can no longer cancel), then approve it with the way you will pay it, or refuse it (the money goes back). Once paid, mark it paid with the reference.') }}@break
                         @case('bills'){{ __('Pay the biller, then complete with the biller reference (and the code or token, if any) - or refund it.') }}@break
                         @case('receipts'){{ __('Each payment a customer made through a gateway. Check it with the provider: if it matches, mark it checked; if the provider did not receive it, the deposit is reversed.') }}@break
                     @endswitch
@@ -53,13 +53,16 @@
                                         @case('withdrawals'){{ $d['destination']['method'] ?? '' }} {{ $d['destination']['operator'] ?? ($d['destination']['bankName'] ?? '') }}@break
                                         @case('transfers'){{ $d['channel'] ?? '' }} → {{ $d['recipientName'] ?? '' }}
                                             @if (!empty($d['cancelRequested']))<span class="finance-badge-no">{{ __('cancel requested') }}</span>@endif
-                                            @if (!empty($d['adminLockedAt']))<span class="finance-badge-ok">{{ __('started') }}</span>@endif
                                             @break
                                         @case('bills'){{ $d['billerName'] ?? '' }} · {{ $d['account'] ?? '' }}@break
                                         @case('receipts'){{ $d['method'] ?? '' }}@break
                                     @endswitch
                                 </td>
                                 <td>{{ $kind === 'receipts' ? __('to check') : ($d['status'] ?? '') }}
+                                    @if (in_array($kind, ['withdrawals', 'transfers'], true))   {{-- F40 --}}
+                                        @php $st = \App\Finance\Desk::reviewStep($d); @endphp
+                                        <div><span class="{{ ['none' => 'finance-badge-warn', 'under_review' => 'finance-badge-warn', 'approved' => 'finance-badge-ok', 'started' => 'finance-badge-ok'][$st] ?? 'finance-badge-no' }}">{{ ['none' => __('to review'), 'under_review' => __('under review'), 'approved' => __('approved, to pay'), 'started' => __('started')][$st] ?? $st }}</span></div>
+                                    @endif
                                     @if (isset($locks[$collection . '/' . $r['id']]))<div class="finance-help">{{ __('with') }} {{ $locks[$collection . '/' . $r['id']] }}</div>@endif</td>
                                 <td><a class="btn btn-sm btn-primary" href="{{ route('finance.payments.show', [$kind, $r['id']]) }}">{{ __('Open') }}</a></td>
                             </tr>

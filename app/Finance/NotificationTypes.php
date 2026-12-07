@@ -26,6 +26,8 @@ class NotificationTypes
         'kyc_rejected' => [null, false, true],
 
         'wallet_withdrawal_completed' => ['payments', true, true],
+        'wallet_withdrawal_rejected' => ['payments', true, true],   // F40
+        'transfer_rejected' => ['payments', true, true],            // F40
         'wallet_withdrawal_failed' => ['payments', true, true],
         'transfer_sent' => ['payments', true, true],
         'transfer_reversed' => ['payments', true, true],
@@ -122,6 +124,13 @@ class NotificationTypes
      * edits templates, it cannot add a new type). A template always wins.
      */
     private const DEFAULT_TEXTS = [
+        // F40
+        'wallet_withdrawal_under_review' => ['Withdrawal under review', 'Your withdrawal of {amount} is being reviewed by Spideli. The amount stays held until the decision.'],
+        'wallet_withdrawal_approved' => ['Withdrawal approved', 'Your withdrawal of {amount} was approved. It will be paid by {method}.'],
+        'wallet_withdrawal_rejected' => ['Withdrawal refused', 'Your withdrawal of {amount} was refused: {reason} The amount is back in your Spideli Finance wallet.'],
+        'transfer_under_review' => ['Transfer under review', 'Your transfer of {amount} to {recipientName} is being reviewed by Spideli. The amount stays held until the decision.'],
+        'transfer_approved' => ['Transfer approved', 'Your transfer of {amount} to {recipientName} was approved. It will be paid by {method}.'],
+        'transfer_rejected' => ['Transfer refused', 'Your transfer of {amount} to {recipientName} was refused: {reason} The amount is back in your Spideli Finance wallet.'],
         // F29
         'tontine_autopay_paid' => ['Automatic payment made', 'Your contribution of {amount} to {tontineName} (cycle {cycle}) was paid automatically from {source}.'],
         'tontine_autopay_failed' => ['Automatic payment not made', 'Your contribution of {amount} to {tontineName} (due {dueDate}) could not be paid automatically: {reason} We try again every day until the due date; you can also pay it in the app.'],

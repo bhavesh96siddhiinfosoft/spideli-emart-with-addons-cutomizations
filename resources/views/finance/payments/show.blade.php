@@ -25,7 +25,7 @@
             $rows[__('Recipient')] = trim(($d['recipientName'] ?? '') . ' · ' . ($d['channel'] ?? '') . ' · ' . ($rec['operator'] ?? $rec['bankName'] ?? '') . ' · ' . ($rec['number'] ?? $rec['accountNumber'] ?? ''), ' ·');
             $rows[__('Note')] = $d['note'] ?? '';
             if (!empty($d['cancelRequested'])) { $rows[__('Cancel requested')] = $fmt($d['cancelRequestedAt'] ?? null) ?: __('yes'); }
-            if (!empty($d['adminLockedAt'])) { $rows[__('Payout started')] = $fmt($d['adminLockedAt']); }
+            if (!empty($d['adminLockedAt']) && empty($d['review'])) { $rows[__('Payout started')] = $fmt($d['adminLockedAt']); }
             break;
         case 'bills':
             $rows[__('Biller')] = ($d['billerName'] ?? '') . ' · ' . ($d['category'] ?? '');
@@ -40,6 +40,17 @@
             $rows[__('Charged by the gateway')] = $money($d['amount'] ?? null);
             if (!empty($d['note'])) { $rows[__('Note')] = $d['note']; }
             break;
+    }
+    // F40: the review of a withdrawal / transfer
+    if ($step !== null) {
+        $rv = (array)($d['review'] ?? []);
+        $stepText = ['none' => __('Waiting for the review'), 'under_review' => __('Under review'), 'approved' => __('Approved, to pay'), 'rejected' => __('Refused'),
+            'started' => __('Payout started (before the review step)')][$step] ?? $step;
+        $rows[__('Review')] = $stepText . (!empty($rv['startedAt']) ? ' · ' . __('started') . ' ' . $fmt($rv['startedAt']) : '');
+        if (!empty($rv['method'])) {
+            $rows[__('Paid by')] = __($methods[$rv['method']] ?? $rv['method']) . (!empty($rv['methodNote']) ? ' · ' . $rv['methodNote'] : '');
+        }
+        if (!empty($rv['reason'])) { $rows[__('Reason')] = $rv['reason']; }
     }
 @endphp
 <div class="page-wrapper finance-page">
@@ -65,34 +76,54 @@
             <fieldset>
                 <legend><i class="mr-3 mdi mdi-gavel"></i>{{ __('Decision') }}</legend>
 
-                @if ($kind === 'withdrawals')
-                    <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'complete']) }}" onsubmit="return confirm('{{ __('Mark as paid?') }}')">@csrf
-                        <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Payout reference') }}<span class="required-field"></span></label>
-                            <div class="col-7"><input type="text" name="payoutReference" class="form-control" required>
-                                <div class="form-text text-muted">{{ __('The reference of the mobile money / bank payment you made.') }}</div></div></div>
-                        <div class="form-group row width-50"><div class="col-7 pt-4"><button class="btn btn-success">{{ __('Paid - complete') }}</button></div></div>
-                    </form>
-                @elseif ($kind === 'transfers')
-                    @if (!empty($d['cancelRequested']) && empty($d['adminLockedAt']))
+                @if (in_array($kind, ['withdrawals', 'transfers'], true))
+                    {{-- F40: review, approve with the method or reject, then mark paid --}}
+                    @php $payRef = $kind === 'withdrawals' ? 'payoutReference' : 'providerReference'; $custMethod = $kind === 'withdrawals' ? ($d['destination']['method'] ?? '') : ($d['channel'] ?? ''); @endphp
+                    @if ($kind === 'transfers' && !empty($d['cancelRequested']) && empty($d['adminLockedAt']))
                         <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'cancel']) }}" onsubmit="return confirm('{{ __('Cancel and refund the sender?') }}')">@csrf
                             <div class="form-group row width-100"><div class="col-7">
                                 <div class="alert alert-warning">{{ __('The sender asked to cancel. Cancel it: the money goes back to their wallet.') }}</div>
                                 <button class="btn btn-warning">{{ __('Cancel and refund') }}</button></div></div>
                         </form>
-                    @elseif (empty($d['adminLockedAt']))
-                        <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'start']) }}">@csrf
+                    @elseif ($step === 'none')
+                        <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'review']) }}" id="payout_review_form">@csrf
                             <div class="form-group row width-100"><div class="col-7">
-                                <button class="btn btn-primary">{{ __('Start the payout') }}</button>
-                                <span class="finance-help ml-2">{{ __('From now on the sender can no longer cancel.') }}</span></div></div>
+                                <button class="btn btn-primary">{{ __('Start the review') }}</button>
+                                <span class="finance-help ml-2">{{ $kind === 'transfers' ? __('The amount stays held. From now on the sender can no longer cancel.') : __('The amount stays held until your decision.') }}</span></div></div>
+                        </form>
+                    @elseif ($step === 'under_review')
+                        <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'approve']) }}" id="payout_approve_form" onsubmit="return confirm('{{ __('Approve this request?') }}')">@csrf
+                            <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Pay it by') }}<span class="required-field"></span></label>
+                                <div class="col-7"><select name="method" class="form-control" required>
+                                    @foreach ($methods as $mk => $ml)<option value="{{ $mk }}" {{ old('method', $custMethod) === $mk ? 'selected' : '' }}>{{ __($ml) }}</option>@endforeach
+                                </select>
+                                <div class="form-text text-muted">{{ __('The customer asked for:') }} {{ $custMethod ?: '—' }}</div></div></div>
+                            <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Details') }}</label>
+                                <div class="col-7"><input type="text" name="methodNote" class="form-control" maxlength="200" value="{{ old('methodNote') }}" placeholder="{{ __('e.g. the operator or bank account used (needed for Other)') }}"></div></div>
+                            <div class="form-group row width-100"><div class="col-7"><button class="btn btn-success">{{ __('Approve') }}</button></div></div>
+                        </form>
+                        <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'reject']) }}" id="payout_reject_form" onsubmit="return confirm('{{ __('Refuse this request? The amount goes back to the customer\'s wallet.') }}')">@csrf
+                            <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Reason for the customer') }}<span class="required-field"></span></label>
+                                <div class="col-7"><input type="text" name="reason" class="form-control" required></div></div>
+                            <div class="form-group row width-50"><div class="col-7 pt-4"><button class="btn btn-danger">{{ __('Refuse and refund') }}</button></div></div>
                         </form>
                     @else
-                        <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'complete']) }}" onsubmit="return confirm('{{ __('Mark as paid?') }}')">@csrf
-                            <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Provider reference') }}<span class="required-field"></span></label>
-                                <div class="col-7"><input type="text" name="providerReference" class="form-control" required></div></div>
-                            <div class="form-group row width-50"><div class="form-check">
-                                <input type="checkbox" id="recipientVerified" name="recipientVerified" value="1">
-                                <label class="col-3 control-label" for="recipientVerified">{{ __('The provider confirmed the recipient\'s name') }}</label></div></div>
+                        {{-- approved (or a transfer started before the review step): pay it, then mark it paid --}}
+                        <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'complete']) }}" id="payout_complete_form" onsubmit="return confirm('{{ __('Mark as paid?') }}')">@csrf
+                            <div class="form-group row width-50"><label class="col-3 control-label">{{ $kind === 'withdrawals' ? __('Payout reference') : __('Provider reference') }}<span class="required-field"></span></label>
+                                <div class="col-7"><input type="text" name="{{ $payRef }}" class="form-control" required>
+                                    <div class="form-text text-muted">{{ __('The reference of the payment you made.') }}</div></div></div>
+                            @if ($kind === 'transfers')
+                                <div class="form-group row width-50"><div class="form-check">
+                                    <input type="checkbox" id="recipientVerified" name="recipientVerified" value="1">
+                                    <label class="col-3 control-label" for="recipientVerified">{{ __('The provider confirmed the recipient\'s name') }}</label></div></div>
+                            @endif
                             <div class="form-group row width-100"><div class="col-7"><button class="btn btn-success">{{ __('Paid - complete') }}</button></div></div>
+                        </form>
+                        <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, 'fail']) }}" id="payout_fail_form" onsubmit="return confirm('{{ __('Refund the customer? The posting is reversed.') }}')">@csrf
+                            <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Reason for the customer') }}<span class="required-field"></span></label>
+                                <div class="col-7"><input type="text" name="reason" class="form-control" required></div></div>
+                            <div class="form-group row width-50"><div class="col-7 pt-4"><button class="btn btn-danger">{{ __('The payment failed - refund') }}</button></div></div>
                         </form>
                     @endif
                 @elseif ($kind === 'bills')
@@ -112,7 +143,7 @@
                     </form>
                 @endif
 
-                @if (!($kind === 'transfers' && !empty($d['cancelRequested']) && empty($d['adminLockedAt'])))
+                @if (in_array($kind, ['bills', 'receipts'], true))
                     <form method="POST" action="{{ route('finance.payments.action', [$kind, $id, $kind === 'receipts' ? 'dispute' : 'fail']) }}"
                           onsubmit="return confirm('{{ $kind === 'receipts' ? __('Reverse the deposit of this payment?') : __('Refund the customer? The posting is reversed.') }}')">@csrf
                         <div class="form-group row width-50"><label class="col-3 control-label">{{ $kind === 'receipts' ? __('What the provider reported') : __('Reason for the customer') }}<span class="required-field"></span></label>

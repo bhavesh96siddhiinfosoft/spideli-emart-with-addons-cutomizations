@@ -591,6 +591,16 @@ class FinanceDeskController extends Controller
         ]);
     }
 
+    /** F40: tells the customer about the review of their withdrawal / transfer. */
+    private function payoutNotice($kind, $step, array $d, $id, array $extra = [])
+    {
+        $amount = Money::format((int)(($kind === 'withdrawals' ? ($d['total'] ?? $d['amount'] ?? 0) : ($d['amount'] ?? 0))), $d['currency'] ?? '');
+        if ($kind === 'withdrawals') {
+            return $this->notify($d['userId'] ?? '', 'wallet_withdrawal_' . $step, ['amount' => $amount] + $extra, ['operationId' => $id]);
+        }
+        return $this->notify($d['senderId'] ?? '', 'transfer_' . $step, ['amount' => $amount, 'recipientName' => $d['recipientName'] ?? ''] + $extra, ['transferId' => $id]);
+    }
+
     public function paymentShow($kind, $id)
     {
         abort_unless(isset(self::QUEUES[$kind]), 404);
@@ -613,6 +623,8 @@ class FinanceDeskController extends Controller
             'customer' => $this->names([$d[$userField] ?? null])[$d[$userField] ?? ''] ?? '',
             'uid' => $d[$userField] ?? '',
             'canProcess' => $this->can('finance.payments.process') && $lockedBy === null,
+            'step' => in_array($kind, ['withdrawals', 'transfers'], true) ? Desk::reviewStep($d) : null,   // F40
+            'methods' => Desk::PAYOUT_METHODS,
         ]);
     }
 
@@ -626,7 +638,29 @@ class FinanceDeskController extends Controller
         try {
             Locks::assertMine($collection . '/' . $id);
             $done = true;
+            $msg = null;
             switch ("$kind.$action") {
+                // F40: start the review, approve (with the method) or reject
+                case 'withdrawals.review':
+                case 'transfers.review':
+                    $d = $desk->payoutReview(rtrim($kind, 's'), $id);
+                    $note = $this->payoutNotice($kind, 'under_review', $d, $id);
+                    $done = false;
+                    $msg = $kind === 'transfers' ? __('Review started: the amount stays held, and the sender can no longer cancel.') : __('Review started: the amount stays held.');
+                    break;
+                case 'withdrawals.approve':
+                case 'transfers.approve':
+                    $d = $desk->payoutApprove(rtrim($kind, 's'), $id, (string)$request->input('method'), (string)$request->input('methodNote'));
+                    $note = $this->payoutNotice($kind, 'approved', $d, $id, ['method' => __(Desk::PAYOUT_METHODS[$request->input('method')] ?? '')]);
+                    $done = false;
+                    $msg = __('Approved. Pay it, then mark it paid with the payment\'s reference.');
+                    break;
+                case 'withdrawals.reject':
+                case 'transfers.reject':
+                    $d = $desk->payoutReject(rtrim($kind, 's'), $id, $reason);
+                    $note = $this->payoutNotice($kind, 'rejected', $d, $id, ['reason' => $reason]);
+                    $msg = __('Refused: the amount is back in the customer\'s wallet.');
+                    break;
                 case 'withdrawals.complete':
                     $d = $desk->withdrawalComplete($id, $request->input('payoutReference'));
                     $note = $this->notify($d['userId'] ?? '', 'wallet_withdrawal_completed', ['amount' => Money::format((int) ($d['amount'] ?? 0), $d['currency'] ?? '')], ['operationId' => $id]);
@@ -680,7 +714,7 @@ class FinanceDeskController extends Controller
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', $this->failure($e));
         }
-        $msg = $done ? __('Done.') : __('Started: the sender can no longer cancel. Pay the recipient, then complete it.');
+        $msg = $msg ?? ($done ? __('Done.') : __('Started: the sender can no longer cancel. Pay the recipient, then complete it.'));
         if ($note !== '') {
             $msg .= ' ' . (in_array($kind, ['receipts'], true) ? $note : __('Notification:') . ' ' . $note);
         }
