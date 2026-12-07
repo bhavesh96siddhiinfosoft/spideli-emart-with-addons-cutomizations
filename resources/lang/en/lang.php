@@ -3775,5 +3775,13 @@ return [
     'legal_state_uses_customers' => 'uses the Customers text',
     'legal_state_own' => 'own text',
     'legal_customers_required' => 'The Customers text is required.',
+    // F52: the attached document of an order
+    'order_attachment' => 'Attached Document',
+    'order_attachment_open' => 'Open',
+    'order_attachment_setting' => 'Attached document at checkout',
+    'order_attachment_off' => 'Off: not asked',
+    'order_attachment_optional_opt' => 'Optional',
+    'order_attachment_required_opt' => 'Required',
+    'order_attachment_setting_help' => 'A photo or a PDF the customer attaches to the order (up to 5 MB), for example a prescription for a pharmacy. The store sees it on the order.',
 ];
 ?>

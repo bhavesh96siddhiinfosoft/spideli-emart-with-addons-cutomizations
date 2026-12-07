@@ -3585,5 +3585,13 @@ return [
     'legal_state_uses_customers' => 'يستخدم نص العملاء',
     'legal_state_own' => 'نص خاص',
     'legal_customers_required' => 'نص العملاء مطلوب.',
+    // F52: the attached document of an order
+    'order_attachment' => 'مستند مرفق',
+    'order_attachment_open' => 'فتح',
+    'order_attachment_setting' => 'مستند مرفق عند الطلب',
+    'order_attachment_off' => 'متوقف: غير مطلوب',
+    'order_attachment_optional_opt' => 'اختياري',
+    'order_attachment_required_opt' => 'إلزامي',
+    'order_attachment_setting_help' => 'صورة أو ملف PDF يرفقه العميل بالطلب (حتى 5 ميغابايت)، مثل وصفة طبية لصيدلية. يراه المتجر في الطلب.',
 ];
 ?>

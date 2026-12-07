@@ -161,6 +161,20 @@
                             </div>
                         </div>
                     </fieldset>
+                    <fieldset id="order_attachment_set" style="display:none">   {{-- F52: e-commerce and multivendor sections --}}
+                        <legend><i class="mr-3 mdi mdi-paperclip"></i>{{ trans('lang.order_attachment_setting') }}</legend>
+                        <div class="form-group row width-50">
+                            <label class="col-3 control-label" for="order_attachment_mode">{{ trans('lang.order_attachment_setting') }}</label>
+                            <div class="col-7">
+                                <select id="order_attachment_mode" class="form-control">
+                                    <option value="off">{{ trans('lang.order_attachment_off') }}</option>
+                                    <option value="optional" selected>{{ trans('lang.order_attachment_optional_opt') }}</option>
+                                    <option value="required">{{ trans('lang.order_attachment_required_opt') }}</option>
+                                </select>
+                                <div class="form-text text-muted">{{ trans('lang.order_attachment_setting_help') }}</div>
+                            </div>
+                        </div>
+                    </fieldset>
                     <fieldset id="food_delivery_set" style="display:none">
                         <legend>{{ trans('lang.food_delivery_feature') }}</legend>
                         <div class="form-group row width-100">
@@ -407,6 +421,7 @@
                     if (section.is_product_details) {
                         $("#is_product_details").prop('checked', true);
                     }
+                    $('#order_attachment_mode').val(['off', 'optional', 'required'].indexOf(section.orderAttachment) !== -1 ? section.orderAttachment : 'optional');   // F52
                     var isEligibleOnLoad = (
                         section.serviceTypeFlag == "delivery-service" ||
                         section.serviceTypeFlag == "ecommerce-service" ||
@@ -594,6 +609,9 @@
                          * region, which keeps existing sections working. */
                         'regionIds': getRegionAssignment(),
                     };
+                    if (spideliAttachmentEligibleNow()) {   // F52
+                        sectionData.orderAttachment = $('#order_attachment_mode').val() || 'optional';
+                    }
                     if (isDeliveryCustomizationEligible) {
                         sectionData.is_delivery_charge_customization = is_delivery_charge_customization;
                     } else {
@@ -828,5 +846,12 @@
             var modal = $(this);
             modal.find('#themeImage').attr('src', '');
         });
-    </script>
+    
+        /* F52: the attached document setting, for e-commerce and multivendor sections only */
+        function spideliAttachmentEligibleNow() {
+            var t = $('#service_type').val(), f = $('#service_type option:selected').attr('flag');
+            return f === 'delivery-service' || f === 'ecommerce-service' || t === 'Multivendor Delivery Service' || t === 'Ecommerce Service';
+        }
+        $('#service_type').on('change', function () { $('#order_attachment_set').toggle(spideliAttachmentEligibleNow()); });
+</script>
 @endsection

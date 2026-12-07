@@ -3777,5 +3777,13 @@ Format accepté : MP3',
     'legal_state_uses_customers' => 'utilise le texte Clients',
     'legal_state_own' => 'texte propre',
     'legal_customers_required' => 'Le texte Clients est obligatoire.',
+    // F52: the attached document of an order
+    'order_attachment' => 'Document joint',
+    'order_attachment_open' => 'Ouvrir',
+    'order_attachment_setting' => 'Document joint à la commande',
+    'order_attachment_off' => 'Désactivé : non demandé',
+    'order_attachment_optional_opt' => 'Facultatif',
+    'order_attachment_required_opt' => 'Obligatoire',
+    'order_attachment_setting_help' => 'Une photo ou un PDF joint par le client à la commande (5 Mo au maximum), par exemple une ordonnance pour une pharmacie. Le magasin le voit sur la commande.',
 ];
 ?>
