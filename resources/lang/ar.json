@@ -2104,5 +2104,9 @@
     "Section": "القسم",
     "Choose the section": "اختر القسم",
     "The brand is shown only in this section (website, apps, product forms).": "تظهر العلامة التجارية في هذا القسم فقط (الموقع والتطبيقات ونماذج المنتجات).",
-    "Choose the section of this brand.": "اختر قسم هذه العلامة التجارية."
+    "Choose the section of this brand.": "اختر قسم هذه العلامة التجارية.",
+    "The card is offered, bought and redeemed only in these regions, in their currency.": "تُعرض البطاقة وتُشترى وتُستبدل في هذه المناطق فقط، بعملتها.",
+    "Choose at least one region for this gift card.": "اختر منطقة واحدة على الأقل لبطاقة الهدية هذه.",
+    "All regions (not set)": "كل المناطق (غير محدد)",
+    "Select the regions": "اختر المناطق"
 }

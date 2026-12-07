@@ -498,3 +498,26 @@ ul.rating {
 .event-select2-box .select2-container--default .select2-selection--single .select2-selection__arrow {
     height: 36px;
 }
+
+/* ---- Gift card Regions select2 (F45, 7 Dec 2026) ----
+   The same theme rules as the Service Group and Assign Driver select2s above (the global .select2.select2-container pulls any
+   select2 out of flow at ~116 px, and __rendered max-width truncates it): undone here for the gift card Regions field. Match
+   .select2.select2-container only, never the bare .select2-container (the dropdown wrapper). */
+.gift-regions-box .select2.select2-container {
+    position: relative !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: auto !important;
+    width: 100% !important;
+}
+
+.gift-regions-box .select2.select2-container .select2-selection--multiple {
+    min-height: 38px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.gift-regions-box .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    max-width: none !important;
+}
+

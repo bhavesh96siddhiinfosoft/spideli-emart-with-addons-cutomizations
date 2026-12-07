@@ -61,6 +61,7 @@
                                     <?php }?>               
                                     <th>{{trans('lang.giftcard_info')}}</th>
                                     <th>{{trans('lang.expires_in')}}</th>
+                                    <th>{{ __('Regions') }}</th>
                                     <th>{{trans('lang.status')}}</th>
                                     <th>{{trans('lang.actions')}}</th>
                                     </tr>
@@ -94,6 +95,7 @@
     var offest = 1;
     var pagesize = 10;
     var ref = database.collection('gift_cards');
+    var giftRegionNames = {};   // F45
     var append_list = '';
     var placeholderImage = '';
     var placeholder = database.collection('settings').doc('placeHolderImage');
@@ -115,6 +117,13 @@
         append_list.innerHTML = '';
         ref.get().then(async function (snapshots) {
             var html = '';
+            // F45: the region names, and only the cards of the regions in scope (header region / the admin's regions)
+            var rs = await database.collection('regions').get();
+            rs.docs.forEach(function (d) { giftRegionNames[d.id] = (d.data() || {}).name || d.id; });
+            snapshots = { docs: snapshots.docs.filter(function (d) {
+                var ids = (d.data() || {}).regionIds;
+                return !Array.isArray(ids) || ids.length === 0 || typeof anyRegionInScope !== 'function' || anyRegionInScope(ids);
+            }) };
 
             html = await buildHTML(snapshots);
              $(function () {
@@ -128,7 +137,7 @@
             var table = $('#giftCardTable').DataTable({
                     order: [],
                     columnDefs: [
-                        { orderable: false, targets: (checkDeletePermission==true) ? [0,3,4] : [0,2,3] },
+                        { orderable: false, targets: (checkDeletePermission==true) ? [0,4,5] : [0,3,4] },   // F45: + Regions
 
                     ],
                     "language": datatableLang,
@@ -185,6 +194,10 @@
         }
         
         html = html + '<td>'+val.expiryDay+' Days</td>';
+        // F45: the card's regions
+        var gr = Array.isArray(val.regionIds) && val.regionIds.length ? val.regionIds.map(function (r) { return $('<span>').text(giftRegionNames[r] || r).html(); }).join(', ')
+            : '<span class="text-warning">' + $('<span>').text(@json(__('All regions (not set)'))).html() + '</span>';
+        html = html + '<td>' + gr + '</td>';
         if (val.isEnable) {
             html = html + '<td><label class="switch"><input type="checkbox" checked id="' + val.id + '" name="isActive"><span class="slider round"></span></label></td>';
         } else {

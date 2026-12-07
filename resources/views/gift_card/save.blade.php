@@ -68,6 +68,15 @@
                                 </div>
                             </div>
 
+                            {{-- F45 (client, 7 Dec 2026): a gift card is offered only in the regions ticked here --}}
+                            <div class="form-group row width-100">
+                                <label class="col-3 control-label">{{ __('Regions') }}<span class="required-field"></span></label>
+                                <div class="col-7 gift-regions-box">
+                                    <select id="gift_regions" class="form-control" multiple></select>
+                                    <div class="form-text text-muted">{{ __('The card is offered, bought and redeemed only in these regions, in their currency.') }}</div>
+                                </div>
+                            </div>
+
                             <div class="form-group row width-100">
                                 <label class="col-3 control-label">{{trans('lang.expiry_day')}}</label>
                                 <div class="col-7">
@@ -130,8 +139,45 @@
                     placeholderImage = placeholderImageData.image;
                 })
 
+                /* F45: the regions. An admin tied to regions sees only theirs; the card's other regions (set by
+                 * another admin) are kept when saving. */
+                var giftOtherRegions = [];
+                function loadGiftRegions(selected) {
+                    selected = Array.isArray(selected) ? selected : [];
+                    return database.collection('regions').get().then(function (snap) {
+                        var rows = [];
+                        snap.docs.forEach(function (d) {
+                            var r = d.data() || {};
+                            var allowed = (typeof isRegionAllowed === 'function') ? isRegionAllowed(d.id) : true;
+                            if (!allowed) {
+                                if (selected.indexOf(d.id) !== -1) { giftOtherRegions.push(d.id); }
+                                return;
+                            }
+                            if (r.publish === false && selected.indexOf(d.id) === -1) { return; }
+                            rows.push({ id: d.id, name: r.name || d.id });
+                        });
+                        rows.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+                        // a select2 multi-select, as the admin users' Regions (its theme fix: .gift-regions-box in admin.css)
+                        var $sel = $('#gift_regions').empty();
+                        rows.forEach(function (r) {
+                            $sel.append($('<option></option>').attr('value', r.id).text(r.name).prop('selected', selected.indexOf(r.id) !== -1));
+                        });
+                        $sel.select2({placeholder: @json(__('Select the regions')), width: '100%'});
+                    });
+                }
+                function giftSelectedRegions() {
+                    return $('#gift_regions').val() || [];
+                }
+                function giftRegionIds() {
+                    var ids = giftSelectedRegions();
+                    return ids.concat(giftOtherRegions.filter(function (x) { return ids.indexOf(x) === -1; }));
+                }
+
 
                 $(document).ready(function () {
+                    if (requestId == '') {
+                        loadGiftRegions((typeof activeRegionIds === 'function') ? activeRegionIds() : []);   // F45: starts on the header's region
+                    }
                     if (requestId != '') {
                         var ref = database.collection('gift_cards').where('id', '==', id);
                         jQuery("#data-table_processing").show();
@@ -144,6 +190,7 @@
                                     $("#status").prop('checked', true);
                                 }
                                 $('#expiry').val(data.expiryDay);
+                                await loadGiftRegions(data.regionIds || []);   // F45
                                 if (data.image && data.image != '') {
                                     photo = data.image;
                                     oldImagePath = data.image;
@@ -203,6 +250,12 @@
                         $(".error_top").append("<p>{{trans('lang.expiry_day_in_positive_no')}}</p>");
                         window.scrollTo(0, 0);
                         return false;
+                    } else if (!giftSelectedRegions().length) {   // F45
+                        $(".error_top").show();
+                        $(".error_top").html("");
+                        $(".error_top").append($('<p>').text(@json(__('Choose at least one region for this gift card.'))));
+                        window.scrollTo(0, 0);
+                        return false;
                     } else {
                         jQuery("#data-table_processing").show();
                         storeImageData().then(IMG => {
@@ -213,6 +266,7 @@
                                     'expiryDay': expiryDay,
                                     'isEnable': status,
                                     'image': IMG,
+                                    'regionIds': giftRegionIds(),   // F45
                                     'createdAt': createdAt
                                 }).then(function (result) {
                                     jQuery("#data-table_processing").hide();
@@ -230,7 +284,8 @@
                                     'message': message,
                                     'expiryDay': expiryDay,
                                     'isEnable': status,
-                                    'image': IMG
+                                    'image': IMG,
+                                    'regionIds': giftRegionIds()   // F45
                                 }).then(function (result) {
                                     jQuery("#data-table_processing").hide();
                                     $(".success_top").show();
