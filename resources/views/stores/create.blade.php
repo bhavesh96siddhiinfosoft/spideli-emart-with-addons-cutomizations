@@ -161,6 +161,8 @@
                                 </div>
                             </fieldset>
 
+                            @include('partials.store_logo')
+
                             <fieldset>
                                 <legend>{{ trans('lang.gallery') }}</legend>
 
@@ -1437,6 +1439,15 @@
 
 
 
+                var storeLogo;   // F46: the company logo
+                try {
+                    storeLogo = await SpideliStoreLogo.value(storageRef);
+                } catch (logoError) {
+                    jQuery("#data-table_processing").hide();
+                    $(".error_top").show().html("").append("<p>{{ trans('lang.store_logo_upload_error') }}</p>");
+                    window.scrollTo(0, 0);
+                    return;
+                }
                 await storeImageData().then(async (IMG) => {
                     await storeGalleryImageData().then(async (GalleryIMG) => {
                         await storeMenuImageData().then(async (MenuIMG) => {
@@ -1476,6 +1487,7 @@
                                     'id': vendor_id,
                                     'filters': filters_new,
                                     'photos': GalleryIMG,
+                                    'logo': storeLogo,   // F46
                                     'author': user_id,
                                     'authorName': name,
                                     'authorProfilePic': IMG.ownerImage,

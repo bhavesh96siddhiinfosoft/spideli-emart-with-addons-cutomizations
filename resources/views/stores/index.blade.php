@@ -557,13 +557,14 @@
             actionHtml = actionHtml + '</span>';
             html.push(actionHtml);
             var storeVerifiedIcon = (val.ownerDeleted === true || authorGone[val.author]) ? spideliDeletedBadge() : spideliVerifiedBadge(val.isDocumentVerify === true || (val.author && authorVerifiedMap[val.author] === true));
-            if (val.photo != '') {
+            if (val.photo != '' || val.logo) {
                 if (val.photo) {
                     photo = val.photo;
                 } else {
                     photo = placeholderImage;
                 }
-                html.push('<img alt="" width="100%" style="width:70px;height:70px;" src="' + photo + '" onerror="this.onerror=null;this.src=\'' + placeholderImage + '\'" alt="image">' + '<a href="' + route_view + '" class="redirecttopage left_space">' + val.title + '</a>' + storeVerifiedIcon);
+                if (val.logo) { photo = val.logo; }   // F46: the company logo when the store has one
+                html.push('<img alt="" width="100%" style="width:70px;height:70px;' + (val.logo ? 'object-fit:contain;' : '') + '" src="' + photo + '" onerror="this.onerror=null;this.src=\'' + placeholderImage + '\'" alt="image">' + '<a href="' + route_view + '" class="redirecttopage left_space">' + val.title + '</a>' + storeVerifiedIcon);
             } else {
                 html.push('<img alt="" width="100%" style="width:70px;height:70px;" src="' + placeholderImage + '" alt="image">' + '<a href="' + route_view + '" class="redirecttopage left_space">' + val.title + '</a>' + storeVerifiedIcon);
             }

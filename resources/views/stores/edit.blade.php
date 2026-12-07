@@ -166,6 +166,8 @@
 
                                 @include('partials.product_service_commission', ['note' => trans('lang.psc_note_store')])
 
+                                @include('partials.store_logo')
+
                                 <fieldset>
                                     <legend>{{ trans('lang.gallery') }}</legend>
 
@@ -1141,6 +1143,7 @@
 
                 }
 
+                SpideliStoreLogo.set(vendor.logo);   // F46
                 vendor_photos = vendor.photos;
                 var photos = '';
                 var menuCardPhotos = '';
@@ -1739,6 +1742,15 @@
                     jQuery("#data-table_processing").show();
 
                     coordinates = new firebase.firestore.GeoPoint(latitude, longitude);
+                    var storeLogo;   // F46: the company logo
+                    try {
+                        storeLogo = await SpideliStoreLogo.value(storageRef);
+                    } catch (logoError) {
+                        jQuery("#data-table_processing").hide();
+                        $(".error_top").show().html("").append("<p>{{ trans('lang.store_logo_upload_error') }}</p>");
+                        window.scrollTo(0, 0);
+                        return;
+                    }
                     await storeImageData().then(async (IMG) => {
                         await storeGalleryImageData().then(async (GalleryIMG) => {
                             await storeMenuImageData().then(async (MenuIMG) => {
@@ -1751,6 +1763,7 @@
                                     'location': address,
                                     'photo': (Array.isArray(GalleryIMG) && GalleryIMG.length > 0) ? GalleryIMG[0] : null,
                                     'photos': GalleryIMG,
+                                    'logo': storeLogo,
                                     'categoryID': cuisines,
                                     'phonenumber': phonenumber,
                                     'categoryTitle': categoryTitle,
@@ -1770,7 +1783,8 @@
                                     'zoneId': zoneId,
                                     'regionId': storeRegionId,
                                     'packagingCharge': packagingCharge ? packagingCharge : '0'
-                                }).then(function(result) {
+                                }).then(async function(result) {
+                                    await SpideliStoreLogo.saved(storage, "{{ env('FIREBASE_STORAGE_BUCKET') }}");   // F46
                                     if (story_vedios.length > 0 || story_thumbnail != '') {
                                         if (story_vedios.length > 0 && story_thumbnail == '') {
 

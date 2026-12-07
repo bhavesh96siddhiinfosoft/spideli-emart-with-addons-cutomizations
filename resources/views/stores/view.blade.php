@@ -1042,7 +1042,10 @@
                     }
 
                     var image = "";
-                    if (vendor.photo) {
+                    if (vendor.logo) {   // F46: the company logo, square
+                        image = '<img width="200px" height="200px" style="object-fit:contain;background:#fff" src="' + vendor.logo +
+                            '" onerror="this.onerror=null;this.src=\'' + placeholderImage + '\'" alt="{{ trans('lang.store_logo') }}">';
+                    } else if (vendor.photo) {
                         if (vendor.photo) {
                             photo = vendor.photo;
                         } else {

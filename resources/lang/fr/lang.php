@@ -3758,5 +3758,13 @@ Format accepté : MP3',
     'net_unknown' => 'Nous n\'avons pas pu confirmer le versement. Il a peut-être été envoyé. Vérifiez auprès de la passerelle de paiement avant de payer à nouveau.',
     'net_payout_again' => 'Un paiement de ce versement a déjà été envoyé ou n\'a pas pu être confirmé. Vérifiez d\'abord auprès de la passerelle : payer à nouveau peut le payer deux fois. Payer à nouveau ?',
     'deleted_account' => 'Compte supprimé',
+    // F46: the store's company logo
+    'store_logo' => 'Logo de l\'entreprise',
+    'store_logo_help' => 'JPG, PNG ou WEBP, 2 Mo au maximum. Affiché en carré sur le profil du magasin.',
+    'store_logo_none' => 'Pas encore de logo',
+    'store_logo_remove' => 'Retirer le logo',
+    'store_logo_type_error' => 'Le logo doit être une image JPG, PNG ou WEBP.',
+    'store_logo_size_error' => 'Le logo ne doit pas dépasser 2 Mo.',
+    'store_logo_upload_error' => 'Le logo n\'a pas pu être envoyé. Veuillez réessayer.',
 ];
 ?>
