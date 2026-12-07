@@ -10,7 +10,11 @@
     $missing = array_keys(array_filter($required, function ($s) { return $s !== 'accepted'; }));
     $p = $project ?? [];
 @endphp
-<div class="page-wrapper finance-page">
+<div class="page-wrapper finance-page financing-show">
+    {{-- F42 (client, 7 Dec 2026): the theme lays the page out as a table (.vendor_payout_create {display: table}), which grows with its widest row: the
+         Decision row (amount, institution, note, Approve) and the documents' Accept / Reject went past the card. As F31 did for the tontine page:
+         the page fits the card, and a row of fields wraps onto a second line instead of overflowing. --}}
+    <style>.financing-show fieldset{min-width:0;max-width:100%}.financing-show .row.vendor_payout_create{display:block;max-width:100%}.financing-show .form-group.row.width-100{width:100%}.financing-show form.d-flex,.financing-show form .d-flex{flex-wrap:wrap;row-gap:8px}.financing-show form .form-control{flex:1 1 200px;min-width:0;width:auto}.financing-show form .finance-amount-box{flex:0 0 200px;min-width:0}.financing-show form .finance-amount-box .form-control{width:100%}.financing-show table td form{min-width:260px}</style>
     @include('finance._top', ['pageTitle' => __('Financing') . ': ' . ($a['projectName'] ?? ''), 'tab' => 'financing'])
     <div class="container-fluid">
         @if ($lockedBy)<div class="alert alert-warning">{{ __('Another admin is working on this application:') }} {{ $lockedBy }}</div>@endif
