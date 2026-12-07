@@ -2100,5 +2100,9 @@
     "Say how it will be paid.": "اذكر طريقة الدفع.",
     "Start the review first.": "ابدأ المراجعة أولًا.",
     "Approve it first, choosing how it will be paid.": "وافق عليه أولًا مع اختيار طريقة الدفع.",
-    "The review of this request is already started.": "بدأت مراجعة هذا الطلب بالفعل."
+    "The review of this request is already started.": "بدأت مراجعة هذا الطلب بالفعل.",
+    "Section": "القسم",
+    "Choose the section": "اختر القسم",
+    "The brand is shown only in this section (website, apps, product forms).": "تظهر العلامة التجارية في هذا القسم فقط (الموقع والتطبيقات ونماذج المنتجات).",
+    "Choose the section of this brand.": "اختر قسم هذه العلامة التجارية."
 }
