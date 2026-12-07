@@ -3574,5 +3574,16 @@ return [
     'store_logo_type_error' => 'يجب أن يكون الشعار صورة JPG أو PNG أو WEBP.',
     'store_logo_size_error' => 'يجب ألا يتجاوز حجم الشعار 2 ميغابايت.',
     'store_logo_upload_error' => 'تعذر رفع الشعار. يرجى المحاولة مرة أخرى.',
+    // F51: Terms and Privacy per app
+    'legal_per_app_help' => 'لكل تطبيق نصه الخاص. علامة التبويب الفارغة تعرض نص العملاء في ذلك التطبيق.',
+    'legal_for_customers' => 'العملاء',
+    'legal_for_drivers' => 'السائقون',
+    'legal_for_stores' => 'المتاجر',
+    'legal_for_providers' => 'مقدمو الخدمات',
+    'legal_customers_note' => 'تطبيق العملاء والموقع. ويُعرض أيضًا في التطبيقات الأخرى ما دامت علامات التبويب الخاصة بها فارغة.',
+    'legal_empty_note' => 'اتركه فارغًا لعرض نص العملاء في هذا التطبيق.',
+    'legal_state_uses_customers' => 'يستخدم نص العملاء',
+    'legal_state_own' => 'نص خاص',
+    'legal_customers_required' => 'نص العملاء مطلوب.',
 ];
 ?>

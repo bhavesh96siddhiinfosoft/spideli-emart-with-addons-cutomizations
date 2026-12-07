@@ -3766,5 +3766,16 @@ Format accepté : MP3',
     'store_logo_type_error' => 'Le logo doit être une image JPG, PNG ou WEBP.',
     'store_logo_size_error' => 'Le logo ne doit pas dépasser 2 Mo.',
     'store_logo_upload_error' => 'Le logo n\'a pas pu être envoyé. Veuillez réessayer.',
+    // F51: Terms and Privacy per app
+    'legal_per_app_help' => 'Chaque application a son propre texte. Un onglet laissé vide affiche le texte Clients dans cette application.',
+    'legal_for_customers' => 'Clients',
+    'legal_for_drivers' => 'Chauffeurs',
+    'legal_for_stores' => 'Magasins',
+    'legal_for_providers' => 'Prestataires',
+    'legal_customers_note' => 'L\'application client et le site web. Aussi affiché par les autres applications tant que leur onglet est vide.',
+    'legal_empty_note' => 'Laissez vide pour afficher le texte Clients dans cette application.',
+    'legal_state_uses_customers' => 'utilise le texte Clients',
+    'legal_state_own' => 'texte propre',
+    'legal_customers_required' => 'Le texte Clients est obligatoire.',
 ];
 ?>

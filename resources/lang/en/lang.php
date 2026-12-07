@@ -3764,5 +3764,16 @@ return [
     'store_logo_type_error' => 'The logo must be a JPG, PNG or WEBP image.',
     'store_logo_size_error' => 'The logo must be 2 MB or less.',
     'store_logo_upload_error' => 'The logo could not be uploaded. Please try again.',
+    // F51: Terms and Privacy per app
+    'legal_per_app_help' => 'Each app has its own text. A tab left empty shows the Customers text in that app.',
+    'legal_for_customers' => 'Customers',
+    'legal_for_drivers' => 'Drivers',
+    'legal_for_stores' => 'Stores',
+    'legal_for_providers' => 'Providers',
+    'legal_customers_note' => 'The customer app and the website. Also shown by the other apps while their tab is empty.',
+    'legal_empty_note' => 'Leave it empty to show the Customers text in this app.',
+    'legal_state_uses_customers' => 'uses the Customers text',
+    'legal_state_own' => 'own text',
+    'legal_customers_required' => 'The Customers text is required.',
 ];
 ?>
