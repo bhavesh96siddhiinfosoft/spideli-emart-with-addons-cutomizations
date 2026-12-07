@@ -22,6 +22,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('app:cab-schedule-ride')->everyMinute();
         // Spideli Finance (Phase C): loans, tontines, savings - demo records are skipped.
         $schedule->command('finance:daily')->dailyAt('06:00')->withoutOverlapping();
+        // F47: exchange rates from fxapi.app, every hour (does nothing while the feed is off)
+        $schedule->command('finance:rates')->hourlyAt(5)->withoutOverlapping();
         $schedule->command('finance:close-votes')->hourly()->withoutOverlapping();
         // Point 104: driver bonuses and levels - twice a day, so a region in another time zone has its
         // finished week / month closed within about 12 hours. Only regions switched on in Bonus settings.

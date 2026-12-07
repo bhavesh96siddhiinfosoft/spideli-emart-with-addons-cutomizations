@@ -9,6 +9,58 @@
     @include('finance._top', ['pageTitle' => __('Markets and content'), 'tab' => 'content'])
     <div class="container-fluid">
         @include('finance.content._tabs')
+        {{-- F47: rates fetched automatically from fxapi.app --}}
+        @php
+            $feedOn = ($feed['enabled'] ?? false) === true;
+            $feedStatus = ['ok' => __('all posted'), 'partial' => __('some not posted'), 'failed' => __('nothing posted'), 'nothing' => __('no rate needed')];
+            $healthLabel = ['ok' => [__('usable'), 'finance-badge-ok'], 'soon' => [__('expires soon'), 'finance-badge-no'],
+                'old' => [__('too old: conversions refused'), 'finance-badge-no'], 'missing' => [__('no rate: conversions refused'), 'finance-badge-no']];
+        @endphp
+        <div class="card border mb-4" id="fx-feed"><div class="card-body">
+            <div class="d-flex justify-content-between flex-wrap align-items-start">
+                <div class="mr-3 mb-2" style="max-width:780px">
+                    <h4 class="h5 mb-1">{{ __('Automatic rates from fxapi.app') }}
+                        @if ($feedOn)<span class="finance-badge-ok">{{ __('On: every hour') }}</span>@else<span class="finance-badge-no">{{ __('Off') }}</span>@endif</h4>
+                    <p class="finance-help mb-1">{{ __('Every hour the panel fetches from fxapi.app the rates the finance regions need (the convertible currencies of the wallet and the exchange rates shown to customers) and posts them like a rate posted here. A fixed rate is kept. A rate that moved more than 20 % in a week is not posted: post it by hand if it is right.') }}</p>
+                    <p class="mb-0 text-dark-2">{{ __('Last fetch') }}:
+                        @if (($feed['lastRunAt'] ?? null) instanceof \DateTimeInterface)
+                            <strong>{{ $fmt($feed['lastRunAt']) }}</strong>, {{ $feedStatus[$feed['lastStatus'] ?? ''] ?? ($feed['lastStatus'] ?? '') }}
+                            ({{ (int)($feed['lastPosted'] ?? 0) }} / {{ (int)($feed['lastNeeded'] ?? 0) }} {{ __('posted') }})
+                        @else {{ __('never') }} @endif</p>
+                </div>
+                @if ($canManage)
+                <div class="text-nowrap">
+                    <form method="POST" action="{{ route('finance.content.rates.feed', $feedOn ? 'off' : 'on') }}" class="d-inline"
+                          @if ($feedOn) onsubmit="return confirm('{{ __('Stop fetching rates from fxapi.app? Conversions stop when the rates get too old.') }}')" @endif>@csrf
+                        <button class="btn btn-sm {{ $feedOn ? 'btn-outline-danger' : 'btn-primary' }}">{{ $feedOn ? __('Turn off') : __('Turn on') }}</button></form>
+                    <form method="POST" action="{{ route('finance.content.rates.feed', 'run') }}" class="d-inline ml-1">@csrf
+                        <button class="btn btn-sm btn-outline-primary">{{ __('Fetch now') }}</button></form>
+                </div>
+                @endif
+            </div>
+            @if (!empty($feed['lastProblems']))
+                <ul class="text-danger small mb-2 mt-2">@foreach ((array)$feed['lastProblems'] as $problem)<li>{{ $problem }}</li>@endforeach</ul>
+            @endif
+            <h5 class="h6 mt-3">{{ __('The rates the regions need') }}</h5>
+            <table class="table table-bordered table-sm mb-0">
+                <thead><tr><th>{{ __('Currencies') }}</th><th>{{ __('Needed for') }}</th><th>{{ __('Newest rate') }}</th><th>{{ __('Source') }}</th><th>{{ __('Observed') }}</th><th>{{ __('State') }}</th></tr></thead>
+                <tbody>
+                @forelse ($health as $h)
+                    @php [$hl, $hc] = $healthLabel[$h['state']] ?? [$h['state'], '']; [$hf, $ht] = $h['pair'] ? explode('_', $h['pair']) : ['', '']; @endphp
+                    <tr>
+                        <td>{{ implode(' – ', $h['currencies']) }}</td>
+                        <td class="small">{{ implode(', ', $h['for']) }}</td>
+                        <td class="finance-amount">@if ($h['pair'])1 {{ $hf }} = {{ \App\Finance\FxFeed::show($h['rate']) }} {{ $ht }}@else — @endif</td>
+                        <td>{{ $h['source'] }} @if ($h['fixed'])<span class="finance-badge-ok">{{ __('fixed: kept') }}</span>@endif</td>
+                        <td>{{ $fmt($h['observedAt']) }}</td>
+                        <td><span class="{{ $hc }}">{{ $hl }}</span></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="text-muted">{{ __('No finance region offers conversion or exchange rates.') }}</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div></div>
         <div class="card border mb-4">
             <div class="card-header border-0">
                 <p class="mb-0 text-dark-2">{{ __('Customers convert money between currencies at the newest rate of a pair (or its inverse). A rate older than') }} <strong>{{ $maxAge }} h</strong>

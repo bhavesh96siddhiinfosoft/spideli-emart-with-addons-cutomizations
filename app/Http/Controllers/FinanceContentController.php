@@ -6,6 +6,7 @@ use App\Finance\Content;
 use App\Finance\FinanceException;
 use App\Finance\Firestore;
 use App\Finance\FirestoreError;
+use App\Finance\FxFeed;
 use App\Finance\Regions;
 use Illuminate\Http\Request;
 
@@ -78,8 +79,10 @@ class FinanceContentController extends Controller
                     $fixed[$f['id']] = $f['data'];
                 }
             }
-            return view('finance.content.rates', ['tab' => 'rates', 'latest' => $content->latestRates(), 'fixed' => $fixed,
-                'maxAge' => $this->maxRateAge(), 'canManage' => $manage]);
+            $latest = $content->latestRates();
+            $feed = new FxFeed($this->db());   // F47
+            return view('finance.content.rates', ['tab' => 'rates', 'latest' => $latest, 'fixed' => $fixed,
+                'maxAge' => $this->maxRateAge(), 'canManage' => $manage, 'feed' => $feed->state(), 'health' => $feed->health($latest)]);
         }
         $s = self::kind($kind);
         $rows = $this->db()->query($s['collection'], [], [], 1000);
@@ -211,6 +214,29 @@ class FinanceContentController extends Controller
             return back()->with('success', __('Rate posted.') . ($request->boolean('fixed') ? ' ' . __('It will be re-posted every morning.') : ''));
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', $this->failure($e));
+        }
+    }
+
+    /** F47: the fxapi.app feed: on / off, or fetch the needed rates now. */
+    public function rateFeed($action)
+    {
+        try {
+            $feed = new FxFeed($this->db());
+            $user = auth()->user();
+            $by = $user ? (string)$user->email : 'admin';
+            if ($action === 'run') {
+                $r = $feed->run(true, 'admin:' . $by);
+                $msg = $r['status'] === 'nothing' ? __('No region needs an exchange rate (conversion and exchange rates are off).')
+                    : __(':n rate(s) posted from fxapi.app.', ['n' => count($r['posted'])]);
+                if ($r['fixed']) {
+                    $msg .= ' ' . __('Fixed rates kept: :pairs.', ['pairs' => implode(', ', $r['fixed'])]);
+                }
+                return back()->with($r['problems'] && !$r['posted'] ? 'error' : 'success', $msg . ($r['problems'] ? ' ' . implode(' ', $r['problems']) : ''));
+            }
+            $feed->setEnabled($action === 'on', $by);
+            return back()->with('success', $action === 'on' ? __('Rates will be fetched from fxapi.app every hour.') : __('Rates are no longer fetched from fxapi.app.'));
+        } catch (\Throwable $e) {
+            return back()->with('error', $this->failure($e));
         }
     }
 

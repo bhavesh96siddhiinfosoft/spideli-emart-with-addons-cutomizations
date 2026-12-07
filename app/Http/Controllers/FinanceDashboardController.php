@@ -76,6 +76,15 @@ class FinanceDashboardController extends Controller
             $missing = (new \App\Finance\Reconciliation($this->db()))->missing((new Regions($this->db()))->financeCurrencies(), 7, $tz);
             $add(__('Payments'), __('Days not reconciled (last 7)'), array_sum(array_map('count', $missing)), route('finance.reconciliation'));
         }
+        if ($can('finance.content')) {
+            // F47: currency pairs the regions need whose rate is missing, too old (conversions refused) or expiring within 12 h
+            try {
+                $rates = array_filter((new \App\Finance\FxFeed($this->db()))->health(), function ($h) { return $h['state'] !== 'ok'; });
+                $add(__('Payments'), __('Exchange rates missing or expiring'), count($rates), route('finance.content', ['tab' => 'rates']), true);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
         if ($can('finance.groups')) {
             $add(__('Groups and loans'), __('Savings withdrawals to decide'), $this->waiting('savings_withdrawals', [['status', '==', 'requested']], 'userId'), route('finance.savings'));
             $add(__('Groups and loans'), __('Tontine payouts to approve'), $this->waiting('tontine_payouts', [['status', '==', 'pending_approval']], 'beneficiaryUserId'), route('finance.tontines'));

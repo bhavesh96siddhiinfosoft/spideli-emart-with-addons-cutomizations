@@ -1298,6 +1298,8 @@ Route::middleware(['permission:finance-content,finance.content.manage'])->group(
     Route::post('finance/content/{kind}/{id}/edit', [App\Http\Controllers\FinanceContentController::class, 'save'])->name('finance.content.update')->where('kind', 'indicators|securities|ipos|collections|news|billers');
     Route::post('finance/content/rates', [App\Http\Controllers\FinanceContentController::class, 'rateAdd'])->name('finance.content.rates.add');
     Route::post('finance/content/rates/{pair}/unfix', [App\Http\Controllers\FinanceContentController::class, 'rateUnfix'])->name('finance.content.rates.unfix');
+    // F47: the fxapi.app feed: turn on / off, fetch now
+    Route::post('finance/content/rates-feed/{action}', [App\Http\Controllers\FinanceContentController::class, 'rateFeed'])->name('finance.content.rates.feed')->where('action', 'on|off|run');
     Route::post('finance/content/import/{what}', [App\Http\Controllers\FinanceContentController::class, 'import'])->name('finance.content.import')->where('what', 'indicators|rates|prices');
 });
 
