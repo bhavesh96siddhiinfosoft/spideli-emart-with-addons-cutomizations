@@ -42,6 +42,9 @@ class Loans
 
     private function setStatus(Transaction $t, array $l, $status, array $extra, $action, $reason = '')
     {
+        if (($l['status'] ?? '') === 'voting' && $status !== 'voting') {
+            $extra['voterAssessment'] = Value::delete();   // F49: the members see it only while they vote
+        }
         $t->update('loan_applications/' . $l['id'], ['status' => $status, 'updatedAt' => Value::serverTimestamp()] + $extra);
         // F25: the anonymous copy lenders see (loan_offers, written by the app) follows the panel's decisions.
         if (!empty($this->offers[$l['id']])) {
@@ -191,8 +194,43 @@ class Loans
     }
 
     /**
+     * F49 (client, 7 Dec 2026): what the group's voters see of the borrower's credit assessment before voting - the score,
+     * the band and the reasons (label, positive / negative), never the detail lines. From the assessment saved in the review
+     * (source "review"), else the borrower's credit score (source "score"); null when there is neither.
+     */
+    public static function voterView(?array $assessment = null, ?array $score = null)
+    {
+        [$source, $d] = $assessment && isset($assessment['score']) ? ['review', $assessment] : ($score && isset($score['score']) ? ['score', $score] : [null, null]);
+        if (!$source) {
+            return null;
+        }
+        $factors = [];
+        foreach ((array)($d['factors'] ?? []) as $f) {
+            $label = trim((string)($f['label'] ?? ''));
+            if ($label !== '') {
+                $factors[] = ['label' => $label, 'impact' => ($f['impact'] ?? '') === 'negative' ? 'negative' : 'positive'];
+            }
+        }
+        $view = ['score' => (int)$d['score'], 'band' => trim((string)($d['band'] ?? '')) ?: CreditScores::band((int)$d['score']), 'factors' => $factors, 'source' => $source];
+        $at = $d['assessedAt'] ?? ($d['updatedAt'] ?? null);
+        if ($at instanceof \DateTimeInterface || $at instanceof Value) {
+            $view['assessedAt'] = $at;
+        }
+        return $view;
+    }
+
+    /** F49: the voter view of a loan's borrower, read in the transaction. */
+    private function voterAssessment(Transaction $t, array $l)
+    {
+        $a = $t->get('credit_assessments/' . $l['id']);
+        $s = $t->get('credit_scores/' . ($l['borrowerId'] ?? ''));
+        return self::voterView($a ? $a['data'] : null, $s ? $s['data'] : null);
+    }
+
+    /**
      * Opens the vote for $hours. The eligible voters are those still active
      * members of the group (minus the borrower); there must be at least one.
+     * F49: the vote carries the borrower's credit assessment (voterAssessment); no assessment, no vote.
      */
     public function openVote($loanId, $hours)
     {
@@ -213,8 +251,12 @@ class Loans
             if (!$voters) {
                 throw new FinanceException('loan_no_voters', 'No eligible voter is still a member of the group.');
             }
+            $view = $this->voterAssessment($t, $l);   // F49
+            if (!$view) {
+                throw new FinanceException('no_assessment', 'Save a credit assessment first: the group members see it before they vote.');
+            }
             $ends = (new \DateTimeImmutable())->modify('+' . $hours . ' hours');
-            $this->setStatus($t, $l, 'voting', ['votingEndsAt' => Value::timestamp($ends), 'eligibleVoterIds' => $voters], 'loan.open_vote');
+            $this->setStatus($t, $l, 'voting', ['votingEndsAt' => Value::timestamp($ends), 'eligibleVoterIds' => $voters, 'voterAssessment' => $view], 'loan.open_vote');
             return array_merge($l, ['eligibleVoterIds' => $voters]);
         });
     }
@@ -405,6 +447,9 @@ class Loans
             $old = $t->get('credit_assessments/' . $loanId);
             $doc = ['loanId' => $loanId, 'borrowerId' => $l['borrowerId'], 'score' => $score, 'band' => trim($band), 'factors' => $factors, 'assessedAt' => Value::serverTimestamp()];
             $t->set('credit_assessments/' . $loanId, $doc);
+            if (($l['status'] ?? '') === 'voting') {   // F49: during the vote, the members see the new assessment
+                $t->update('loan_applications/' . $loanId, ['voterAssessment' => self::voterView(['assessedAt' => new \DateTimeImmutable()] + $doc), 'updatedAt' => Value::serverTimestamp()]);
+            }
             Audit::add($t, 'loan.credit_assessment', 'credit_assessments', $loanId, $old ? ['score' => $old['data']['score'] ?? null] : null, ['score' => $score, 'band' => $band]);
         });
     }

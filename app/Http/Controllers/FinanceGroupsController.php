@@ -412,6 +412,10 @@ class FinanceGroupsController extends Controller
         $fundings = $db->query('loan_fundings', [['loanId', '==', $id]], [], 300);
         $assessment = $db->get('credit_assessments/' . $id);
         $loans = new Loans($db);
+        // F49: what the group members see before voting (shared while the vote is open; a preview before)
+        $creditScore = $db->get('credit_scores/' . ($l['borrowerId'] ?? ''));
+        $voterView = ($l['status'] ?? '') === 'voting' ? ($l['voterAssessment'] ?? null)
+            : Loans::voterView($assessment ? $assessment['data'] : null, $creditScore ? $creditScore['data'] : null);
         $acc = $db->get('financial_accounts/loan_' . $id);
         $schedule = $db->get('loan_schedules/' . $id);
         $covered = \App\Finance\LoanFees::covered($schedule ? (array)($schedule['data']['installments'] ?? []) : [], (int)($l['repaidAmount'] ?? 0));
@@ -438,7 +442,7 @@ class FinanceGroupsController extends Controller
             'passes' => Loans::votePasses($l, $lending), 'votingOver' => ($l['votingEndsAt'] ?? null) instanceof \DateTimeInterface && $l['votingEndsAt'] <= new \DateTimeImmutable(),
             'fundings' => $fundings, 'owed' => $owed, 'withheld' => $withheld, 'agreement' => $db->get('loan_agreements/' . $id), 'schedule' => $schedule,
             'repayments' => self::sortBy($db->query('loan_repayments', [['loanId', '==', $id]], [], 300), 'createdAt'),
-            'assessment' => $assessment ? $assessment['data'] : null, 'suggestion' => $loans->suggest($l),
+            'assessment' => $assessment ? $assessment['data'] : null, 'suggestion' => $loans->suggest($l), 'voterView' => $voterView,
             'account' => $acc ? $acc['data'] : null, 'stuck' => self::stuck($l),
             'termsProblems' => Loans::borrowerTermsProblems($l, $lending, new \DateTimeImmutable()),   // F38
             'gDueNow' => $gDueNow, 'gAfter' => $gAfter, 'gAuto' => ($gset['autoCharge'] ?? false) === true, 'gDebt' => $gDebt ? $gDebt['data'] : null,

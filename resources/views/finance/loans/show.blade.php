@@ -105,7 +105,7 @@
             <fieldset>
                 <legend><i class="mr-3 mdi mdi-chart-line"></i>{{ __('Credit assessment') }}</legend>
                 <div class="form-group row width-100"><div class="col-7 finance-help">
-                    {{ $assessment ? __('Saved assessment (the borrower sees it; voters never do).') : __('Not saved yet: the values below are the panel\'s suggestion from the borrower\'s history. Check and edit, then save.') }}
+                    {{ $assessment ? __('Saved assessment. The borrower sees it; when the vote opens, the group members see its score, band and factors (not the details).') : __('Not saved yet: the values below are the panel\'s suggestion from the borrower\'s history. Check and edit, then save.') }}
                 </div></div>
                 <form method="POST" action="{{ route('finance.loans.action', [$id, 'assessment']) }}">@csrf
                     <div class="form-group row width-50"><label class="col-3 control-label">{{ __('Score (300 - 850)') }}</label><div class="col-7"><input type="number" min="300" max="850" name="score" class="form-control" value="{{ old('score', $a['score'] ?? '') }}" {{ $canManage ? '' : 'disabled' }}></div></div>
@@ -131,6 +131,29 @@
                     @if ($canManage)<div class="form-group row width-100"><div class="col-7"><button class="btn btn-primary">{{ __('Save the assessment') }}</button></div></div>@endif
                 </form>
             </fieldset>
+
+            {{-- F49: what the group members see of the borrower's credit assessment before voting --}}
+            @if (!\App\Finance\Loans::isLoanCentre($l) && !empty($l['groupId']) && in_array($status, ['submitted', 'under_review', 'voting'], true))
+            <fieldset>
+                <legend><i class="mr-3 mdi mdi-account-group"></i>{{ $status === 'voting' ? __('What the group members see before voting') : __('What the group members will see before voting') }}</legend>
+                <div class="form-group row width-100"><div class="col-7">
+                @if ($voterView)
+                    <p class="mb-1"><strong>{{ (int)$voterView['score'] }}</strong> / 850 · {{ __($voterView['band'] ?? '') }}
+                        <span class="finance-help">({{ ($voterView['source'] ?? '') === 'review' ? __('the assessment saved above') : __('the borrower\'s credit score: no assessment saved') }})</span></p>
+                    <ul class="mb-1">
+                    @forelse ((array)($voterView['factors'] ?? []) as $vf)
+                        <li><span class="{{ ($vf['impact'] ?? '') === 'negative' ? 'text-danger' : 'text-success' }}">{{ ($vf['impact'] ?? '') === 'negative' ? '−' : '+' }}</span> {{ $vf['label'] ?? '' }}</li>
+                    @empty
+                        <li class="text-muted">{{ __('No factor.') }}</li>
+                    @endforelse
+                    </ul>
+                    <div class="finance-help">{{ __('Shown to the voters only while the vote is open, without the details. Saving a new assessment during the vote updates it.') }}</div>
+                @else
+                    <div class="alert alert-warning mb-0">{{ __('No credit assessment yet: save one above before opening the vote. The group members see it before they vote.') }}</div>
+                @endif
+                </div></div>
+            </fieldset>
+            @endif
 
             @if (in_array($status, ['voting', 'funding', 'agreement_pending', 'active', 'overdue', 'repaid', 'rejected'], true) && $eligible)
             <fieldset>

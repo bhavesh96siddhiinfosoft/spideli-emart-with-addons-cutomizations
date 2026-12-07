@@ -2138,5 +2138,14 @@
     "Fixed rates kept: :pairs.": "الأسعار الثابتة المحتفظ بها: :pairs.",
     "Rates will be fetched from fxapi.app every hour.": "سيتم جلب الأسعار من fxapi.app كل ساعة.",
     "Rates are no longer fetched from fxapi.app.": "لم تعد الأسعار تُجلب من fxapi.app.",
-    "Exchange rates missing or expiring": "أسعار صرف مفقودة أو على وشك الانتهاء"
+    "Exchange rates missing or expiring": "أسعار صرف مفقودة أو على وشك الانتهاء",
+    "Saved assessment. The borrower sees it; when the vote opens, the group members see its score, band and factors (not the details).": "تقييم محفوظ. يراه المقترض؛ وعند فتح التصويت يرى أعضاء المجموعة درجته وفئته وعوامله (دون التفاصيل).",
+    "What the group members see before voting": "ما يراه أعضاء المجموعة قبل التصويت",
+    "What the group members will see before voting": "ما سيراه أعضاء المجموعة قبل التصويت",
+    "the assessment saved above": "التقييم المحفوظ أعلاه",
+    "the borrower's credit score: no assessment saved": "الدرجة الائتمانية للمقترض: لا يوجد تقييم محفوظ",
+    "No factor.": "لا يوجد عامل.",
+    "Shown to the voters only while the vote is open, without the details. Saving a new assessment during the vote updates it.": "يُعرض على المصوّتين فقط أثناء فتح التصويت، دون التفاصيل. حفظ تقييم جديد أثناء التصويت يحدّثه.",
+    "No credit assessment yet: save one above before opening the vote. The group members see it before they vote.": "لا يوجد تقييم ائتماني بعد: احفظ تقييمًا أعلاه قبل فتح التصويت. يراه أعضاء المجموعة قبل أن يصوّتوا.",
+    "Save a credit assessment first: the group members see it before they vote.": "احفظ تقييمًا ائتمانيًا أولًا: يراه أعضاء المجموعة قبل أن يصوّتوا."
 }
