@@ -130,6 +130,9 @@ class RealEstateAgencyController extends Controller
             'city' => 'nullable|string|max:80',
             'sectionId' => ['required', 'string', 'regex:' . RealEstate::ID],
             'regionId' => ['required', 'string', 'regex:' . RealEstate::ID],
+            // the admin commission: the section's (global) or the agency's own (client, 8 Dec)
+            'commissionMode' => 'nullable|in:section,percentage,fixed',
+            'commissionValue' => 'nullable|required_if:commissionMode,percentage,fixed|numeric|min:0|max:100000000',
         ];
         if (!$old) {
             $rules['loginEmail'] = 'required|email|max:160';
@@ -138,6 +141,10 @@ class RealEstateAgencyController extends Controller
             $rules['lastName'] = 'nullable|string|max:60';
         }
         $data = $request->validate($rules);
+        $mode = $data['commissionMode'] ?? null;   // missing: a new agency uses the section's, an edit keeps its own
+        if ($mode === 'percentage' && (float)$data['commissionValue'] > 100) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['commissionValue' => trans('lang.re_commission_percent_max')]);
+        }
         $db = app(Firestore::class);
         if (!isset(RealEstate::sections($db)[$data['sectionId']])) {
             return back()->withInput()->with('re_error', trans('lang.re_section_not_real_estate'));
@@ -162,6 +169,10 @@ class RealEstateAgencyController extends Controller
             'isActive' => $request->boolean('isActive'),
             'updatedAt' => Value::serverTimestamp(),
         ];
+        if ($mode !== null || !$old) {
+            $doc['adminCommission'] = in_array($mode, RealEstate::COMMISSION_TYPES, true)
+                ? ['type' => $mode, 'commission' => RealEstate::num($data['commissionValue'])] : null;
+        }
         if ($old) {
             $db->batch([$db->write('update', 're_agencies/' . $old['id'], $doc)]);
             return redirect()->route('re.agencies.show', $old['id'])->with('re_ok', trans('lang.re_agency_saved'));
@@ -230,6 +241,7 @@ class RealEstateAgencyController extends Controller
         $account = null;
         $section = null;
         $regionName = '';
+        $currency = '';
         $types = [];
         try {
             foreach ($db->query('users', [['agencyId', '==', $agency['id']]]) as $u) {
@@ -242,12 +254,15 @@ class RealEstateAgencyController extends Controller
                 $types[$t['id']] = $t['data'] + ['id' => $t['id']];
             }
             $section = !empty($agency['sectionId']) ? $db->get('sections/' . $agency['sectionId']) : null;
-            $regionName = (new Regions($db))->name((string)($agency['regionId'] ?? ''));
+            $regions = new Regions($db);
+            $regionName = $regions->name((string)($agency['regionId'] ?? ''));
+            $currency = (string)$regions->currencyOf((string)($agency['regionId'] ?? ''));
         } catch (\Throwable $e) {
             report($e);
         }
         $docState = RealEstate::docState($settings['agencyDocuments'], $agency['documents'] ?? []);
-        return view('realestate.agencies.show', compact('agency', 'settings', 'agents', 'properties', 'section', 'regionName', 'docState', 'types'));
+        $rate = RealEstate::commissionRate($agency, $section['data'] ?? null);
+        return view('realestate.agencies.show', compact('agency', 'settings', 'agents', 'properties', 'section', 'regionName', 'docState', 'types', 'rate', 'currency'));
     }
 
     /** One document: approve, refuse with a reason, or upload one for the agency. */

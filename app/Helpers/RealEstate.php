@@ -15,6 +15,10 @@ namespace App\Helpers;
  *   re_properties/{id}          listings; the proof of ownership is in re_properties/{id}/private/ownership
  *   re_requests/{id}            visit / rent / buy / estimate requests (written by the website and the app)
  *   re_settings/{regionId}      settings per region
+ * Admin commission (client, 8 Dec: "global or specific to an agency"): the agency's own rate (re_agencies.adminCommission)
+ * when set, else the Real Estate section's admin commission (sections.adminCommision, when enabled), else none.
+ * Paid estimate (client, 8 Dec; user: each agency's own price, paid when sent, the agency paid when it answers, refunded
+ * if refused or unanswered within estimateAnswerDays): the request's price, commission, paymentStatus (website server).
  */
 class RealEstate
 {
@@ -27,6 +31,9 @@ class RealEstate
     const REVIEW = ['pending', 'approved', 'refused'];
     const REQUEST_KINDS = ['visit', 'rent', 'buy', 'estimate'];
     const REQUEST_STATUSES = ['new', 'in_progress', 'visit_planned', 'done', 'refused', 'cancelled'];
+    /** An estimate's payment (written by the website server): paid = held by Spideli, settled = paid to the agency. */
+    const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded', 'settled'];
+    const COMMISSION_TYPES = ['percentage', 'fixed'];
 
     /** The client's list (RE2): [key, kind, en, fr, ar]. "Add the client's list" adds the missing ones. */
     const DEFAULT_TYPES = [
@@ -47,6 +54,7 @@ class RealEstate
             'reviewProperties' => true,
             'maxPhotos' => 15,
             'requestOverdueDays' => 2,
+            'estimateAnswerDays' => 7,
             'agencyDocuments' => [
                 ['key' => 'business_registration', 'name' => 'Business registration', 'required' => true],
                 ['key' => 'agency_licence', 'name' => 'Real estate agency licence', 'required' => true],
@@ -68,6 +76,7 @@ class RealEstate
             'reviewProperties' => array_key_exists('reviewProperties', $s) ? $s['reviewProperties'] !== false : $d['reviewProperties'],
             'maxPhotos' => max(1, min(50, (int)($s['maxPhotos'] ?? $d['maxPhotos']))),
             'requestOverdueDays' => max(1, min(60, (int)($s['requestOverdueDays'] ?? $d['requestOverdueDays']))),
+            'estimateAnswerDays' => max(1, min(60, (int)($s['estimateAnswerDays'] ?? $d['estimateAnswerDays']))),
             'agencyDocuments' => self::docList($s['agencyDocuments'] ?? null, $d['agencyDocuments']),
             'ownershipProofs' => is_array($s['ownershipProofs'] ?? null)
                 ? array_values(array_filter(array_map('strval', $s['ownershipProofs']), 'strlen')) : $d['ownershipProofs'],
@@ -230,6 +239,60 @@ class RealEstate
             'reviewedAt' => \App\Finance\Value::serverTimestamp(), 'reviewedBy' => $by])];
     }
 
+    /** A number as Firestore keeps amounts: an integer when whole (2000), else a float (12.5). */
+    public static function num($v)
+    {
+        $f = (float)$v;
+        return floor($f) == $f && abs($f) < PHP_INT_MAX ? (int)$f : $f;
+    }
+
+    /** An agency's own commission rate ({type, commission}) or null when it uses the section's. */
+    public static function ownRate(array $agency = null)
+    {
+        $c = is_array($agency['adminCommission'] ?? null) ? $agency['adminCommission'] : null;
+        if (!$c || !in_array($c['type'] ?? '', self::COMMISSION_TYPES, true) || !is_numeric($c['commission'] ?? null)) {
+            return null;
+        }
+        return ['type' => $c['type'], 'commission' => self::num($c['commission'])];
+    }
+
+    /**
+     * The admin commission rate that applies to an agency: ['type', 'commission', 'source' => 'agency' | 'section' | 'none'].
+     * The agency's own rate wins; else the Real Estate section's admin commission when it is enabled; else none.
+     */
+    public static function commissionRate(array $agency = null, array $section = null)
+    {
+        if ($own = self::ownRate($agency)) {
+            return $own + ['source' => 'agency'];
+        }
+        $sc = is_array($section['adminCommision'] ?? null) ? $section['adminCommision'] : null;
+        $on = $sc && in_array($sc['enable'] ?? null, [true, 'true', 1, '1'], true);
+        if ($on && is_numeric($sc['commission'] ?? null)) {
+            $type = stripos((string)($sc['type'] ?? ''), 'percent') !== false ? 'percentage' : 'fixed';
+            return ['type' => $type, 'commission' => self::num($sc['commission']), 'source' => 'section'];
+        }
+        return ['type' => 'fixed', 'commission' => 0, 'source' => 'none'];
+    }
+
+    /** The commission on a price, in the currency's unit (no decimals for XAF, XOF, GNF, RWF), never above the price. */
+    public static function commissionOn(array $rate, $price, $currency)
+    {
+        $price = max(0.0, (float)$price);
+        $v = max(0.0, (float)($rate['commission'] ?? 0));
+        $amount = ($rate['type'] ?? '') === 'percentage' ? $price * $v / 100 : $v;
+        $dec = in_array(strtoupper((string)$currency), ['XAF', 'XOF', 'GNF', 'RWF'], true) ? 0 : 2;
+        return round(min($amount, $price), $dec);
+    }
+
+    /** "10 %" / "2,000 XAF" / "-" for a rate. */
+    public static function rateLabel(array $rate, $currency = '')
+    {
+        if (($rate['source'] ?? '') === 'none') {
+            return '-';
+        }
+        return $rate['type'] === 'percentage' ? rtrim(rtrim(number_format((float)$rate['commission'], 2, '.', ''), '0'), '.') . ' %' : self::amount($rate['commission'], $currency);
+    }
+
     /** An owner (users/{uid}, isOwner) approved as the Owners module shows it: documents verified, or auto-verified. */
     public static function ownerApproved(array $owner = null)
     {
@@ -289,6 +352,7 @@ class RealEstate
     public static function badge($status)
     {
         return [
+            'unpaid' => 'badge-light', 'paid' => 'badge-info', 'refunded' => 'badge-secondary', 'settled' => 'badge-success',
             'approved' => 'badge-success', 'published' => 'badge-success', 'done' => 'badge-success',
             'pending' => 'badge-warning', 'new' => 'badge-warning', 'in_progress' => 'badge-info', 'visit_planned' => 'badge-info',
             'refused' => 'badge-danger', 'rented' => 'badge-primary', 'sold' => 'badge-dark',

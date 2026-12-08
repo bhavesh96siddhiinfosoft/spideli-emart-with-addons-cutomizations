@@ -127,6 +127,7 @@ class RealEstateController extends Controller
             'regionId' => ['required', 'string', 'regex:' . RealEstate::ID],
             'maxPhotos' => 'required|integer|min:1|max:50',
             'requestOverdueDays' => 'required|integer|min:1|max:60',
+            'estimateAnswerDays' => 'required|integer|min:1|max:60',
             'agencyDocuments' => 'nullable|array|max:20',
             'agencyDocuments.*.name' => 'nullable|string|max:80',
             'agencyDocuments.*.key' => 'nullable|string|max:60',
@@ -144,6 +145,7 @@ class RealEstateController extends Controller
             'reviewProperties' => $request->boolean('reviewProperties'),
             'maxPhotos' => (int)$data['maxPhotos'],
             'requestOverdueDays' => (int)$data['requestOverdueDays'],
+            'estimateAnswerDays' => (int)$data['estimateAnswerDays'],
             'agencyDocuments' => self::docRows($request->input('agencyDocuments', [])),
             'ownershipProofs' => array_slice($proofs, 0, 20),
             'updatedAt' => Value::serverTimestamp(),
@@ -228,8 +230,12 @@ class RealEstateController extends Controller
         }
         $req = $doc['data'] + ['id' => $doc['id']];
         [$properties, $agencies, $users] = self::names($db, [$req]);
-        $req['_overdue'] = self::overdue($req, RealEstate::settings($db, (string)($req['regionId'] ?? '')));
-        return view('realestate.requests.show', compact('req', 'properties', 'agencies', 'users'));
+        $settings = RealEstate::settings($db, (string)($req['regionId'] ?? ''));
+        $req['_overdue'] = self::overdue($req, $settings);
+        // a paid estimate: the agency must answer by this date, else the client is refunded (website step)
+        $answerBy = ($req['kind'] ?? '') === 'estimate' && ($req['createdAt'] ?? null) instanceof \DateTimeInterface
+            ? \DateTimeImmutable::createFromInterface($req['createdAt'])->modify('+' . (int)$settings['estimateAnswerDays'] . ' days') : null;
+        return view('realestate.requests.show', compact('req', 'properties', 'agencies', 'users', 'answerBy'));
     }
 
     /** The properties, agencies and people named in some records: [properties, agencies, users] keyed by id. */

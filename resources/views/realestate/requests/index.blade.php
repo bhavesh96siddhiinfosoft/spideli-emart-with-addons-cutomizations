@@ -50,7 +50,8 @@
                                 @php $st = $r['status'] ?? 'new'; @endphp
                                 <tr class="{{ $r['_overdue'] ? 're-overdue' : '' }}">
                                     <td><span class="action-btn"><a href="{{ route('re.requests.show', $r['id']) }}" data-toggle="tooltip" title="{{ trans('lang.view') }}"><i class="mdi mdi-eye"></i></a></span></td>
-                                    <td>{{ trans('lang.re_kind_' . (in_array($r['kind'] ?? '', RealEstate::REQUEST_KINDS, true) ? $r['kind'] : 'visit')) }}</td>
+                                    <td>{{ trans('lang.re_kind_' . (in_array($r['kind'] ?? '', RealEstate::REQUEST_KINDS, true) ? $r['kind'] : 'visit')) }}
+                                        @if (($r['kind'] ?? '') === 'estimate')@php $pay = in_array($r['paymentStatus'] ?? '', RealEstate::PAYMENT_STATUSES, true) ? $r['paymentStatus'] : 'unpaid'; @endphp<div><span class="badge {{ RealEstate::badge($pay) }}">{{ trans('lang.re_pay_' . $pay) }}</span> {{ RealEstate::amount($r['price'] ?? null, $r['currency'] ?? '') }}</div>@endif</td>
                                     <td>{{ $properties[$r['propertyId'] ?? '']['title'] ?? (($r['kind'] ?? '') === 'estimate' ? trans('lang.re_estimate_own') : '') }}</td>
                                     <td>{{ REC::personName($users[$r['clientId'] ?? ''] ?? null) }}</td>
                                     <td>{{ !empty($r['agencyId']) ? ($agencies[$r['agencyId']]['name'] ?? '') : REC::personName($users[$r['ownerId'] ?? ''] ?? null) }}</td>

@@ -30,6 +30,8 @@
                             <li class="d-flex"><label>{{ trans('lang.re_licence_number') }}</label><span>{{ $agency['licenceNumber'] ?? '' }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.section') }}</label><span>{{ $section['data']['name'] ?? ($agency['sectionId'] ?? '') }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.re_region') }}</label><span>{{ $regionName }}</span></li>
+                            <li class="d-flex"><label>{{ trans('lang.re_admin_commission') }}</label><span>{{ RealEstate::rateLabel($rate, $currency) }}
+                                <span class="text-muted small">({{ trans('lang.re_commission_source_' . $rate['source']) }})</span></span></li>
                             <li class="d-flex"><label>{{ trans('lang.email') }}</label><span>{{ $agency['email'] ?? '' }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.phone') }}</label><span>{{ RealEstate::phone($agency['phone'] ?? '') }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.address') }}</label><span>{{ trim(($agency['address'] ?? '') . (!empty($agency['city']) ? ', ' . $agency['city'] : '')) }}</span></li>

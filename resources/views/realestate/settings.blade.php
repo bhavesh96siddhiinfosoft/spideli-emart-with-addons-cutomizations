@@ -1,6 +1,7 @@
 @extends('layouts.app')
 {{-- Real Estate > Settings, per region (re_settings/{regionId}): review of new properties, photos, unanswered requests,
-     the documents asked from agencies and property owners, the kinds of proof of ownership. --}}
+     the days an agency has to answer a paid estimate, the documents asked from agencies, the kinds of proof of ownership.
+     The admin commission is on the Real Estate section (global) and on each agency (its own). --}}
 @section('content')
 @php
     $rePerms = json_decode(session('user_permissions') ?? '[]', true) ?: [];
@@ -45,7 +46,13 @@
                             <input type="number" class="form-control" id="rs_overdue" name="requestOverdueDays" min="1" max="60" required value="{{ old('requestOverdueDays', $s['requestOverdueDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
                             <div class="text-muted small">{{ trans('lang.re_settings_overdue_help') }}</div>
                         </div>
+                        <div class="col-md-4 form-group">
+                            <label for="rs_estimate_days">{{ trans('lang.re_settings_estimate_days') }}</label>
+                            <input type="number" class="form-control" id="rs_estimate_days" name="estimateAnswerDays" min="1" max="60" required value="{{ old('estimateAnswerDays', $s['estimateAnswerDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
+                            <div class="text-muted small">{{ trans('lang.re_settings_estimate_days_help') }}</div>
+                        </div>
                     </div>
+                    <div class="alert alert-info mb-0 small" id="rs_commission_note">{{ trans('lang.re_settings_commission_note') }}</div>
                 </div>
             </div>
             @foreach ([['agencyDocuments', $agencyDocs, 're_settings_agency_docs']] as [$field, $rows, $label])

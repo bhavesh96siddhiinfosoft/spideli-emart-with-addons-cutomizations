@@ -40,6 +40,13 @@
                                 <li class="d-flex"><label>{{ trans('lang.re_estimate_of') }}</label><span>
                                     @foreach ($req['estimateOf'] as $k => $v)@if (is_scalar($v) && $v !== '')<div>{{ $k }}: {{ is_bool($v) ? ($v ? trans('lang.yes') : trans('lang.no')) : $v }}</div>@endif @endforeach</span></li>
                             @endif
+                            @if ($kind === 'estimate')
+                                @php $pay = in_array($req['paymentStatus'] ?? '', RealEstate::PAYMENT_STATUSES, true) ? $req['paymentStatus'] : 'unpaid'; @endphp
+                                <li class="d-flex"><label>{{ trans('lang.re_estimate_price') }}</label><span>{{ RealEstate::amount($req['price'] ?? null, $req['currency'] ?? $cur) ?: '-' }}
+                                    @if (is_numeric($req['commission'] ?? null))<span class="text-muted small"> · {{ trans('lang.re_admin_commission') }} {{ RealEstate::amount($req['commission'], $req['currency'] ?? $cur) }}</span>@endif</span></li>
+                                <li class="d-flex"><label>{{ trans('lang.re_payment') }}</label><span><span class="badge {{ RealEstate::badge($pay) }}">{{ trans('lang.re_pay_' . $pay) }}</span> <span class="text-muted small">{{ $req['paymentMethod'] ?? '' }}</span></span></li>
+                                @if ($answerBy)<li class="d-flex"><label>{{ trans('lang.re_answer_by') }}</label><span>{{ RealEstate::display($answerBy) }}</span></li>@endif
+                            @endif
                             <li class="d-flex"><label>{{ trans('lang.re_sent_on') }}</label><span>{{ RealEstate::display($req['createdAt'] ?? null) }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.re_updated') }}</label><span>{{ RealEstate::display($req['updatedAt'] ?? null) }}</span></li>
                         </ul>

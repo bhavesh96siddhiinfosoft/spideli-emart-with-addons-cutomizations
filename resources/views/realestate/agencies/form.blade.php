@@ -7,6 +7,9 @@
     $title = $row ? trans('lang.re_agency_edit') : trans('lang.re_agency_create');
     $secSel = old('sectionId', $row['sectionId'] ?? $currentSection);
     $regSel = old('regionId', $row['regionId'] ?? '');
+    $ownRate = \App\Helpers\RealEstate::ownRate($row);
+    $cMode = old('commissionMode', $ownRate['type'] ?? 'section');
+    $cValue = old('commissionValue', $ownRate['commission'] ?? '');
 @endphp
 <div class="page-wrapper">
     @include('realestate._top', ['pageTitle' => $title, 'crumbs' => [trans('lang.re_agency_plural') => route('re.agencies')]])
@@ -119,6 +122,25 @@
                             </div>
                         </fieldset>
                         @endif
+                        {{-- The admin commission (client, 8 Dec: global or specific to an agency): the Real Estate section's, or this agency's own. --}}
+                        <fieldset>
+                            <legend>{{ trans('lang.re_admin_commission') }}</legend>
+                            <div class="form-group row width-100"><div class="col-12 text-muted">{{ trans('lang.re_commission_help') }}</div></div>
+                            <div class="form-group row width-50">
+                                <label class="col-3 control-label" for="ra_cmode">{{ trans('lang.commission_type') }}</label>
+                                <div class="col-7">
+                                    <select class="form-control" id="ra_cmode" name="commissionMode">
+                                        <option value="section" {{ $cMode === 'section' ? 'selected' : '' }}>{{ trans('lang.re_commission_section') }}</option>
+                                        <option value="percentage" {{ $cMode === 'percentage' ? 'selected' : '' }}>{{ trans('lang.re_commission_percentage') }}</option>
+                                        <option value="fixed" {{ $cMode === 'fixed' ? 'selected' : '' }}>{{ trans('lang.re_commission_fixed') }}</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group row width-50" id="ra_cvalue_box" @if ($cMode === 'section') style="display:none" @endif>
+                                <label class="col-3 control-label" for="ra_cvalue">{{ trans('lang.admin_commission') }}</label>
+                                <div class="col-7"><input type="number" class="form-control" id="ra_cvalue" name="commissionValue" min="0" step="0.01" value="{{ $cValue }}"></div>
+                            </div>
+                        </fieldset>
                         <fieldset>
                             <legend>{{ trans('lang.re_agency') }} {{ trans('lang.active_deactive') }}</legend>
                             <div class="form-group row width-50">
@@ -141,4 +163,7 @@
 @endsection
 @section('scripts')
 @include('realestate._upload')
+<script>
+    $(document).on('change', '#ra_cmode', function () { $('#ra_cvalue_box').toggle($(this).val() !== 'section'); });
+</script>
 @endsection
