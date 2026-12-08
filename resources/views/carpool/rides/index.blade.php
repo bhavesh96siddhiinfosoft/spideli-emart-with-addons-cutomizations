@@ -1,5 +1,6 @@
 @extends('layouts.app')
-{{-- Carpool > Rides (carpool_rides): every ride published by the drivers, the next ones first by date. --}}
+{{-- Carpool > Rides (Poolmate's Rides menu): every ride published by the customers (carpool_rides), the latest
+     first; open one to see its passengers, their payments and the reviews. --}}
 @section('content')
 @php
     use App\Helpers\Carpool;
@@ -8,6 +9,17 @@
 <div class="page-wrapper">
     @include('carpool._top', ['pageTitle' => trans('lang.cp_ride_plural')])
     <div class="container-fluid">
+        @if ($unrecorded)
+            <div class="alert alert-danger" id="cp_unrecorded">
+                <strong>{{ trans('lang.cp_unrecorded_title') }}</strong>
+                <div class="small mb-2">{{ trans('lang.cp_unrecorded_text') }}</div>
+                <ul class="mb-0 pl-3">
+                    @foreach ($unrecorded as $c)
+                        <li>{{ $c['id'] }} · {{ Carpool::amount($c['amount'] ?? null, $c['currency'] ?? '') }} · {{ $c['method'] ?? '' }} {{ $c['paymentReference'] ?? '' }} · {{ Carpool::display($c['updatedAt'] ?? ($c['createdAt'] ?? null)) }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         @include('events._head', ['icon' => 'building-four.png', 'title' => trans('lang.cp_ride_plural'), 'count' => $total, 'stats' => [
             ['<a href="' . e($q('status', 'published')) . '">' . e($counts['published']) . '</a>', trans('lang.cp_status_published'), 'events/ev_on_sale.png', 'bg--1'],
             ['<a href="' . e($q('status', 'ongoing')) . '">' . e($counts['ongoing']) . '</a>', trans('lang.cp_status_ongoing'), 'events/ev_total.png', 'bg--5'],

@@ -246,28 +246,26 @@ $service_type = @$_COOKIE['service_type'];
         @endif
 
         {{-- Carpool (second client document OF3 a, from Poolmate): shown only while a Carpool section is chosen in the header,
-             right after Company Owners (user, 8 Dec). Vehicle types, car makes / models, SOS and complaints are the existing screens. --}}
+             right after Company Owners (user, 8 Dec). Only Poolmate's own carpool menus (user, 8 Dec): Rides (with their
+             passengers), Vehicle Type, Make, Model, SOS, Complaints. Poolmate's Users = the existing Customers list
+             (filter Carpool), its Documents = Document Management, its ride settings = the Carpool section's form. --}}
         @if($service_type == "carpool-service")
         @if (
             in_array('carpool-rides', $role_has_permission) ||
-            in_array('carpool-bookings', $role_has_permission) ||
-            in_array('carpool-drivers', $role_has_permission) ||
-            in_array('carpool-vehicles', $role_has_permission) ||
-            in_array('carpool-reviews', $role_has_permission) ||
-            in_array('carpool-settings', $role_has_permission)
+            in_array('cab-vehicle-type', $role_has_permission) ||
+            in_array('make', $role_has_permission) ||
+            in_array('model', $role_has_permission) ||
+            in_array('sos-rides', $role_has_permission) ||
+            in_array('complaints', $role_has_permission)
         )
         <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.cp_management_menu') }}</span></li>
-        @foreach ([['carpool-rides', 'cp.rides', 'ri-route-fill', 'cp_ride_plural'], ['carpool-bookings', 'cp.bookings', 'ri-ticket-2-fill', 'cp_booking_plural'],
-                   ['carpool-drivers', 'cp.drivers', 'ri-steering-2-fill', 'cp_driver_plural'], ['carpool-vehicles', 'cp.vehicles', 'ri-car-fill', 'cp_vehicle_plural'],
-                   ['carpool-reviews', 'cp.reviews', 'ri-star-fill', 'cp_review_plural']] as [$cpPerm, $cpRoute, $cpIcon, $cpLabel])
-            @if (in_array($cpPerm, $role_has_permission))
-            <li><a class="waves-effect waves-dark" href="{!! route($cpRoute) !!}" aria-expanded="false">
-                    <i class="{{ $cpIcon }}"></i>
-                    <span class="hide-menu">{{ trans('lang.' . $cpLabel) }}</span>
-                </a>
-            </li>
-            @endif
-        @endforeach
+        @if (in_array('carpool-rides', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('cp.rides') !!}" aria-expanded="false">
+                <i class="ri-ticket-2-fill"></i>
+                <span class="hide-menu">{{ trans('lang.cp_ride_plural') }}</span>
+            </a>
+        </li>
+        @endif
         @if (in_array('cab-vehicle-type', $role_has_permission))
         <li><a class="waves-effect waves-dark" href="{!! route('vehicleType') !!}" aria-expanded="false">
                 <i class="ri-caravan-fill"></i>
@@ -300,13 +298,6 @@ $service_type = @$_COOKIE['service_type'];
         <li><a class="waves-effect waves-dark" href="{!! route('complaints') !!}" aria-expanded="false">
                 <i class="ri-sticky-note-add-fill"></i>
                 <span class="hide-menu">{{ trans('lang.complaints') }}</span>
-            </a>
-        </li>
-        @endif
-        @if (in_array('carpool-settings', $role_has_permission))
-        <li><a class="waves-effect waves-dark" href="{!! route('cp.settings') !!}" aria-expanded="false">
-                <i class="ri-settings-4-fill"></i>
-                <span class="hide-menu">{{ trans('lang.cp_settings') }}</span>
             </a>
         </li>
         @endif

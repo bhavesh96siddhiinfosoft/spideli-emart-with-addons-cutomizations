@@ -25,6 +25,16 @@
                             <span class="counter ml-3 total_count"></span>
                         </div>                    
                         <div class="d-flex top-title-right align-self-center">
+                                {{-- Carpool (OF3 a): Poolmate's Approved / Pending users, while a Carpool section is chosen --}}
+                                @if (@$_COOKIE['service_type'] === 'carpool-service')
+                                <div class="select-box pl-3">
+                                    <select class="form-control carpool_selector filteredRecords" id="carpool_selector">
+                                        <option value="">{{ trans('lang.cp_customer_card') }}: {{ trans('lang.all') }}</option>
+                                        <option value="approved" {{ request('carpool') === 'approved' ? 'selected' : '' }}>{{ trans('lang.cp_users_approved') }}</option>
+                                        <option value="pending" {{ request('carpool') === 'pending' ? 'selected' : '' }}>{{ trans('lang.cp_users_pending') }}</option>
+                                    </select>
+                                </div>
+                                @endif
                                 <div class="select-box pl-3">
                                     <select class="form-control status_selector filteredRecords">
                                         <option value="">{{trans("lang.status")}}</option>
@@ -143,7 +153,13 @@
 
     setDate(); 
 
+    /* Carpool filter (approved = carpoolDocumentVerify true, pending = false), applied to the rows read below. */
+    var carpoolFilter = $('#carpool_selector').val() || '';
+    function carpoolState(u) {
+        return u.carpoolDocumentVerify === true ? 'approved' : (u.carpoolDocumentVerify === false ? 'pending' : '');
+    }
     $('.filteredRecords').change(async function() {
+        carpoolFilter = $('#carpool_selector').val() || '';
         var status = $('.status_selector').val();
         var daterangepicker = $('#daterange').data('daterangepicker');
         ref = regionScopedAny(database.collection('users').where("role", "in", ["customer"]));
@@ -237,6 +253,9 @@
                         childData.hasPlusSign = childData.phoneNumber.startsWith('+');                        
                         childData.exportPhone = childData.hasPlusSign ? `+${childData.maskedPhone}` : childData.maskedPhone;
                         childData.contactInfo = `${childData.email} ${childData.phoneNumber}`;
+                        if (carpoolFilter !== '' && carpoolState(childData) !== carpoolFilter) {
+                            return;
+                        }
                         if (searchValue) {
                             var date = '';
                             var time = '';
@@ -399,9 +418,9 @@
         * mark the Business Accounts screen shows. Pending, rejected and
         * ordinary customers show nothing. */
        if (!val.profilePictureURL || val.profilePictureURL.trim() === '') {
-            html.push('<td><img class="rounded" style="width:50px" src="' + placeholderImage + '" alt="image"><a href="' + user_view + '" class="redirecttopage left_space">' + val.firstName + ' ' + val.lastName + '</a>' + verifiedMark(val) + '</td>');
+            html.push('<td><img class="rounded" style="width:50px" src="' + placeholderImage + '" alt="image"><a href="' + user_view + '" class="redirecttopage left_space">' + val.firstName + ' ' + val.lastName + '</a>' + verifiedMark(val) + carpoolMark(val) + '</td>');
         } else {
-            html.push('<td><img class="rounded" style="width:50px" src="' + val.profilePictureURL + '"  onerror="this.onerror=null;this.src=\'' + placeholderImage + '\'"  alt="image"> <a href="' + user_view + '" class="redirecttopage left_space">' + val.firstName + ' ' + val.lastName + '</a>' + verifiedMark(val) + '</td>');
+            html.push('<td><img class="rounded" style="width:50px" src="' + val.profilePictureURL + '"  onerror="this.onerror=null;this.src=\'' + placeholderImage + '\'"  alt="image"> <a href="' + user_view + '" class="redirecttopage left_space">' + val.firstName + ' ' + val.lastName + '</a>' + verifiedMark(val) + carpoolMark(val) + '</td>');
         }
        html.push('<td>' + shortEmail(val.email) + '<br>' + (val.phoneNumber && val.phoneNumber.includes('+') ? '+' + EditPhoneNumber(val.phoneNumber.slice(1)) : EditPhoneNumber(val.phoneNumber)) + '</td>');
         var date = '';
@@ -444,6 +463,13 @@
         actionHtml = actionHtml + '</span>';
         html.push(actionHtml);
         return html;
+    }
+    function carpoolMark(val) {
+        if (!document.getElementById('carpool_selector')) { return ''; }
+        var st = carpoolState(val);
+        if (st === 'approved') { return ' <span class="badge badge-success">{{ trans('lang.cp_user_approved') }}</span>'; }
+        if (st === 'pending') { return ' <span class="badge badge-warning">{{ trans('lang.cp_user_pending') }}</span>'; }
+        return '';
     }
     function verifiedMark(val) {
         return val.isDeleted ? spideliDeletedBadge() : spideliVerifiedBadge(spideliCustomerKycVerified(val));   // F33

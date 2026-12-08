@@ -63,6 +63,7 @@
                         <div class="form-group row width-100" id="cp_service_note" style="display:none">
                             <div class="col-12"><div class="alert alert-info mb-0">{{ trans('lang.cp_section_note') }}</div></div>
                         </div>
+                        @include('section._carpool_rules')
                         <div class="form-group row width-100 marker-icon-div" style="display:none">
                             <label class="col-3 control-label">{{trans('lang.marker_icon')}}</label>
                             <div class="col-7">
@@ -509,6 +510,15 @@
                     window.scrollTo(0, 0);
                     return;
                 }
+                var carpoolSettings = null;   // Carpool: Poolmate's ride settings on the section
+                if (service_type_flag === "carpool-service") {
+                    carpoolSettings = cpRulesRead();
+                    if (!carpoolSettings) {
+                        $(".error_top").show().html("").append("<p>{{ trans('lang.cp_rules_error') }}</p>");
+                        window.scrollTo(0, 0);
+                        return;
+                    }
+                }
                 const IMG = await storeImageData();
 
                 jQuery("#data-table_processing").show();
@@ -562,6 +572,9 @@
                 await ensureEventServiceType();   // F5
                 await ensureRealEstateServiceType();   // Real Estate
                 await ensureCarpoolServiceType();   // Carpool
+                if (carpoolSettings) {
+                    sectionData.carpoolSettings = carpoolSettings;
+                }
                 await database.collection('sections').doc(id_section).set(sectionData);
                 if (service_type == 'Multivendor Delivery Service' ||
                     service_type == 'On Demand Service' ||
@@ -715,6 +728,7 @@
             $('#event_service_note').hide();
             $('#re_service_note').hide();
             $('#cp_service_note').hide();
+            $('#cp_rules_div').hide();
             var serviceTypeId = $('#service_type option:selected').attr('data-id');
 
             var isDeliveryCustomizationEligible = (
@@ -800,6 +814,7 @@
                 $('#homepage_theme').addClass('d-none');
                 $('.marker-icon-div').hide();
                 $('#cp_service_note').show();
+                $('#cp_rules_div').show();
             } else if (serviceTypeFlag === "real-estate-service") {   // Real Estate
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();

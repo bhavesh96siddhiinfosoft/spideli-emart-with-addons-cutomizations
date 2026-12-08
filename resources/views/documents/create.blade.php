@@ -39,7 +39,7 @@
                                 {{-- PARCEL-MANAGEMENT-FLOW 3.3: the driver app asks cab and
                                      rental drivers for "vehicle" documents too. --}}
                                 <option value="vehicle">{{trans('lang.document_vehicle')}}</option>
-                                {{-- Carpool (second client document): customers who publish carpool rides --}}
+                                {{-- Carpool (second client document): customers who publish or book carpool rides --}}
                                 <option value="carpool">{{trans('lang.document_carpool')}}</option>
                             </select>
                             <div class="form-text text-muted">{{ trans("lang.select_document_for") }}
@@ -154,10 +154,11 @@
         if (type == 'vehicle') {
             return {collection: 'users', query: null, activates: false};
         }
-        /* Carpool drivers are customers who publish rides (users.carpoolDriver); their approval is
-         * carpoolDocumentVerify, kept apart from isDocumentVerify (the green badge, point 111). */
+        /* Carpool: as in Poolmate any customer may publish and book once approved; the approval is
+         * carpoolDocumentVerify (true approved, false pending), kept apart from isDocumentVerify (the green badge,
+         * point 111). A new required document puts the approved ones back to pending. */
         if (type == 'carpool') {
-            return {collection: 'users', query: database.collection('users').where('carpoolDriver', '==', true), activates: false, field: 'carpoolDocumentVerify'};
+            return {collection: 'users', query: database.collection('users').where('carpoolDocumentVerify', '==', true), activates: false, field: 'carpoolDocumentVerify'};
         }
         if (type == 'worker') {
             return {collection: 'providers_workers', query: database.collection('providers_workers'), activates: false};

@@ -53,13 +53,12 @@
                 <div class="card border">
                     <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.cp_driver') }}</h3></div>
                     <div class="card-body">
-                        <p class="mb-1 font-weight-bold">{{ Carpool::personName($driver) }}
+                        <p class="mb-1 font-weight-bold">@if ($driver && in_array('users.view', $cpPerms))<a href="{{ route('users.view', $driver['id']) }}">{{ Carpool::personName($driver) }}</a>@else{{ Carpool::personName($driver) }}@endif
                             @if (($driver['carpoolDocumentVerify'] ?? false) === true)<i class="mdi mdi-check-decagram" style="color:#0FBF00" title="{{ trans('lang.cp_docs_approved') }}"></i>@endif</p>
                         <p class="text-muted small">{{ $driver['email'] ?? '' }} {{ trim(($driver['countryCode'] ?? '') . ' ' . ($driver['phoneNumber'] ?? '')) }}</p>
                         @php $car = $vehicle ?: (is_array($ride['vehicle'] ?? null) ? $ride['vehicle'] : null); @endphp
                         @if ($car)
-                            <p class="mb-0"><i class="mdi mdi-car"></i> {{ trim(($car['makeName'] ?? '') . ' ' . ($car['modelName'] ?? '')) }} · {{ $car['color'] ?? '' }} · <strong>{{ $car['plateNumber'] ?? '' }}</strong>
-                                @if ($vehicle && in_array('cp.vehicles', $cpPerms))<a href="{{ route('cp.vehicles.show', $vehicle['id']) }}" class="small ml-1">{{ trans('lang.view') }}</a>@endif</p>
+                            <p class="mb-0"><i class="mdi mdi-car"></i> {{ trim(($car['makeName'] ?? '') . ' ' . ($car['modelName'] ?? '')) }} · {{ $car['color'] ?? '' }} · <strong>{{ $car['plateNumber'] ?? '' }}</strong></p>
                         @endif
                     </div>
                 </div>
@@ -80,6 +79,12 @@
             <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.cp_passengers') }}</h3></div>
             <div class="card-body">
                 @include('carpool._bookings_table', ['rows' => $bookings, 'users' => $users, 'rides' => [], 'showRide' => false])
+            </div>
+        </div>
+        <div class="card border" id="cp_ride_reviews">
+            <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.cp_review_plural') }} <span class="counter ml-2">{{ count($reviews) }}</span></h3></div>
+            <div class="card-body">
+                @include('carpool._reviews_table', ['reviews' => $reviews, 'users' => $users, 'showTo' => true])
             </div>
         </div>
     </div>

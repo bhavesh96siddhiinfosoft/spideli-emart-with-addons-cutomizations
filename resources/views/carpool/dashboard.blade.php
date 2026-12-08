@@ -12,9 +12,9 @@
 <div class="page-wrapper">
     @include('carpool._top', ['pageTitle' => trans('lang.cp_dashboard') . ($section ? ' - ' . ($section['data']['name'] ?? '') : '')])
     <div class="container-fluid">
-        @include('events._head', ['icon' => 'building-four.png', 'title' => trans('lang.cp_waiting_for_you'), 'count' => $c['driversPending'] + $c['carsPending'], 'stats' => [
-            [$link('cp.drivers', ['status' => 'pending'], $c['driversPending']), trans('lang.cp_drivers_to_verify'), 'events/org_total.png', 'bg--1'],
-            [$link('cp.vehicles', ['status' => 'pending'], $c['carsPending']), trans('lang.cp_cars_to_verify'), 'events/org_active.png', 'bg--5'],
+        @include('events._head', ['icon' => 'building-four.png', 'title' => trans('lang.cp_waiting_for_you'), 'count' => $c['usersPending'], 'stats' => [
+            [$link('users', ['carpool' => 'pending'], $c['usersPending']), trans('lang.cp_users_pending'), 'events/org_total.png', 'bg--1'],
+            [$link('users', ['carpool' => 'approved'], $c['usersApproved']), trans('lang.cp_users_approved'), 'events/org_active.png', 'bg--5'],
             [$link('cp.rides', ['status' => 'published'], $c['rides']['published']), trans('lang.cp_rides_published'), 'events/ev_on_sale.png', 'bg--6'],
             [$link('cp.rides', ['status' => 'ongoing'], $c['rides']['ongoing']), trans('lang.cp_rides_ongoing'), 'events/ev_total.png', 'bg--8'],
         ]])

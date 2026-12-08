@@ -164,6 +164,14 @@
             </div>
         </div>
 
+        {{-- Carpool (OF3 a, as Poolmate's user page): the customer's carpool card, loaded from cp.customer; nothing
+             shows for a customer who never used carpool. --}}
+        @if (in_array('cp.rides', json_decode(session('user_permissions') ?? '[]', true) ?: []))
+            @if (session('cp_ok'))<div class="alert alert-success mt-3">{{ session('cp_ok') }}</div>@endif
+            @if (session('cp_error'))<div class="alert alert-danger mt-3">{{ session('cp_error') }}</div>@endif
+            <div class="restaurant_info-section mt-3" id="cp_customer_card" data-url="{{ route('cp.customer', $id) }}"></div>
+        @endif
+
         <div class="form-group col-12 text-center btm-btn">
 
             <a href="{!! route('users') !!}" class="btn btn-default"><i class="fa fa-undo"></i>{{trans('lang.cancel')}}</a>
@@ -516,5 +524,18 @@
 
         $('#business_section').show();
     }
+</script>
+@include('carpool._js')
+<script>
+    /* Carpool card (OF3 a): loaded after the page, empty for a customer who never used carpool. */
+    (function () {
+        var box = document.getElementById('cp_customer_card');
+        if (!box) { return; }
+        $.get(box.getAttribute('data-url')).done(function (html, status, xhr) {
+            if (xhr.status === 200 && typeof html === 'string' && html.indexOf('id="cp_customer"') !== -1) {
+                $(box).html(html);
+            }
+        });
+    })();
 </script>
 @endsection

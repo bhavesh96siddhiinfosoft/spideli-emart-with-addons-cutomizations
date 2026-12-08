@@ -8,9 +8,10 @@ use App\Helpers\Carpool;
 use Illuminate\Http\Request;
 
 /**
- * Spideli Carpool, admin: the rides (carpool_rides, published by drivers in the app) and the bookings
- * (carpool_bookings, a passenger's seats, paid at booking by the website server). The admin follows them and may cancel
- * a ride or one booking: paid seats are refunded to the passenger's main wallet (Carpool::cancelRide / refundBooking).
+ * Spideli Carpool, admin: Poolmate's "Rides" menu = the rides (carpool_rides, published by customers in the app),
+ * each with its passengers (carpool_bookings, paid at booking by the website server) and its reviews. The admin
+ * follows them and may cancel a ride or one booking: paid seats are refunded to the passenger's main wallet
+ * (Carpool::cancelRide / refundBooking).
  */
 class CarpoolRideController extends Controller
 {
@@ -50,7 +51,16 @@ class CarpoolRideController extends Controller
             return ($status === '' || ($r['status'] ?? 'published') === $status) && ($driver === '' || ($r['driverId'] ?? '') === $driver);
         }));
         usort($rows, function ($a, $b) { return self::ts($b['departureAt'] ?? null) <=> self::ts($a['departureAt'] ?? null); });
-        return view('carpool.rides.index', compact('rows', 'users', 'status', 'driver', 'counts', 'total', 'error'));
+        // paid at a gateway but not recorded (as #114): kept by the website server as carpool_checkouts status paid_not_credited
+        $unrecorded = [];
+        try {
+            foreach ($db->query('carpool_checkouts', [['status', '==', 'paid_not_credited']], [], 200) as $c) {
+                $unrecorded[] = $c['data'] + ['id' => $c['id']];
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        return view('carpool.rides.index', compact('rows', 'users', 'status', 'driver', 'counts', 'total', 'unrecorded', 'error'));
     }
 
     public function show($id)
@@ -63,11 +73,18 @@ class CarpoolRideController extends Controller
         $bookings = [];
         $users = [];
         $vehicle = null;
+        $reviews = [];
         try {
             foreach ($db->query('carpool_bookings', [['rideId', '==', $ride['id']]], [], 500) as $b) {
                 $bookings[] = $b['data'] + ['id' => $b['id']];
             }
-            $users = self::users($db, array_merge([$ride['driverId'] ?? ''], array_column($bookings, 'passengerId')));
+            foreach ($db->query('carpool_reviews', [['rideId', '==', $ride['id']]], [], 500) as $r) {
+                if (empty($r['data']['removed'])) {
+                    $reviews[] = $r['data'] + ['id' => $r['id']];
+                }
+            }
+            $users = self::users($db, array_merge([$ride['driverId'] ?? ''], array_column($bookings, 'passengerId'),
+                array_column($reviews, 'fromId'), array_column($reviews, 'toId')));
             if (preg_match(Carpool::ID, (string)($ride['vehicleId'] ?? ''))) {
                 $v = $db->get('carpool_vehicles/' . $ride['vehicleId']);
                 $vehicle = $v ? $v['data'] + ['id' => $v['id']] : null;
@@ -76,7 +93,7 @@ class CarpoolRideController extends Controller
             report($e);
         }
         usort($bookings, function ($a, $b) { return self::ts($a['createdAt'] ?? null) <=> self::ts($b['createdAt'] ?? null); });
-        return view('carpool.rides.show', compact('ride', 'bookings', 'users', 'vehicle'));
+        return view('carpool.rides.show', compact('ride', 'bookings', 'users', 'vehicle', 'reviews'));
     }
 
     /** Cancels the ride (a reason is required); paid seats go back to the passengers' wallets. */
@@ -99,60 +116,6 @@ class CarpoolRideController extends Controller
             return redirect()->route('cp.rides.show', $id)->with('cp_error', $msg . ' ' . trans('lang.cp_refunds_failed', ['n' => count($out['failed'])]));
         }
         return redirect()->route('cp.rides.show', $id)->with('cp_ok', $msg);
-    }
-
-    /* ----------------------------------------------------------------------------------------------- bookings */
-
-    public function bookings(Request $request)
-    {
-        $db = app(Firestore::class);
-        $error = null;
-        $rows = [];
-        $users = [];
-        $rides = [];
-        try {
-            $sectionId = Carpool::currentSection(Carpool::sections($db));
-            $allowed = Regions::allowedIds();
-            foreach ($db->query('carpool_bookings', [], [], 10000) as $r) {
-                if (Carpool::visible($r['data'], $sectionId, $allowed)) {
-                    $rows[] = $r['data'] + ['id' => $r['id']];
-                }
-            }
-            $users = self::users($db, array_merge(array_column($rows, 'passengerId'), array_column($rows, 'driverId')));
-            $paths = [];
-            foreach ($rows as $r) {
-                if (preg_match(Carpool::ID, (string)($r['rideId'] ?? ''))) {
-                    $paths['carpool_rides/' . $r['rideId']] = true;
-                }
-            }
-            foreach (array_chunk(array_keys($paths), 100) as $chunk) {
-                foreach ($db->getMany($chunk) as $p => $doc) {
-                    if ($doc) {
-                        $rides[basename($p)] = $doc['data'] + ['id' => basename($p)];
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            report($e);
-            $error = trans('lang.cp_read_error');
-        }
-        $status = in_array($request->query('status'), Carpool::BOOKING_STATUSES, true) ? $request->query('status') : '';
-        $payment = in_array($request->query('payment'), Carpool::PAYMENT_STATUSES, true) ? $request->query('payment') : '';
-        $total = count($rows);
-        $rows = array_values(array_filter($rows, function ($r) use ($status, $payment) {
-            return ($status === '' || ($r['status'] ?? '') === $status) && ($payment === '' || ($r['paymentStatus'] ?? 'unpaid') === $payment);
-        }));
-        usort($rows, function ($a, $b) { return self::ts($b['createdAt'] ?? null) <=> self::ts($a['createdAt'] ?? null); });
-        // paid at a gateway but not recorded (as #114): kept by the website server as carpool_checkouts status paid_not_credited
-        $unrecorded = [];
-        try {
-            foreach ($db->query('carpool_checkouts', [['status', '==', 'paid_not_credited']], [], 200) as $c) {
-                $unrecorded[] = $c['data'] + ['id' => $c['id']];
-            }
-        } catch (\Throwable $e) {
-            report($e);
-        }
-        return view('carpool.bookings', compact('rows', 'users', 'rides', 'status', 'payment', 'total', 'unrecorded', 'error'));
     }
 
     /** Cancels one booking (a reason is required); a paid seat goes back to the passenger's wallet. */

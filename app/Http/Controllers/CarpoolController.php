@@ -6,12 +6,12 @@ use App\Finance\Firestore;
 use App\Finance\Regions;
 use App\Finance\Value;
 use App\Helpers\Carpool;
-use Illuminate\Http\Request;
 
 /**
- * Spideli Carpool (OF3 a, from Poolmate), admin: the section's dashboard, the settings per region
- * (carpool_settings/{regionId}), the carpool drivers (customers with carpoolDriver: true, their documents reviewed in
- * Document Management type "carpool") and the reviews (carpool_reviews).
+ * Spideli Carpool (OF3 a, from Poolmate), admin: the section's dashboard, the customer's carpool card shown on the
+ * existing customer page (Poolmate's user page: documents state, travel preferences, cars, rides published and
+ * booked, reviews) and the removal of an abusive review. As in Poolmate there are no drivers: every customer may
+ * publish and book once approved (users.carpoolDocumentVerify, Document Management type "carpool").
  */
 class CarpoolController extends Controller
 {
@@ -27,7 +27,7 @@ class CarpoolController extends Controller
         $error = null;
         $section = null;
         $c = ['rides' => array_fill_keys(Carpool::RIDE_STATUSES, 0), 'ridesTotal' => 0, 'bookings' => 0, 'seats' => 0,
-            'driversPending' => 0, 'drivers' => 0, 'carsPending' => 0, 'revenue' => [], 'commission' => []];
+            'usersPending' => 0, 'usersApproved' => 0, 'revenue' => [], 'commission' => []];
         $upcoming = [];
         try {
             $sections = Carpool::sections($db);
@@ -63,17 +63,9 @@ class CarpoolController extends Controller
                     }
                 }
             }
-            foreach ($db->query('users', [['carpoolDriver', '==', true]]) as $u) {
-                $c['drivers']++;
-                if (($u['data']['carpoolDocumentVerify'] ?? false) !== true) {
-                    $c['driversPending']++;
-                }
-            }
-            foreach ($db->query('carpool_vehicles', [['status', '==', 'pending']]) as $v) {
-                if (Carpool::visible($v['data'], '', $allowed)) {
-                    $c['carsPending']++;
-                }
-            }
+            // Poolmate's pending / approved users
+            $c['usersPending'] = count($db->query('users', [['carpoolDocumentVerify', '==', false]], [], 10000));
+            $c['usersApproved'] = count($db->query('users', [['carpoolDocumentVerify', '==', true]], [], 10000));
         } catch (\Throwable $e) {
             report($e);
             $error = trans('lang.cp_read_error');
@@ -82,161 +74,93 @@ class CarpoolController extends Controller
         return view('carpool.dashboard', ['c' => $c, 'upcoming' => array_slice($upcoming, 0, 10), 'section' => $section, 'error' => $error]);
     }
 
-    /* ----------------------------------------------------------------------------------------------- settings */
-
-    public function settings(Request $request)
+    /**
+     * The carpool card of the existing customer page (users/view loads it): empty (204) for a customer who never used
+     * carpool, so the page is unchanged for them.
+     */
+    public function customer($id)
     {
+        if (!preg_match(Carpool::ID, (string)$id)) {
+            return response('', 204);
+        }
         $db = app(Firestore::class);
-        $regions = [];
-        $error = null;
         try {
-            $regions = (new Regions($db))->visible(false);
-        } catch (\Throwable $e) {
-            report($e);
-            $error = trans('lang.cp_read_error');
-        }
-        $regionId = (string)$request->query('region', '');
-        if (!isset($regions[$regionId])) {
-            $regionId = (string)(array_key_first($regions) ?? '');
-        }
-        $s = $regionId !== '' ? Carpool::settings($db, $regionId) : Carpool::defaultSettings() + ['saved' => false];
-        return view('carpool.settings', ['regions' => $regions, 'regionId' => $regionId, 's' => $s, 'error' => $error]);
-    }
-
-    public function saveSettings(Request $request)
-    {
-        $data = $request->validate([
-            'regionId' => ['required', 'string', 'regex:' . Carpool::ID],
-            'searchRadiusKm' => 'required|numeric|min:1|max:200',
-            'priceVariationPercent' => 'required|integer|min:0|max:100',
-            'hoursBetweenRides' => 'required|numeric|min:0|max:72',
-            'maxSeats' => 'required|integer|min:1|max:8',
-            'freeCancellationHours' => 'required|integer|min:0|max:168',
-        ]);
-        $db = app(Firestore::class);
-        if (!isset((new Regions($db))->visible(false)[$data['regionId']])) {
-            return redirect()->route('cp.settings')->with('cp_error', trans('lang.cp_region_not_allowed'));
-        }
-        $db->batch([$db->write('set', 'carpool_settings/' . $data['regionId'], [
-            'regionId' => $data['regionId'],
-            'searchRadiusKm' => (float)$data['searchRadiusKm'] + 0,
-            'priceVariationPercent' => (int)$data['priceVariationPercent'],
-            'hoursBetweenRides' => (float)$data['hoursBetweenRides'] + 0,
-            'maxSeats' => (int)$data['maxSeats'],
-            'freeCancellationHours' => (int)$data['freeCancellationHours'],
-            'womenOnlyAllowed' => $request->boolean('womenOnlyAllowed'),
-            'bookingNeedsVerification' => $request->boolean('bookingNeedsVerification'),
-            'autoAccept' => $request->boolean('autoAccept'),
-            'updatedAt' => Value::serverTimestamp(),
-            'updatedBy' => (string)optional(auth()->user())->email,
-        ])]);
-        return redirect()->route('cp.settings', ['region' => $data['regionId']])->with('cp_ok', trans('lang.cp_settings_saved'));
-    }
-
-    /* ----------------------------------------------------------------------------------------------- drivers */
-
-    /** The carpool drivers: customers who publish rides, their documents (Document Management "carpool"), cars, rides. */
-    public function drivers(Request $request)
-    {
-        $db = app(Firestore::class);
-        $error = null;
-        $rows = [];
-        $cars = [];
-        $rides = [];
-        try {
-            foreach ($db->query('users', [['carpoolDriver', '==', true]], [], 5000) as $u) {
-                $rows[] = $u['data'] + ['id' => $u['id']];
+            $u = $db->get('users/' . $id);
+            if (!$u) {
+                return response('', 204);
             }
-            foreach ($db->query('carpool_vehicles', [], [], 5000) as $v) {
-                $o = (string)($v['data']['userId'] ?? '');
-                $cars[$o][$v['data']['status'] ?? 'pending'] = ($cars[$o][$v['data']['status'] ?? 'pending'] ?? 0) + 1;
-            }
-            foreach ($db->query('carpool_rides', [], [], 5000) as $r) {
-                $o = (string)($r['data']['driverId'] ?? '');
-                $rides[$o] = ($rides[$o] ?? 0) + 1;
-            }
-        } catch (\Throwable $e) {
-            report($e);
-            $error = trans('lang.cp_read_error');
-        }
-        $f = in_array($request->query('status'), ['approved', 'pending'], true) ? $request->query('status') : '';
-        $counts = ['all' => count($rows), 'approved' => 0, 'pending' => 0];
-        foreach ($rows as $r) {
-            $counts[($r['carpoolDocumentVerify'] ?? false) === true ? 'approved' : 'pending']++;
-        }
-        if ($f !== '') {
-            $rows = array_values(array_filter($rows, function ($r) use ($f) {
-                return (($r['carpoolDocumentVerify'] ?? false) === true) === ($f === 'approved');
-            }));
-        }
-        usort($rows, function ($a, $b) { return strcasecmp(Carpool::personName($a), Carpool::personName($b)); });
-        return view('carpool.drivers', compact('rows', 'cars', 'rides', 'f', 'counts', 'error'));
-    }
-
-    /** Lets a driver publish rides or not (carpoolActive), whatever their documents. JSON. */
-    public function toggleDriver(Request $request, $id)
-    {
-        $db = app(Firestore::class);
-        $u = preg_match(Carpool::ID, (string)$id) ? $db->get('users/' . $id) : null;
-        if (!$u || ($u['data']['carpoolDriver'] ?? false) !== true) {
-            return response()->json(['ok' => false, 'message' => trans('lang.cp_not_found')], 404);
-        }
-        $on = $request->boolean('value');
-        $db->batch([$db->write('update', 'users/' . $id, ['carpoolActive' => $on])]);
-        return response()->json(['ok' => true, 'value' => $on,
-            'message' => trans('lang.cp_switch_' . ($on ? 'on' : 'off'), ['name' => Carpool::personName($u['data'])])]);
-    }
-
-    /* ----------------------------------------------------------------------------------------------- reviews */
-
-    public function reviews(Request $request)
-    {
-        $db = app(Firestore::class);
-        $error = null;
-        $rows = [];
-        $users = [];
-        try {
+            $user = $u['data'] + ['id' => $u['id']];
             $allowed = Regions::allowedIds();
-            foreach ($db->query('carpool_reviews', [], [], 5000) as $r) {
-                if (empty($r['data']['removed']) && Carpool::visible($r['data'], '', $allowed)) {
-                    $rows[] = $r['data'] + ['id' => $r['id']];
+            $cars = [];
+            foreach ($db->query('carpool_vehicles', [['userId', '==', $id]], [], 100) as $v) {
+                $cars[] = $v['data'] + ['id' => $v['id']];
+            }
+            $rides = [];
+            foreach ($db->query('carpool_rides', [['driverId', '==', $id]], [], 1000) as $r) {
+                if (Carpool::visible($r['data'], '', $allowed)) {
+                    $rides[] = $r['data'] + ['id' => $r['id']];
                 }
             }
+            $bookings = [];
+            foreach ($db->query('carpool_bookings', [['passengerId', '==', $id]], [], 1000) as $b) {
+                if (Carpool::visible($b['data'], '', $allowed)) {
+                    $bookings[] = $b['data'] + ['id' => $b['id']];
+                }
+            }
+            $reviews = [];
+            foreach ($db->query('carpool_reviews', [['toId', '==', $id]], [], 500) as $r) {
+                if (empty($r['data']['removed'])) {
+                    $reviews[] = $r['data'] + ['id' => $r['id']];
+                }
+            }
+            $prefs = Carpool::preferences($user);
+            if (Carpool::verifyState($user) === '' && !$cars && !$rides && !$bookings && !$reviews && !$prefs && trim((string)($user['carpoolBio'] ?? '')) === '') {
+                return response('', 204);
+            }
+            $bookedRides = [];
             $paths = [];
-            foreach ($rows as $r) {
-                foreach (['fromId', 'toId'] as $k) {
-                    if (preg_match(Carpool::ID, (string)($r[$k] ?? ''))) {
-                        $paths['users/' . $r[$k]] = true;
-                    }
+            foreach ($bookings as $b) {
+                if (preg_match(Carpool::ID, (string)($b['rideId'] ?? ''))) {
+                    $paths['carpool_rides/' . $b['rideId']] = true;
                 }
             }
             foreach (array_chunk(array_keys($paths), 100) as $chunk) {
                 foreach ($db->getMany($chunk) as $p => $doc) {
                     if ($doc) {
-                        $users[basename($p)] = $doc['data'] + ['id' => basename($p)];
+                        $bookedRides[basename($p)] = $doc['data'] + ['id' => basename($p)];
                     }
                 }
             }
+            $users = CarpoolRideController::users($db, array_merge([$id], array_column($reviews, 'fromId')));
         } catch (\Throwable $e) {
             report($e);
-            $error = trans('lang.cp_read_error');
+            return response('<div class="alert alert-warning">' . e(trans('lang.cp_read_error')) . '</div>', 200);
         }
-        usort($rows, function ($a, $b) {
-            return (($b['createdAt'] ?? null) instanceof \DateTimeInterface ? $b['createdAt']->getTimestamp() : 0)
-                <=> (($a['createdAt'] ?? null) instanceof \DateTimeInterface ? $a['createdAt']->getTimestamp() : 0);
-        });
-        return view('carpool.reviews', compact('rows', 'users', 'error'));
+        $byDate = function ($k, $desc = true) {
+            return function ($a, $b) use ($k, $desc) {
+                $x = ($a[$k] ?? null) instanceof \DateTimeInterface ? $a[$k]->getTimestamp() : 0;
+                $y = ($b[$k] ?? null) instanceof \DateTimeInterface ? $b[$k]->getTimestamp() : 0;
+                return $desc ? $y <=> $x : $x <=> $y;
+            };
+        };
+        usort($rides, $byDate('departureAt'));
+        usort($bookings, $byDate('createdAt'));
+        usort($reviews, $byDate('createdAt'));
+        return view('carpool._customer', [
+            'user' => $user, 'prefs' => $prefs, 'cars' => $cars, 'rides' => array_slice($rides, 0, 10), 'ridesTotal' => count($rides),
+            'bookings' => $bookings, 'bookedRides' => $bookedRides, 'reviews' => $reviews, 'users' => $users,
+        ]);
     }
 
     /**
-     * Removes an abusive review: marked removed (kept for the record, hidden from the app and the lists) and its
-     * rating taken out of the person's total, once.
+     * Removes an abusive review (from the ride page or the customer's carpool card): marked removed (kept for the
+     * record, hidden from the app and the pages) and its rating taken out of the person's total, once.
      */
     public function deleteReview($id)
     {
         $db = app(Firestore::class);
         if (!preg_match(Carpool::ID, (string)$id)) {
-            return redirect()->route('cp.reviews')->with('cp_error', trans('lang.cp_not_found'));
+            return back()->with('cp_error', trans('lang.cp_not_found'));
         }
         $done = $db->transaction(function ($t) use ($id) {
             $r = $t->get('carpool_reviews/' . $id);
@@ -254,6 +178,6 @@ class CarpoolController extends Controller
                 'removedBy' => (string)optional(auth()->user())->email]);
             return true;
         });
-        return redirect()->route('cp.reviews')->with($done ? 'cp_ok' : 'cp_error', trans($done ? 'lang.cp_review_deleted' : 'lang.cp_not_found'));
+        return back()->with($done ? 'cp_ok' : 'cp_error', trans($done ? 'lang.cp_review_deleted' : 'lang.cp_not_found'));
     }
 }

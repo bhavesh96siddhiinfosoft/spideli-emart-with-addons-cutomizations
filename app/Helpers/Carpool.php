@@ -11,14 +11,18 @@ use App\Finance\Value;
  * their car; a seat is paid at booking (wallet or the region's gateways, by the server), held, credited to the driver
  * minus the commission when the ride is completed, refunded to the wallet when cancelled.
  *
- * Collections (the app and the website server write rides and bookings; the admin reviews and cancels):
- *   carpool_settings/{regionId}   settings per region (defaults below)
- *   carpool_vehicles/{id}         a driver's car (Car Make / Car Model / Vehicle Type of the Carpool section), reviewed
+ * As in Poolmate (user, 8 Dec) there are no "drivers": every customer may publish rides and book seats. Poolmate's
+ * approved / pending users = users.carpoolDocumentVerify true / false (Document Management type "carpool"; the app
+ * writes false when the customer sends their carpool documents; kept apart from isDocumentVerify, the badge).
+ *
+ * Collections (the app and the website server write rides and bookings; the admin follows and cancels):
+ *   sections/{id}.carpoolSettings Poolmate's ride settings, on the Carpool section (defaults below)
+ *   carpool_vehicles/{id}         a customer's car (Car Make / Car Model / Vehicle Type of the Carpool section)
  *   carpool_rides/{id}            a published ride (Poolmate's `booking`)
  *   carpool_bookings/{id}         a passenger's seats on a ride (Poolmate's `bookedUser`), top-level for the lists
  *   carpool_reviews/{id}          ratings after a ride
- * A carpool driver is a customer (users/{uid}) with carpoolDriver: true; their documents are the Document Management
- * type "carpool" (documents_verify/{uid}), approved = users.carpoolDocumentVerify (not isDocumentVerify, the badge).
+ * users/{uid}: carpoolDocumentVerify, carpoolPreferences {chattiness, music, pets, smoking} (Poolmate's travel
+ * preferences, as codes), carpoolBio, carpoolReviewSum / carpoolReviewCount.
  */
 class Carpool
 {
@@ -28,30 +32,34 @@ class Carpool
     const RIDE_STATUSES = ['published', 'ongoing', 'completed', 'cancelled'];
     const BOOKING_STATUSES = ['requested', 'accepted', 'refused', 'cancelled', 'completed'];
     const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded', 'settled'];
-    const VEHICLE_STATUSES = ['pending', 'approved', 'refused'];
+    /** Poolmate's travel preferences (its sentences, stored here as codes; texts lang.cp_pref_{topic}_{code}). */
+    const PREFERENCES = [
+        'chattiness' => ['love', 'comfortable', 'quiet'],
+        'music' => ['playlist', 'mood', 'silence'],
+        'pets' => ['welcome', 'conditional', 'no'],
+        'smoking' => ['fine', 'breaks_ok', 'no'],
+    ];
     const REFUND_NOTE = 'Carpool seat refunded';
 
+    /** Poolmate's ride settings (Settings > Global > Ride settings / Ride distance), kept on the Carpool section. */
     public static function defaultSettings()
     {
         return [
             'searchRadiusKm' => 10,
             'priceVariationPercent' => 30,
             'hoursBetweenRides' => 2,
-            'maxSeats' => 6,
-            'freeCancellationHours' => 24,
-            'womenOnlyAllowed' => true,
+            'publishNeedsVerification' => true,
             'bookingNeedsVerification' => false,
-            'autoAccept' => false,
         ];
     }
 
-    /** A region's settings, the defaults for what is not saved. */
-    public static function settings($db, $regionId)
+    /** A Carpool section's settings (sections/{id}.carpoolSettings), the defaults for what is not saved. */
+    public static function settings($db, $sectionId)
     {
         $s = [];
-        if (is_string($regionId) && preg_match(self::ID, $regionId)) {
-            $doc = $db->get('carpool_settings/' . $regionId);
-            $s = $doc['data'] ?? [];
+        if (is_string($sectionId) && preg_match(self::ID, $sectionId)) {
+            $doc = $db->get('sections/' . $sectionId);
+            $s = is_array($doc['data']['carpoolSettings'] ?? null) ? $doc['data']['carpoolSettings'] : [];
         }
         $d = self::defaultSettings();
         $out = ['saved' => !empty($s)];
@@ -131,7 +139,6 @@ class Carpool
             'published' => 'badge-primary', 'ongoing' => 'badge-info', 'completed' => 'badge-success', 'cancelled' => 'badge-secondary',
             'requested' => 'badge-warning', 'accepted' => 'badge-success', 'refused' => 'badge-danger',
             'unpaid' => 'badge-light', 'paid' => 'badge-info', 'refunded' => 'badge-secondary', 'settled' => 'badge-success',
-            'pending' => 'badge-warning', 'approved' => 'badge-success',
         ][$status] ?? 'badge-secondary';
     }
 
@@ -222,6 +229,26 @@ class Carpool
             }
             return $amount;
         });
+    }
+
+    /** 'approved' | 'pending' | '' (never sent): Poolmate's approved / pending users. */
+    public static function verifyState(array $u = null)
+    {
+        $v = $u['carpoolDocumentVerify'] ?? null;
+        return $v === true ? 'approved' : ($v === false ? 'pending' : '');
+    }
+
+    /** The customer's travel preferences as [topic => text] (Poolmate's sentences), only the known codes. */
+    public static function preferences(array $u = null)
+    {
+        $out = [];
+        $p = is_array($u['carpoolPreferences'] ?? null) ? $u['carpoolPreferences'] : [];
+        foreach (self::PREFERENCES as $topic => $codes) {
+            if (in_array($p[$topic] ?? null, $codes, true)) {
+                $out[$topic] = trans('lang.cp_pref_' . $topic . '_' . $p[$topic]);
+            }
+        }
+        return $out;
     }
 
     public static function newId()

@@ -62,6 +62,7 @@
                         <div class="form-group row width-100" id="cp_service_note" style="display:none">
                             <div class="col-12"><div class="alert alert-info mb-0">{{ trans('lang.cp_section_note') }}</div></div>
                         </div>
+                        @include('section._carpool_rules')
                         <div class="form-group row width-100 marker-icon-div" style="display:none">
                             <label class="col-3 control-label">{{trans('lang.marker_icon')}}</label>
                             <div class="col-7">
@@ -421,6 +422,7 @@
                         $("#vendor_nearby_radius").val(section.nearByRadius);
                     }
                     pscFill(section.productServiceCommission);   // point 87
+                    cpRulesFill(section.carpoolSettings);   // Carpool
                     if (section.hasOwnProperty('adminCommision') && section.adminCommision != null && section.adminCommision.enable == true) {
                         $("#enable_commission").prop('checked', true);
                         $("#show_admin_commision_type_value").show();
@@ -595,6 +597,9 @@
                 } else if (!pscRead()) {   // point 87
                     $(".error_top").show().html("").append("<p>{{ trans('lang.psc_error') }}</p>");
                     window.scrollTo(0, 0);
+                } else if (service_type_flag === "carpool-service" && !cpRulesRead()) {   // Carpool
+                    $(".error_top").show().html("").append("<p>{{ trans('lang.cp_rules_error') }}</p>");
+                    window.scrollTo(0, 0);
                 } else if (
                     (service_type === "Multivendor Delivery Service" ||
                     service_type === "On Demand Service" ||
@@ -660,6 +665,9 @@
                     await ensureEventServiceType();   // F5
                     await ensureRealEstateServiceType();   // Real Estate
                     await ensureCarpoolServiceType();   // Carpool
+                    if (service_type_flag === "carpool-service") {
+                        sectionData.carpoolSettings = cpRulesRead();
+                    }
                     database.collection('sections').doc(id).update(sectionData).then(async function(result) {
                         jQuery("#data-table_processing").hide();
                         window.location.href = '{{ route('section') }}';
@@ -784,6 +792,7 @@
             $('#event_service_note').hide();
             $('#re_service_note').hide();
             $('#cp_service_note').hide();
+            $('#cp_rules_div').hide();
             var serviceTypeId = $('#service_type option:selected').attr('data-id');
 
             var isDeliveryCustomizationEligible = (
@@ -868,6 +877,7 @@
                 $('#homepage_theme').addClass('d-none');
                 $('.marker-icon-div').hide();
                 $('#cp_service_note').show();
+                $('#cp_rules_div').show();
             } else if (serviceTypeFlag === "real-estate-service") {   // Real Estate
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
