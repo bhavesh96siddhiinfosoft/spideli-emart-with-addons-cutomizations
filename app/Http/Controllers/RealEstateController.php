@@ -41,10 +41,12 @@ class RealEstateController extends Controller
                     }
                 }
             }
-            foreach ($db->query('re_owners') as $r) {
-                if (RealEstate::visible($r['data'], '', $allowed)) {
+            // the existing owners (Owners menus) with Real Estate in their Section / Service details
+            foreach ($db->query('users', [['isOwner', '==', true]]) as $r) {
+                $u = $r['data'];
+                if (RealEstate::isRealEstateOwner($u) && ($sectionId === '' || !is_array($u['sectionIds'] ?? null) || in_array($sectionId, $u['sectionIds'], true))) {
                     $c['owners']++;
-                    if (($r['data']['status'] ?? 'pending') === 'pending') {
+                    if (!RealEstate::ownerApproved($u)) {
                         $c['ownersPending']++;
                     }
                 }
@@ -128,9 +130,6 @@ class RealEstateController extends Controller
             'agencyDocuments' => 'nullable|array|max:20',
             'agencyDocuments.*.name' => 'nullable|string|max:80',
             'agencyDocuments.*.key' => 'nullable|string|max:60',
-            'ownerDocuments' => 'nullable|array|max:20',
-            'ownerDocuments.*.name' => 'nullable|string|max:80',
-            'ownerDocuments.*.key' => 'nullable|string|max:60',
             'ownershipProofs' => 'nullable|string|max:2000',
         ]);
         $db = app(Firestore::class);
@@ -146,7 +145,6 @@ class RealEstateController extends Controller
             'maxPhotos' => (int)$data['maxPhotos'],
             'requestOverdueDays' => (int)$data['requestOverdueDays'],
             'agencyDocuments' => self::docRows($request->input('agencyDocuments', [])),
-            'ownerDocuments' => self::docRows($request->input('ownerDocuments', [])),
             'ownershipProofs' => array_slice($proofs, 0, 20),
             'updatedAt' => Value::serverTimestamp(),
             'updatedBy' => (string)optional(auth()->user())->email,

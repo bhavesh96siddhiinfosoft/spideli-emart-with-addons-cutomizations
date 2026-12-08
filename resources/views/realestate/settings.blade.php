@@ -6,7 +6,6 @@
     $rePerms = json_decode(session('user_permissions') ?? '[]', true) ?: [];
     $canEdit = in_array('re.settings.edit', $rePerms);
     $agencyDocs = old('agencyDocuments', $s['agencyDocuments']);
-    $ownerDocs = old('ownerDocuments', $s['ownerDocuments']);
 @endphp
 <div class="page-wrapper">
     @include('realestate._top', ['pageTitle' => trans('lang.re_settings')])
@@ -49,7 +48,7 @@
                     </div>
                 </div>
             </div>
-            @foreach ([['agencyDocuments', $agencyDocs, 're_settings_agency_docs'], ['ownerDocuments', $ownerDocs, 're_settings_owner_docs']] as [$field, $rows, $label])
+            @foreach ([['agencyDocuments', $agencyDocs, 're_settings_agency_docs']] as [$field, $rows, $label])
                 <div class="card border">
                     <div class="card-header"><h3 class="text-dark-2 mb-1 h4">{{ trans('lang.' . $label) }}</h3><p class="mb-0 text-muted">{{ trans('lang.re_settings_docs_help') }}</p></div>
                     <div class="card-body">

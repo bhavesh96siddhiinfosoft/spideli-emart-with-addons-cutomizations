@@ -9,7 +9,9 @@ namespace App\Helpers;
  * Collections:
  *   re_property_types/{id}      the admin's list (land or building)
  *   re_agencies/{id}            agencies (their own Real Estate panel comes later); login users/{uid} role "agency"
- *   re_owners/{uid}             property owners = customers with an owner profile, approved by the admin
+ *   owners                      the EXISTING owners (users role driver + isOwner, admin Owners menus) with a Real Estate
+ *                               section in sectionIds / 'real-estate-service' in serviceTypes (user, 8 Dec); their documents
+ *                               are the Document Management 'owner' documents, approved = isDocumentVerify (or isAutoVerify)
  *   re_properties/{id}          listings; the proof of ownership is in re_properties/{id}/private/ownership
  *   re_requests/{id}            visit / rent / buy / estimate requests (written by the website and the app)
  *   re_settings/{regionId}      settings per region
@@ -49,9 +51,6 @@ class RealEstate
                 ['key' => 'business_registration', 'name' => 'Business registration', 'required' => true],
                 ['key' => 'agency_licence', 'name' => 'Real estate agency licence', 'required' => true],
             ],
-            'ownerDocuments' => [
-                ['key' => 'id_document', 'name' => 'ID document (ID card or passport)', 'required' => true],
-            ],
             'ownershipProofs' => ['Land title', 'Sale deed', 'Other proof of ownership'],
         ];
     }
@@ -70,7 +69,6 @@ class RealEstate
             'maxPhotos' => max(1, min(50, (int)($s['maxPhotos'] ?? $d['maxPhotos']))),
             'requestOverdueDays' => max(1, min(60, (int)($s['requestOverdueDays'] ?? $d['requestOverdueDays']))),
             'agencyDocuments' => self::docList($s['agencyDocuments'] ?? null, $d['agencyDocuments']),
-            'ownerDocuments' => self::docList($s['ownerDocuments'] ?? null, $d['ownerDocuments']),
             'ownershipProofs' => is_array($s['ownershipProofs'] ?? null)
                 ? array_values(array_filter(array_map('strval', $s['ownershipProofs']), 'strlen')) : $d['ownershipProofs'],
             'saved' => !empty($s),
@@ -183,10 +181,10 @@ class RealEstate
             if (!$owner) {
                 return trans('lang.re_block_owner_missing');
             }
-            if (($owner['status'] ?? 'pending') !== 'approved') {
+            if (!self::ownerApproved($owner)) {
                 return trans('lang.re_block_owner_not_approved');
             }
-            if (($owner['isActive'] ?? true) === false) {
+            if (($owner['active'] ?? true) === false) {
                 return trans('lang.re_block_owner_off');
             }
         }
@@ -230,6 +228,28 @@ class RealEstate
         return ['documents.' . $key => array_merge($old, ['name' => $name, 'status' => $action === 'approve' ? 'approved' : 'refused',
             'reason' => $action === 'refuse' ? mb_substr(trim((string)$reason), 0, 300) : '',
             'reviewedAt' => \App\Finance\Value::serverTimestamp(), 'reviewedBy' => $by])];
+    }
+
+    /** An owner (users/{uid}, isOwner) approved as the Owners module shows it: documents verified, or auto-verified. */
+    public static function ownerApproved(array $owner = null)
+    {
+        return $owner && (($owner['isDocumentVerify'] ?? false) === true || ($owner['isAutoVerify'] ?? false) === true);
+    }
+
+    /** Whether an owner (users/{uid}) has Real Estate in its Section / Service details. */
+    public static function isRealEstateOwner(array $u)
+    {
+        return ($u['isOwner'] ?? false) === true && in_array(self::FLAG, (array)($u['serviceTypes'] ?? []), true);
+    }
+
+    /** "First Last" of a users document. */
+    public static function personName(array $u = null)
+    {
+        if (!$u) {
+            return '';
+        }
+        $n = trim(($u['firstName'] ?? '') . ' ' . ($u['lastName'] ?? ''));
+        return $n !== '' ? $n : (string)($u['email'] ?? ($u['id'] ?? ''));
     }
 
     public static function newId()

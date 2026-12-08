@@ -82,7 +82,7 @@
                                     </td>
                                     <td>
                                         @if ($ag)<i class="mdi mdi-domain"></i> {{ $ag['name'] ?? '' }}@endif
-                                        @if ($ow)<div><i class="mdi mdi-account"></i> {{ $ow['fullName'] ?? '' }}</div>@endif
+                                        @if ($ow)<div><i class="mdi mdi-account"></i> {{ RealEstate::personName($ow) }}</div>@endif
                                     </td>
                                     <td data-order="{{ $st === 'pending' ? 0 : 1 }}"><span class="badge {{ RealEstate::badge($st) }}">{{ trans('lang.re_status_' . $st) }}</span></td>
                                     <td data-order="{{ !empty($p['featured']) ? 1 : 0 }}">@if (in_array('re.properties.edit', $rePerms) && $st === 'published')<label class="switch"><input type="checkbox" class="event-switch" data-url="{{ route('re.properties.toggle', $p['id']) }}" data-field="featured" {{ !empty($p['featured']) ? 'checked' : '' }}><span class="slider round"></span></label>@else{{ !empty($p['featured']) ? trans('lang.yes') : '' }}@endif</td>

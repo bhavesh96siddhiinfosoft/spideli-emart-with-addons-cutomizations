@@ -160,6 +160,12 @@
 
     var database = firebase.firestore();
     var type = "{{ $type }}";
+    /* Real Estate (8 Dec): with a section of an owner service chosen at the top (Cab, Parcel, Rental, Real Estate), the
+     * 3 lists show that section's owners; an owner saved before sections existed shows everywhere. Other sections list
+     * every owner, as before. Filtered here: Firestore has no index for sectionIds with these filters. */
+    var ownerSectionId = (document.cookie.match(/(?:^|;\s*)section_id=([^;]*)/) || [])[1] || '';
+    var ownerServiceType = decodeURIComponent((document.cookie.match(/(?:^|;\s*)service_type=([^;]*)/) || [])[1] || '');
+    var ownerSectionFilter = ['cab-service', 'parcel_delivery', 'rental-service', 'real-estate-service'].indexOf(ownerServiceType) >= 0 ? decodeURIComponent(ownerSectionId) : '';
 
     var user_permissions = '<?php echo @session('user_permissions')?>';
     user_permissions = Object.values(JSON.parse(user_permissions));
@@ -313,6 +319,9 @@ $(document).ready(function () {
                 await Promise.all(querySnapshot.docs.map(async (doc) => {
                     let childData = doc.data();
 
+                    if (ownerSectionFilter && Array.isArray(childData.sectionIds) && childData.sectionIds.length && childData.sectionIds.indexOf(ownerSectionFilter) < 0) {
+                        return;
+                    }
                     const isDocVerified = childData.isDocumentVerify === true;
                     const isAutoVerified = childData.isAutoVerify === true;
                     if (type === 'pending') {

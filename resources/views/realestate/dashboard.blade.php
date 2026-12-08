@@ -5,7 +5,9 @@
     use App\Helpers\RealEstate;
     $rePerms = json_decode(session('user_permissions') ?? '[]', true) ?: [];
     $link = function ($route, $params, $label) use ($rePerms) {
-        return in_array($route, $rePerms) ? '<a href="' . e(route($route, $params)) . '">' . e($label) . '</a>' : e($label);
+        // the existing Owners list's permission is pending.owner.list
+        $perm = ['owners.pending' => 'pending.owner.list'][$route] ?? $route;
+        return in_array($perm, $rePerms) ? '<a href="' . e(route($route, $params)) . '">' . e($label) . '</a>' : e($label);
     };
 @endphp
 <div class="page-wrapper">
@@ -14,7 +16,7 @@
         @include('events._head', ['icon' => 'building-four.png', 'title' => trans('lang.re_waiting_for_you'), 'count' => $c['byStatus']['pending'] + $c['agenciesPending'] + $c['ownersPending'] + $c['requestsOverdue'], 'stats' => [
             [$link('re.properties', ['status' => 'pending'], $c['byStatus']['pending']), trans('lang.re_properties_to_review'), 'events/ev_on_sale.png', 'bg--1'],
             [$link('re.agencies', ['status' => 'pending'], $c['agenciesPending']), trans('lang.re_agencies_to_verify'), 'events/org_total.png', 'bg--5'],
-            [$link('re.owners', ['status' => 'pending'], $c['ownersPending']), trans('lang.re_owners_to_verify'), 'events/org_active.png', 'bg--6'],
+            [$link('owners.pending', [], $c['ownersPending']), trans('lang.re_owners_to_verify'), 'events/org_active.png', 'bg--6'],
             [$link('re.requests', ['status' => 'new'], $c['requestsOverdue']), trans('lang.re_requests_overdue'), 'events/item_off.png', 'bg--8'],
         ]])
         @include('events._head', ['icon' => 'store_list.png', 'title' => trans('lang.re_figures'), 'count' => $c['properties'], 'stats' => [

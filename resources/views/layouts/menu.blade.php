@@ -211,28 +211,10 @@ $service_type = @$_COOKIE['service_type'];
              throw here - an unregistered route name brings down the whole
              sidebar, and with it every screen in the panel.
 
-             The one exception (user, 8 Dec): in a Real Estate section the same 3
-             owner menus list the Real Estate owners (re_owners) instead, just below. --}}
-        @if ($service_type == "real-estate-service")
-            @if (in_array('realestate-owners', $role_has_permission))
-            <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.re_owners_menu') }}</span></li>
-            <li><a class="waves-effect waves-dark" href="{!! route('re.owners') !!}" aria-expanded="false">
-                    <i class="ri-account-box-2-fill"></i>
-                    <span class="hide-menu">{{ trans('lang.all_owners') }}</span>
-                </a>
-            </li>
-            <li><a class="waves-effect waves-dark" href="{!! route('re.owners', ['status' => 'approved']) !!}" aria-expanded="false">
-                    <i class="ri-account-pin-box-fill"></i>
-                    <span class="hide-menu">{{ trans('lang.approved_owners') }}</span>
-                </a>
-            </li>
-            <li><a class="waves-effect waves-dark" href="{!! route('re.owners', ['status' => 'pending']) !!}" aria-expanded="false">
-                    <i class="ri-account-box-fill"></i>
-                    <span class="hide-menu">{{ trans('lang.approval_pending_owners') }}</span>
-                </a>
-            </li>
-            @endif
-        @elseif (
+             Real Estate (user, 8 Dec): a Real Estate section shows these same menus
+             too; its owners are these owners with a Real Estate section in their
+             Section / Service details, and the lists follow the chosen section. --}}
+        @if (
             in_array('owners', $role_has_permission) ||
             in_array('approve_owners', $role_has_permission) ||
             in_array('pending_owners', $role_has_permission)
@@ -703,7 +685,6 @@ $service_type = @$_COOKIE['service_type'];
         @if($service_type == "real-estate-service")
         @if (
             in_array('realestate-agencies', $role_has_permission) ||
-            in_array('realestate-owners', $role_has_permission) ||
             in_array('realestate-properties', $role_has_permission) ||
             in_array('realestate-requests', $role_has_permission) ||
             in_array('realestate-types', $role_has_permission) ||

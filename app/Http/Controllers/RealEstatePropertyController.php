@@ -43,7 +43,7 @@ class RealEstatePropertyController extends Controller
             foreach ($db->query('re_agencies') as $a) {
                 $agencies[$a['id']] = $a['data'] + ['id' => $a['id']];
             }
-            foreach ($db->query('re_owners') as $o) {
+            foreach ($db->query('users', [['isOwner', '==', true]]) as $o) {
                 $owners[$o['id']] = $o['data'] + ['id' => $o['id']];
             }
         } catch (\Throwable $e) {
@@ -90,7 +90,7 @@ class RealEstatePropertyController extends Controller
     {
         $paths = ['re_properties/' . $p['id'] . '/private/ownership'];
         if (!empty($p['ownerId']) && preg_match(RealEstate::ID, $p['ownerId'])) {
-            $paths[] = 're_owners/' . $p['ownerId'];
+            $paths[] = 'users/' . $p['ownerId'];
         }
         if (!empty($p['agencyId']) && preg_match(RealEstate::ID, $p['agencyId'])) {
             $paths[] = 're_agencies/' . $p['agencyId'];
@@ -100,7 +100,7 @@ class RealEstatePropertyController extends Controller
             return !empty($docs[$path]) ? $docs[$path]['data'] + ['id' => $docs[$path]['id']] : null;
         };
         return [
-            !empty($p['ownerId']) ? $get('re_owners/' . $p['ownerId']) : null,
+            !empty($p['ownerId']) ? $get('users/' . $p['ownerId']) : null,
             !empty($p['agencyId']) ? $get('re_agencies/' . $p['agencyId']) : null,
             $get('re_properties/' . $p['id'] . '/private/ownership'),
         ];

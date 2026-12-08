@@ -265,6 +265,7 @@ foreach ($countries as $keycountry => $valuecountry) {
                 "cab-service": "Cab Service",
                 "parcel_delivery": "Parcel Delivery Service",
                 "rental-service": "Rental Service",
+                "real-estate-service": "Real Estate Service",   // Real Estate owners (second client document, 8 Dec)
             };
             let html = "";
             for (const key in groups) {

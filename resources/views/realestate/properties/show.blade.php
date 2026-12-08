@@ -117,7 +117,7 @@
                             <li class="d-flex"><label>{{ trans('lang.re_managed_by') }}</label><span>{{ ($p['managedBy'] ?? '') === 'agency' ? trans('lang.re_agency') : trans('lang.re_owner') }}</span></li>
                             @if (!empty($p['ownerId']))
                                 <li class="d-flex"><label>{{ trans('lang.re_owner') }}</label><span>
-                                    @if ($owner)<a href="{{ route('re.owners.show', $owner['id']) }}">{{ $owner['fullName'] ?? $owner['id'] }}</a> <span class="badge {{ RealEstate::badge($owner['status'] ?? 'pending') }}">{{ trans('lang.re_review_' . ($owner['status'] ?? 'pending')) }}</span>
+                                    @if ($owner)@php $owSt = RealEstate::ownerApproved($owner) ? 'approved' : 'pending'; @endphp<a href="{{ route('owners.view', $owner['id']) }}">{{ RealEstate::personName($owner) }}</a> <span class="badge {{ RealEstate::badge($owSt) }}">{{ trans('lang.re_review_' . $owSt) }}</span>@if (($owner['active'] ?? true) === false) <span class="badge badge-secondary">{{ trans('lang.re_switched_off') }}</span>@endif
                                     @else<span class="text-danger">{{ trans('lang.re_block_owner_missing') }}</span>@endif</span></li>
                             @endif
                             @if (!empty($p['agencyId']))
