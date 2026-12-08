@@ -344,7 +344,10 @@ $service_type = @$_COOKIE['service_type'];
         @endif
         @endif
         
+        {{-- Reports (user, 8 Dec): their own heading; without one they showed under whatever heading came before them
+             (Company Owners in a Real Estate section, Fleet Drivers or Brands elsewhere). --}}
         @if (in_array('report', $role_has_permission))
+        <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.report_and_analytics') }}</span></li>
         <li><a class="waves-effect waves-dark" href="{!! url('/report/sales') !!}" aria-expanded="false">
                 <i class="mdi mdi-calendar-check"></i>
                 <span class="hide-menu">{{ trans('lang.reports_sale') }}</span>
