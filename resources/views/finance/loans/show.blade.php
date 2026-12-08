@@ -16,6 +16,11 @@
     @include('finance._top', ['pageTitle' => __('Member loan'), 'tab' => 'loans'])
     <div class="container-fluid">
         @if ($lockedBy)<div class="alert alert-warning">{{ __('Another admin is working on this loan:') }} {{ $lockedBy }}</div>@endif
+        @if (!empty($blacklisted)){{-- F24 --}}
+            <div class="alert alert-danger">{{ __('The borrower is on the blacklist of this tontine since') }} {{ $day($blacklisted['since'] ?? null) }}:
+                {{ __('its members see it and cannot lend to them. They come off it once the loan is repaid.') }}
+                <a href="{{ route('finance.loans.blacklist') }}">{{ __('Blacklist') }}</a></div>
+        @endif
         <div class="card"><div class="card-body">
         <div class="row vendor_payout_create"><div class="vendor_payout_create-inner">
 

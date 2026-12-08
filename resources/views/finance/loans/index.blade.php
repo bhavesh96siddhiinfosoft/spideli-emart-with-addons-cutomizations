@@ -14,6 +14,7 @@
                     <li class="nav-item"><a class="nav-link {{ $tab === $k ? 'active' : '' }}" href="{{ route('finance.loans', ['tab' => $k]) }}">{{ $label }}
                         @if (!empty($counts[$k]))<span class="badge badge-warning ml-1">{{ $counts[$k] }}</span>@endif</a></li>
                 @endforeach
+                <li class="nav-item"><a class="nav-link" href="{{ route('finance.loans.blacklist') }}">{{ __('Blacklist') }}</a></li>{{-- F24 --}}
             </ul>
         </div>
         <div class="card border mb-4">

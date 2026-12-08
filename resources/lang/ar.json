@@ -2154,5 +2154,16 @@
     "Arabic name": "الاسم بالعربية",
     "e.g. Driving licence": "مثال: Driving licence",
     "e.g. Permis de conduire": "مثال: Permis de conduire",
-    "Give the new document type an English or French name (for example \"Driving licence\").": "أعطِ نوع المستند الجديد اسمًا بالإنجليزية أو الفرنسية (مثل \"Driving licence\")."
+    "Give the new document type an English or French name (for example \"Driving licence\").": "أعطِ نوع المستند الجديد اسمًا بالإنجليزية أو الفرنسية (مثل \"Driving licence\").",
+    "Blacklist": "القائمة السوداء",
+    "Members who did not repay a loan of their tontine: when a group loan is marked defaulted, its borrower is put on the blacklist of that tontine, seen by its members only, so that nobody there lends to them again. They come off it by themselves once the loan is repaid and nothing is owed to a guarantor (checked every day), or when you remove them.": "الأعضاء الذين لم يسددوا قرضًا في التونتين الخاصة بهم: عندما يُعلَّم قرض جماعي كمتعثر، يُضاف المقترض إلى القائمة السوداء لتلك التونتين، ولا يراها إلا أعضاؤها، حتى لا يقرضه أحد مرة أخرى. ويخرج منها تلقائيًا بعد سداد القرض وعدم وجود دين للضامن (يُتحقق يوميًا)، أو عندما تزيله أنت.",
+    "Since": "منذ",
+    "Open the loan": "فتح القرض",
+    "Remove this member from the blacklist of the tontine?": "إزالة هذا العضو من القائمة السوداء للتونتين؟",
+    "Nobody is on the blacklist.": "لا أحد في القائمة السوداء.",
+    "Removed from the blacklist.": "تمت الإزالة من القائمة السوداء.",
+    "Give the reason.": "اذكر السبب.",
+    "The borrower is on the blacklist of this tontine since": "المقترض في القائمة السوداء لهذه التونتين منذ",
+    "its members see it and cannot lend to them. They come off it once the loan is repaid.": "يراه أعضاؤها ولا يمكنهم إقراضه. ويخرج منها بعد سداد القرض.",
+    "This entry no longer exists.": "هذا الإدخال لم يعد موجودًا."
 }

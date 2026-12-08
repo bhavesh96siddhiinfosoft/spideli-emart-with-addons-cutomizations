@@ -1206,6 +1206,7 @@ Route::middleware(['permission:finance-groups,finance.groups'])->group(function 
     Route::get('finance/tontines', [App\Http\Controllers\FinanceGroupsController::class, 'tontines'])->name('finance.tontines');
     Route::get('finance/tontines/{id}', [App\Http\Controllers\FinanceGroupsController::class, 'tontine'])->name('finance.tontines.show');
     Route::get('finance/loans', [App\Http\Controllers\FinanceGroupsController::class, 'loans'])->name('finance.loans');
+    Route::get('finance/loans-blacklist', [App\Http\Controllers\FinanceGroupsController::class, 'blacklist'])->name('finance.loans.blacklist');   // F24
     Route::get('finance/loans/{id}', [App\Http\Controllers\FinanceGroupsController::class, 'loan'])->name('finance.loans.show');
     Route::get('finance/loans/{id}/guarantor-signature', [App\Http\Controllers\FinanceGroupsController::class, 'guarantorSignature'])->name('finance.loans.guarantor_signature');   // F15
 });
@@ -1214,6 +1215,7 @@ Route::middleware(['permission:finance-groups,finance.groups.manage'])->group(fu
         ->where('action', 'pay-withdrawal|refuse-withdrawal|cancel|complete|keep');
     Route::post('finance/tontines/{id}/{action}', [App\Http\Controllers\FinanceGroupsController::class, 'tontineAction'])->name('finance.tontines.action')
         ->where('action', 'approve-payout|suspend|resume|waive-penalty|dispute');
+    Route::post('finance/loans-blacklist/{id}/lift', [App\Http\Controllers\FinanceGroupsController::class, 'blacklistLift'])->name('finance.loans.blacklist.lift')->where('id', '[A-Za-z0-9_-]+');   // F24
     Route::post('finance/loans/{id}/{action}', [App\Http\Controllers\FinanceGroupsController::class, 'loanAction'])->name('finance.loans.action')
         ->where('action', 'review|assessment|approve-public|open-vote|reject|close-vote|default|refund|pay-lenders|sweep');
 });

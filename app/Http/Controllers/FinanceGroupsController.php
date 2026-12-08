@@ -379,6 +379,33 @@ class FinanceGroupsController extends Controller
         ]);
     }
 
+    /** F24: the tontine blacklist (members who did not repay a loan of their tontine), scoped to the admin's regions. */
+    public function blacklist()
+    {
+        $db = $this->db();
+        $rows = array_values(array_filter((new \App\Finance\Blacklist($db))->all(), function ($r) {
+            $mine = Regions::allowedIds();
+            return !$mine || in_array((string)($r['data']['regionId'] ?? ''), $mine, true);
+        }));
+        return view('finance.loans.blacklist', ['rows' => $rows, 'canManage' => $this->can('finance.groups.manage')]);
+    }
+
+    /** F24: an admin lifts a blacklist entry, with a reason. */
+    public function blacklistLift(Request $request, $id)
+    {
+        try {
+            $doc = $this->db()->get('tontine_blacklist/' . $id);
+            $mine = Regions::allowedIds();
+            abort_unless($doc && (!$mine || in_array((string)($doc['data']['regionId'] ?? ''), $mine, true)), 404);
+            (new \App\Finance\Blacklist($this->db()))->lift($id, (string)$request->input('reason'));
+            return back()->with('success', __('Removed from the blacklist.'));
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            return back()->with('error', $this->failure($e));
+        }
+    }
+
     /** A loan is stuck when in funding / agreement_pending longer than the configured days. */
     public static function stuck(array $l)
     {
@@ -412,6 +439,8 @@ class FinanceGroupsController extends Controller
         $fundings = $db->query('loan_fundings', [['loanId', '==', $id]], [], 300);
         $assessment = $db->get('credit_assessments/' . $id);
         $loans = new Loans($db);
+        // F24: the borrower's blacklist entry in this loan's tontine
+        $blacklisted = !empty($l['groupId']) && !empty($l['borrowerId']) ? $db->get('tontine_blacklist/' . \App\Finance\Blacklist::docId($l['groupId'], $l['borrowerId'])) : null;
         // F49: what the group members see before voting (shared while the vote is open; a preview before)
         $creditScore = $db->get('credit_scores/' . ($l['borrowerId'] ?? ''));
         $voterView = ($l['status'] ?? '') === 'voting' ? ($l['voterAssessment'] ?? null)
@@ -443,6 +472,7 @@ class FinanceGroupsController extends Controller
             'fundings' => $fundings, 'owed' => $owed, 'withheld' => $withheld, 'agreement' => $db->get('loan_agreements/' . $id), 'schedule' => $schedule,
             'repayments' => self::sortBy($db->query('loan_repayments', [['loanId', '==', $id]], [], 300), 'createdAt'),
             'assessment' => $assessment ? $assessment['data'] : null, 'suggestion' => $loans->suggest($l), 'voterView' => $voterView,
+            'blacklisted' => $blacklisted ? $blacklisted['data'] + ['id' => $blacklisted['id']] : null,   // F24
             'account' => $acc ? $acc['data'] : null, 'stuck' => self::stuck($l),
             'termsProblems' => Loans::borrowerTermsProblems($l, $lending, new \DateTimeImmutable()),   // F38
             'gDueNow' => $gDueNow, 'gAfter' => $gAfter, 'gAuto' => ($gset['autoCharge'] ?? false) === true, 'gDebt' => $gDebt ? $gDebt['data'] : null,

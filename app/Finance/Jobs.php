@@ -72,7 +72,7 @@ class Jobs
     public function daily()
     {
         foreach (['loanSchedules', 'loanGuarantors', 'tontineAutopay', 'tontineReminders', 'tontinePenalties', 'tontineEnded', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
-            'insuranceQuotes', 'insuranceRenewals', 'insurancePremiums', 'fixedRates', 'creditScores'] as $job) {
+            'insuranceQuotes', 'insuranceRenewals', 'insurancePremiums', 'fixedRates', 'tontineBlacklist', 'creditScores'] as $job) {
             $this->line("[$job]");
             try {
                 $this->$job();
@@ -82,6 +82,12 @@ class Jobs
             }
         }
         return $this->log;
+    }
+
+    /** F24: blacklist entries whose debt is now repaid come off. */
+    public function tontineBlacklist()
+    {
+        $this->line('  ' . count((new Blacklist($this->db))->sweep()) . ' lifted');
     }
 
     /** Every member's credit score, after the day's loan and tontine updates above. */

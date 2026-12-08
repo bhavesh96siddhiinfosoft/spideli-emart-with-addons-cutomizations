@@ -306,6 +306,7 @@ class Loans
                 $t->update('users/' . $l['borrowerId'], ['financeRestriction' => ['status' => 'restricted', 'reason' => 'Loan defaulted: ' . $reason,
                     'since' => Value::serverTimestamp(), 'scopes' => ['loans'], 'by' => $this->admin()]]);
             }
+            Blacklist::add($t, $l, $u ? $u['data'] : null, $this->admin());   // F24: blacklisted in its tontine until repaid
             return $l;
         });
         (new CreditScores($this->db))->refresh($loan['borrowerId'] ?? '');
