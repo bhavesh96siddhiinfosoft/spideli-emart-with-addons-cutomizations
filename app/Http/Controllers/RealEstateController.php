@@ -1,0 +1,270 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Finance\Firestore;
+use App\Finance\Regions;
+use App\Finance\Value;
+use App\Helpers\RealEstate;
+use Illuminate\Http\Request;
+
+/**
+ * Spideli Real Estate (docs/REAL-ESTATE-SPEC.txt), admin phase 1: the section's dashboard, the settings per region
+ * (re_settings/{regionId}) and the clients' requests (re_requests, read-only: the owner or the agency answers them).
+ */
+class RealEstateController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware('auth');
+    }
+
+    /** The dashboard of a Real Estate section (HomeController sends real-estate-service here). */
+    public function dashboard($sectionId = null)
+    {
+        $db = app(Firestore::class);
+        $error = null;
+        $c = ['agencies' => 0, 'agenciesPending' => 0, 'owners' => 0, 'ownersPending' => 0, 'properties' => 0,
+            'byStatus' => array_fill_keys(RealEstate::PROPERTY_STATUSES, 0), 'requests' => 0, 'requestsNew' => 0, 'requestsOverdue' => 0];
+        $latest = [];
+        $section = null;
+        try {
+            $sections = RealEstate::sections($db);
+            $sectionId = isset($sections[$sectionId]) ? $sectionId : RealEstate::currentSection($sections);
+            $section = $sectionId !== '' ? $db->get('sections/' . $sectionId) : null;
+            $allowed = Regions::allowedIds();
+            foreach ($db->query('re_agencies') as $r) {
+                if (RealEstate::visible($r['data'], $sectionId, $allowed)) {
+                    $c['agencies']++;
+                    if (($r['data']['verification']['status'] ?? 'pending') === 'pending') {
+                        $c['agenciesPending']++;
+                    }
+                }
+            }
+            foreach ($db->query('re_owners') as $r) {
+                if (RealEstate::visible($r['data'], '', $allowed)) {
+                    $c['owners']++;
+                    if (($r['data']['status'] ?? 'pending') === 'pending') {
+                        $c['ownersPending']++;
+                    }
+                }
+            }
+            foreach ($db->query('re_properties') as $r) {
+                if (RealEstate::visible($r['data'], $sectionId, $allowed)) {
+                    $c['properties']++;
+                    $st = (string)($r['data']['status'] ?? 'draft');
+                    $c['byStatus'][$st] = ($c['byStatus'][$st] ?? 0) + 1;
+                    if ($st === 'pending') {
+                        $latest[] = $r['data'] + ['id' => $r['id']];
+                    }
+                }
+            }
+            $settings = [];
+            foreach ($db->query('re_requests') as $r) {
+                if (!RealEstate::visible($r['data'], $sectionId, $allowed)) {
+                    continue;
+                }
+                $c['requests']++;
+                if (($r['data']['status'] ?? 'new') === 'new') {
+                    $c['requestsNew']++;
+                    $rid = (string)($r['data']['regionId'] ?? '');
+                    $settings[$rid] = $settings[$rid] ?? RealEstate::settings($db, $rid);
+                    if (self::overdue($r['data'], $settings[$rid])) {
+                        $c['requestsOverdue']++;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.re_read_error');
+        }
+        usort($latest, function ($a, $b) {
+            return self::ts($a['updatedAt'] ?? null) <=> self::ts($b['updatedAt'] ?? null);
+        });
+        return view('realestate.dashboard', ['c' => $c, 'latest' => array_slice($latest, 0, 10), 'section' => $section, 'error' => $error]);
+    }
+
+    /** A new request still unanswered after the region's number of days. */
+    public static function overdue(array $req, array $settings)
+    {
+        if (($req['status'] ?? 'new') !== 'new' || !($req['createdAt'] ?? null) instanceof \DateTimeInterface) {
+            return false;
+        }
+        return $req['createdAt']->getTimestamp() < time() - 86400 * (int)$settings['requestOverdueDays'];
+    }
+
+    private static function ts($v)
+    {
+        return $v instanceof \DateTimeInterface ? $v->getTimestamp() : 0;
+    }
+
+    /* ----------------------------------------------------------------------------------------------- settings */
+
+    public function settings(Request $request)
+    {
+        $db = app(Firestore::class);
+        $regions = [];
+        $error = null;
+        try {
+            $regions = (new Regions($db))->visible(false);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.re_read_error');
+        }
+        $regionId = (string)$request->query('region', '');
+        if (!isset($regions[$regionId])) {
+            $regionId = (string)(array_key_first($regions) ?? '');
+        }
+        $settings = $regionId !== '' ? RealEstate::settings($db, $regionId) : RealEstate::defaultSettings() + ['saved' => false];
+        return view('realestate.settings', ['regions' => $regions, 'regionId' => $regionId, 's' => $settings, 'error' => $error]);
+    }
+
+    public function saveSettings(Request $request)
+    {
+        $data = $request->validate([
+            'regionId' => ['required', 'string', 'regex:' . RealEstate::ID],
+            'maxPhotos' => 'required|integer|min:1|max:50',
+            'requestOverdueDays' => 'required|integer|min:1|max:60',
+            'agencyDocuments' => 'nullable|array|max:20',
+            'agencyDocuments.*.name' => 'nullable|string|max:80',
+            'agencyDocuments.*.key' => 'nullable|string|max:60',
+            'ownerDocuments' => 'nullable|array|max:20',
+            'ownerDocuments.*.name' => 'nullable|string|max:80',
+            'ownerDocuments.*.key' => 'nullable|string|max:60',
+            'ownershipProofs' => 'nullable|string|max:2000',
+        ]);
+        $db = app(Firestore::class);
+        $regions = (new Regions($db))->visible(false);
+        if (!isset($regions[$data['regionId']])) {
+            return redirect()->route('re.settings')->with('re_error', trans('lang.re_region_not_allowed'));
+        }
+        $proofs = array_values(array_unique(array_filter(array_map(function ($l) { return mb_substr(trim($l), 0, 80); },
+            preg_split('/\r\n|\r|\n/', (string)($data['ownershipProofs'] ?? ''))), 'strlen')));
+        $doc = [
+            'regionId' => $data['regionId'],
+            'reviewProperties' => $request->boolean('reviewProperties'),
+            'maxPhotos' => (int)$data['maxPhotos'],
+            'requestOverdueDays' => (int)$data['requestOverdueDays'],
+            'agencyDocuments' => self::docRows($request->input('agencyDocuments', [])),
+            'ownerDocuments' => self::docRows($request->input('ownerDocuments', [])),
+            'ownershipProofs' => array_slice($proofs, 0, 20),
+            'updatedAt' => Value::serverTimestamp(),
+            'updatedBy' => (string)optional(auth()->user())->email,
+        ];
+        $db->batch([$db->write('set', 're_settings/' . $data['regionId'], $doc)]);
+        return redirect()->route('re.settings', ['region' => $data['regionId']])->with('re_ok', trans('lang.re_settings_saved'));
+    }
+
+    /** The document rows of the form: a key is made from the name, and an existing row keeps its key when renamed. */
+    private static function docRows($rows)
+    {
+        $out = [];
+        $seen = [];
+        foreach (array_values((array)$rows) as $row) {
+            $name = trim((string)($row['name'] ?? ''));
+            if (!is_array($row) || $name === '') {
+                continue;
+            }
+            $key = preg_match('/^[a-z0-9_]{1,60}$/', (string)($row['key'] ?? '')) ? $row['key'] : RealEstate::key($name);
+            $base = $key;
+            for ($i = 2; isset($seen[$key]); $i++) {
+                $key = $base . '_' . $i;
+            }
+            $seen[$key] = true;
+            $out[] = ['key' => $key, 'name' => mb_substr($name, 0, 80), 'required' => !empty($row['required'])];
+        }
+        return $out;
+    }
+
+    /* ----------------------------------------------------------------------------------------------- requests */
+
+    public function requests(Request $request)
+    {
+        $db = app(Firestore::class);
+        $error = null;
+        $rows = [];
+        $properties = [];
+        $agencies = [];
+        $users = [];
+        try {
+            $sectionId = RealEstate::currentSection(RealEstate::sections($db));
+            $allowed = Regions::allowedIds();
+            $settings = [];
+            foreach ($db->query('re_requests', [], [], 2000) as $r) {
+                $d = $r['data'] + ['id' => $r['id']];
+                if (!RealEstate::visible($d, $sectionId, $allowed)) {
+                    continue;
+                }
+                $rid = (string)($d['regionId'] ?? '');
+                $settings[$rid] = $settings[$rid] ?? RealEstate::settings($db, $rid);
+                $d['_overdue'] = self::overdue($d, $settings[$rid]);
+                $rows[] = $d;
+            }
+            [$properties, $agencies, $users] = self::names($db, $rows);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.re_read_error');
+        }
+        $kind = in_array($request->query('kind'), RealEstate::REQUEST_KINDS, true) ? $request->query('kind') : '';
+        $status = in_array($request->query('status'), RealEstate::REQUEST_STATUSES, true) ? $request->query('status') : '';
+        $counts = ['all' => count($rows), 'new' => 0, 'overdue' => 0];
+        foreach ($rows as $d) {
+            $counts['new'] += ($d['status'] ?? 'new') === 'new' ? 1 : 0;
+            $counts['overdue'] += $d['_overdue'] ? 1 : 0;
+        }
+        $rows = array_values(array_filter($rows, function ($d) use ($kind, $status) {
+            return ($kind === '' || ($d['kind'] ?? '') === $kind) && ($status === '' || ($d['status'] ?? 'new') === $status);
+        }));
+        usort($rows, function ($a, $b) {
+            return self::ts($b['createdAt'] ?? null) <=> self::ts($a['createdAt'] ?? null);
+        });
+        return view('realestate.requests.index', compact('rows', 'properties', 'agencies', 'users', 'kind', 'status', 'counts', 'error'));
+    }
+
+    public function showRequest($id)
+    {
+        $db = app(Firestore::class);
+        $doc = preg_match(RealEstate::ID, $id) ? $db->get('re_requests/' . $id) : null;
+        if (!$doc || !RealEstate::visible($doc['data'], '', Regions::allowedIds())) {
+            return redirect()->route('re.requests')->with('re_error', trans('lang.re_not_found'));
+        }
+        $req = $doc['data'] + ['id' => $doc['id']];
+        [$properties, $agencies, $users] = self::names($db, [$req]);
+        $req['_overdue'] = self::overdue($req, RealEstate::settings($db, (string)($req['regionId'] ?? '')));
+        return view('realestate.requests.show', compact('req', 'properties', 'agencies', 'users'));
+    }
+
+    /** The properties, agencies and people named in some records: [properties, agencies, users] keyed by id. */
+    public static function names(Firestore $db, array $rows)
+    {
+        $paths = [];
+        foreach ($rows as $d) {
+            foreach (['propertyId' => 're_properties', 'agencyId' => 're_agencies', 'clientId' => 'users', 'ownerId' => 'users', 'agentId' => 'users'] as $f => $col) {
+                $v = (string)($d[$f] ?? '');
+                if ($v !== '' && preg_match(RealEstate::ID, $v)) {
+                    $paths[$col . '/' . $v] = true;
+                }
+            }
+        }
+        $out = ['re_properties' => [], 're_agencies' => [], 'users' => []];
+        foreach (array_chunk(array_keys($paths), 100) as $chunk) {
+            foreach ($db->getMany($chunk) as $path => $doc) {
+                if ($doc) {
+                    [$col, $id] = explode('/', $path, 2);
+                    $out[$col][$id] = $doc['data'] + ['id' => $id];
+                }
+            }
+        }
+        return [$out['re_properties'], $out['re_agencies'], $out['users']];
+    }
+
+    /** A person's name from users/{uid}. */
+    public static function personName(array $u = null)
+    {
+        if (!$u) {
+            return '';
+        }
+        $n = trim(($u['firstName'] ?? '') . ' ' . ($u['lastName'] ?? ''));
+        return $n !== '' ? $n : (string)($u['email'] ?? ($u['id'] ?? ''));
+    }
+}

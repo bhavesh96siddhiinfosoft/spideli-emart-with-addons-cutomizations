@@ -95,6 +95,25 @@ class AuthAccounts
         return $this->admin('accounts:update', ['localId' => (string)$uid, 'emailVerified' => true]);
     }
 
+    /**
+     * Real Estate: creates an e-mail / password sign-in account (as the Admin SDK's createUser: projects/{id}/accounts
+     * with the service account). Returns the new uid; 'exists' when the e-mail is already used; throws when Firebase
+     * refuses for another reason.
+     */
+    public function create($email, $password, $displayName = '')
+    {
+        $res = Http::withToken($this->token())->timeout(15)->post(
+            'https://identitytoolkit.googleapis.com/v1/projects/' . $this->db->projectId() . '/accounts',
+            array_filter(['email' => (string)$email, 'password' => (string)$password, 'displayName' => (string)$displayName], 'strlen'));
+        if ($res->successful() && is_string($res->json('localId')) && $res->json('localId') !== '') {
+            return $res->json('localId');
+        }
+        if (strpos((string)$res->json('error.message'), 'EMAIL_EXISTS') !== false) {
+            return 'exists';
+        }
+        throw new \RuntimeException('Firebase Authentication refused accounts (' . $res->status() . ' ' . $res->json('error.message') . ')');
+    }
+
     /** Deletes a customer's sign-in account (accounts:delete). True, or 'missing'. */
     public function delete($uid)
     {

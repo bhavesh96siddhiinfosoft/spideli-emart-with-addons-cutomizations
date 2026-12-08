@@ -1,0 +1,69 @@
+@extends('layouts.app')
+{{-- Real Estate > Requests > one request (read-only) --}}
+@section('content')
+@php
+    use App\Helpers\RealEstate;
+    use App\Http\Controllers\RealEstateController as REC;
+    $rePerms = json_decode(session('user_permissions') ?? '[]', true) ?: [];
+    $st = in_array($req['status'] ?? 'new', RealEstate::REQUEST_STATUSES, true) ? ($req['status'] ?? 'new') : 'new';
+    $kind = in_array($req['kind'] ?? '', RealEstate::REQUEST_KINDS, true) ? $req['kind'] : 'visit';
+    $prop = $properties[$req['propertyId'] ?? ''] ?? null;
+    $ans = is_array($req['answer'] ?? null) ? $req['answer'] : [];
+    $cur = $prop['currency'] ?? ($req['currency'] ?? '');
+@endphp
+<div class="page-wrapper">
+    @include('realestate._top', ['pageTitle' => trans('lang.re_request_details'), 'crumbs' => [trans('lang.re_request_plural') => route('re.requests')]])
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="card border">
+                    <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.re_kind_' . $kind) }} <span class="badge {{ RealEstate::badge($st) }}">{{ trans('lang.re_req_' . $st) }}</span>
+                        @if ($req['_overdue'])<span class="badge badge-danger">{{ trans('lang.re_overdue') }}</span>@endif</h3></div>
+                    <div class="card-body">
+                        <ul class="list-unstyled re-info-list mb-0">
+                            <li class="d-flex"><label>{{ trans('lang.re_property') }}</label><span>
+                                @if ($prop)@if (in_array('re.properties', $rePerms))<a href="{{ route('re.properties.show', $prop['id']) }}">{{ $prop['title'] ?? $prop['id'] }}</a>@else{{ $prop['title'] ?? $prop['id'] }}@endif
+                                @elseif ($kind === 'estimate'){{ trans('lang.re_estimate_own') }}@endif</span></li>
+                            <li class="d-flex"><label>{{ trans('lang.re_client') }}</label><span>{{ REC::personName($users[$req['clientId'] ?? ''] ?? null) }}
+                                <br><span class="text-muted">{{ $users[$req['clientId'] ?? '']['email'] ?? '' }} {{ trim(($users[$req['clientId'] ?? '']['countryCode'] ?? '') . ' ' . ($users[$req['clientId'] ?? '']['phoneNumber'] ?? '')) }}</span></span></li>
+                            <li class="d-flex"><label>{{ trans('lang.re_answered_by') }}</label><span>{{ !empty($req['agencyId']) ? ($agencies[$req['agencyId']]['name'] ?? '') : REC::personName($users[$req['ownerId'] ?? ''] ?? null) }}
+                                @if (!empty($req['agentId'])) · {{ REC::personName($users[$req['agentId']] ?? null) }}@endif</span></li>
+                            <li class="d-flex"><label>{{ trans('lang.re_message') }}</label><span style="white-space:pre-line">{{ $req['message'] ?? '' }}</span></li>
+                            @if (is_array($req['preferredSlots'] ?? null) && $req['preferredSlots'])
+                                <li class="d-flex"><label>{{ trans('lang.re_preferred_slots') }}</label><span>
+                                    @foreach ($req['preferredSlots'] as $s)<div>{{ is_array($s) ? trim(($s['date'] ?? '') . ' ' . ($s['time'] ?? '')) : '' }}</div>@endforeach</span></li>
+                            @endif
+                            @if (isset($req['offeredPrice']) && is_numeric($req['offeredPrice']))
+                                <li class="d-flex"><label>{{ trans('lang.re_offered_price') }}</label><span>{{ RealEstate::amount($req['offeredPrice'], $cur) }}</span></li>
+                            @endif
+                            @if ($kind === 'estimate' && is_array($req['estimateOf'] ?? null))
+                                <li class="d-flex"><label>{{ trans('lang.re_estimate_of') }}</label><span>
+                                    @foreach ($req['estimateOf'] as $k => $v)@if (is_scalar($v) && $v !== '')<div>{{ $k }}: {{ is_bool($v) ? ($v ? trans('lang.yes') : trans('lang.no')) : $v }}</div>@endif @endforeach</span></li>
+                            @endif
+                            <li class="d-flex"><label>{{ trans('lang.re_sent_on') }}</label><span>{{ RealEstate::display($req['createdAt'] ?? null) }}</span></li>
+                            <li class="d-flex"><label>{{ trans('lang.re_updated') }}</label><span>{{ RealEstate::display($req['updatedAt'] ?? null) }}</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card border">
+                    <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.re_answer') }}</h3></div>
+                    <div class="card-body">
+                        @if ($ans)
+                            <ul class="list-unstyled re-info-list mb-0">
+                                @if (!empty($ans['text']))<li class="d-flex"><label>{{ trans('lang.re_message') }}</label><span style="white-space:pre-line">{{ is_string($ans['text']) ? $ans['text'] : '' }}</span></li>@endif
+                                @if (($ans['visitAt'] ?? null) instanceof DateTimeInterface)<li class="d-flex"><label>{{ trans('lang.re_visit_at') }}</label><span>{{ RealEstate::display($ans['visitAt']) }}</span></li>@endif
+                                @if (isset($ans['estimateMin']) || isset($ans['estimateMax']))<li class="d-flex"><label>{{ trans('lang.re_estimate') }}</label><span>{{ RealEstate::amount($ans['estimateMin'] ?? null, $cur) }} – {{ RealEstate::amount($ans['estimateMax'] ?? null, $cur) }}</span></li>@endif
+                            </ul>
+                        @else
+                            <p class="text-muted mb-0">{{ trans('lang.re_no_answer') }}</p>
+                        @endif
+                        <p class="text-muted small mt-3 mb-0">{{ trans('lang.re_request_readonly') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection

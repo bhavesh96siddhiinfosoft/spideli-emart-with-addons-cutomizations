@@ -1044,6 +1044,76 @@
                                             </tr>
                                             <tr>
                                                 <td>
+                                                    <strong>{{ trans('lang.re_property_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="re-properties" value="re.properties" name="realestate-properties[]" class="permission" {{ in_array('re.properties', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-properties">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="re-properties-edit" value="re.properties.edit" name="realestate-properties[]" class="permission" {{ in_array('re.properties.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-properties-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.re_request_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="re-requests" value="re.requests" name="realestate-requests[]" class="permission" {{ in_array('re.requests', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-requests">{{ trans('lang.list') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.re_agency_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="re-agencies" value="re.agencies" name="realestate-agencies[]" class="permission" {{ in_array('re.agencies', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-agencies">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="re-agencies-create" value="re.agencies.create" name="realestate-agencies[]" class="permission" {{ in_array('re.agencies.create', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-agencies-create">{{ trans('lang.create') }}</label>
+                                                    <input type="checkbox" id="re-agencies-edit" value="re.agencies.edit" name="realestate-agencies[]" class="permission" {{ in_array('re.agencies.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-agencies-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.re_owner_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="re-owners" value="re.owners" name="realestate-owners[]" class="permission" {{ in_array('re.owners', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-owners">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="re-owners-edit" value="re.owners.edit" name="realestate-owners[]" class="permission" {{ in_array('re.owners.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-owners-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.re_type_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="re-types" value="re.types" name="realestate-types[]" class="permission" {{ in_array('re.types', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-types">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="re-types-create" value="re.types.create" name="realestate-types[]" class="permission" {{ in_array('re.types.create', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-types-create">{{ trans('lang.create') }}</label>
+                                                    <input type="checkbox" id="re-types-edit" value="re.types.edit" name="realestate-types[]" class="permission" {{ in_array('re.types.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-types-edit">{{ trans('lang.edit') }}</label>
+                                                    <input type="checkbox" id="re-types-delete" value="re.types.delete" name="realestate-types[]" class="permission" {{ in_array('re.types.delete', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-types-delete">{{ trans('lang.delete') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.re_settings') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="re-settings" value="re.settings" name="realestate-settings[]" class="permission" {{ in_array('re.settings', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-settings">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="re-settings-edit" value="re.settings.edit" name="realestate-settings[]" class="permission" {{ in_array('re.settings.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-settings-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
                                                     <strong>{{ trans('lang.subscription_history') }}</strong>
                                                 </td>
                                                 <td>

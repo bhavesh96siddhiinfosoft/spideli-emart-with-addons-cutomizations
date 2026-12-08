@@ -130,7 +130,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('approve_drivers', $role_has_permission) || 
             in_array('pending_drivers', $role_has_permission)
             )
-            @if($service_type != "ondemand-service" && $service_type != "event-service")
+            @if($service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service")
             <li class="nav-subtitle"><span class="nav-subtitle-span">
                 @if($service_type == "delivery-service")
                     {{ trans('lang.store_and_driver_management') }}
@@ -159,7 +159,7 @@ $service_type = @$_COOKIE['service_type'];
             @endif
             @endif
                 
-            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service")
+            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service")
             @if (in_array('drivers', $role_has_permission) || in_array('approve_drivers', $role_has_permission) || in_array('pending_drivers', $role_has_permission))
 
                 @if (in_array('drivers', $role_has_permission))
@@ -353,7 +353,7 @@ $service_type = @$_COOKIE['service_type'];
         @endif
 
         @php
-        $blockedServices = ['cab-service', 'parcel_delivery', 'rental-service', 'event-service'];
+        $blockedServices = ['cab-service', 'parcel_delivery', 'rental-service', 'event-service', 'real-estate-service'];
         @endphp
         @if(!in_array($service_type, $blockedServices))
         @if (in_array('subscription-plans', $role_has_permission) || in_array('subscription-history', $role_has_permission))
@@ -540,7 +540,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('rental-package', $role_has_permission)
             ) 
             && 
-            $service_type != "delivery-service" && $service_type != "ecommerce-service" && $service_type != "event-service"
+            $service_type != "delivery-service" && $service_type != "ecommerce-service" && $service_type != "event-service" && $service_type != "real-estate-service"
         )
         <li class="nav-subtitle">
             <span class="nav-subtitle-span">
@@ -669,6 +669,63 @@ $service_type = @$_COOKIE['service_type'];
         <li><a class="waves-effect waves-dark" href="{!! route('event-checkin') !!}" aria-expanded="false">
                 <i class="mdi mdi-qrcode-scan"></i>
                 <span class="hide-menu">{{ trans('lang.event_checkin') }}</span>
+            </a>
+        </li>
+        @endif
+        @endif
+        @endif
+
+        {{-- Real Estate (second client document, RE1-RE9): shown only while a Real Estate section is chosen in the header,
+             like Event Management. --}}
+        @if($service_type == "real-estate-service")
+        @if (
+            in_array('realestate-agencies', $role_has_permission) ||
+            in_array('realestate-owners', $role_has_permission) ||
+            in_array('realestate-properties', $role_has_permission) ||
+            in_array('realestate-requests', $role_has_permission) ||
+            in_array('realestate-types', $role_has_permission) ||
+            in_array('realestate-settings', $role_has_permission)
+        )
+        <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.re_management_menu') }}</span></li>
+        @if (in_array('realestate-properties', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('re.properties') !!}" aria-expanded="false">
+                <i class="ri-building-2-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_property_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('realestate-requests', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('re.requests') !!}" aria-expanded="false">
+                <i class="ri-question-answer-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_request_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('realestate-agencies', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('re.agencies') !!}" aria-expanded="false">
+                <i class="ri-briefcase-4-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_agency_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('realestate-owners', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('re.owners') !!}" aria-expanded="false">
+                <i class="ri-user-star-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_owner_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('realestate-types', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('re.types') !!}" aria-expanded="false">
+                <i class="ri-home-gear-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_type_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('realestate-settings', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('re.settings') !!}" aria-expanded="false">
+                <i class="ri-settings-4-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_settings') }}</span>
             </a>
         </li>
         @endif
@@ -864,12 +921,12 @@ $service_type = @$_COOKIE['service_type'];
         @endif
         @endif
 
-        @if (
+        @if ($service_type != "real-estate-service" && (
         in_array('payout-request-vendor', $role_has_permission) ||
         in_array('drivers-payout', $role_has_permission) ||
         in_array('payout-request-provider', $role_has_permission) ||
         ($service_type == "event-service" && in_array('event-payouts', $role_has_permission))
-        )
+        ))
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.disbursement_management') }}</span></li>
 
             @if($service_type == "delivery-service" || $service_type == "ecommerce-service")
@@ -892,7 +949,7 @@ $service_type = @$_COOKIE['service_type'];
             @endif
             @endif
 
-            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service")
+            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service")
             @if (in_array('drivers-payout', $role_has_permission))
             <li><a class="waves-effect waves-dark" href="{!! route('payoutRequests.driver.disbursement') !!}" aria-expanded="false">
                     <i class="ri-store-2-fill"></i>

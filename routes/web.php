@@ -879,6 +879,65 @@ Route::middleware(['permission:event-payouts,event.payouts.create'])->group(func
     Route::post('/event-payouts', [App\Http\Controllers\EventPayoutController::class, 'store'])->name('event-payouts.store');
 });
 
+// Spideli Real Estate (second client document, RE1-RE9; docs/REAL-ESTATE-SPEC.txt), its own service type real-estate-service.
+Route::middleware(['permission:realestate-types,re.types'])->group(function () {
+    Route::get('/real-estate/property-types', [App\Http\Controllers\RealEstateTypeController::class, 'index'])->name('re.types');
+});
+Route::middleware(['permission:realestate-types,re.types.create'])->group(function () {
+    Route::get('/real-estate/property-types/create', [App\Http\Controllers\RealEstateTypeController::class, 'create'])->name('re.types.create');
+    Route::post('/real-estate/property-types/create', [App\Http\Controllers\RealEstateTypeController::class, 'store'])->name('re.types.store');
+    Route::post('/real-estate/property-types/defaults', [App\Http\Controllers\RealEstateTypeController::class, 'seed'])->name('re.types.seed');
+});
+Route::middleware(['permission:realestate-types,re.types.edit'])->group(function () {
+    Route::get('/real-estate/property-types/edit/{id}', [App\Http\Controllers\RealEstateTypeController::class, 'edit'])->name('re.types.edit');
+    Route::post('/real-estate/property-types/edit/{id}', [App\Http\Controllers\RealEstateTypeController::class, 'update'])->name('re.types.update');
+    Route::post('/real-estate/property-types/toggle/{id}', [App\Http\Controllers\RealEstateTypeController::class, 'toggle'])->name('re.types.toggle');
+});
+Route::middleware(['permission:realestate-types,re.types.delete'])->group(function () {
+    Route::post('/real-estate/property-types/delete/{id}', [App\Http\Controllers\RealEstateTypeController::class, 'destroy'])->name('re.types.delete');
+});
+Route::middleware(['permission:realestate-agencies,re.agencies'])->group(function () {
+    Route::get('/real-estate/agencies', [App\Http\Controllers\RealEstateAgencyController::class, 'index'])->name('re.agencies');
+    Route::get('/real-estate/agencies/view/{id}', [App\Http\Controllers\RealEstateAgencyController::class, 'show'])->name('re.agencies.show');
+});
+Route::middleware(['permission:realestate-agencies,re.agencies.create'])->group(function () {
+    Route::get('/real-estate/agencies/create', [App\Http\Controllers\RealEstateAgencyController::class, 'create'])->name('re.agencies.create');
+    Route::post('/real-estate/agencies/create', [App\Http\Controllers\RealEstateAgencyController::class, 'store'])->name('re.agencies.store');
+});
+Route::middleware(['permission:realestate-agencies,re.agencies.edit'])->group(function () {
+    Route::get('/real-estate/agencies/edit/{id}', [App\Http\Controllers\RealEstateAgencyController::class, 'edit'])->name('re.agencies.edit');
+    Route::post('/real-estate/agencies/edit/{id}', [App\Http\Controllers\RealEstateAgencyController::class, 'update'])->name('re.agencies.update');
+    Route::post('/real-estate/agencies/toggle/{id}', [App\Http\Controllers\RealEstateAgencyController::class, 'toggle'])->name('re.agencies.toggle');
+    Route::post('/real-estate/agencies/{id}/documents/{key}', [App\Http\Controllers\RealEstateAgencyController::class, 'document'])->name('re.agencies.document');
+    Route::post('/real-estate/agencies/{id}/verify', [App\Http\Controllers\RealEstateAgencyController::class, 'verify'])->name('re.agencies.verify');
+});
+Route::middleware(['permission:realestate-owners,re.owners'])->group(function () {
+    Route::get('/real-estate/owners', [App\Http\Controllers\RealEstateOwnerController::class, 'index'])->name('re.owners');
+    Route::get('/real-estate/owners/view/{id}', [App\Http\Controllers\RealEstateOwnerController::class, 'show'])->name('re.owners.show');
+});
+Route::middleware(['permission:realestate-owners,re.owners.edit'])->group(function () {
+    Route::post('/real-estate/owners/{id}/documents/{key}', [App\Http\Controllers\RealEstateOwnerController::class, 'document'])->name('re.owners.document');
+    Route::post('/real-estate/owners/{id}/verify', [App\Http\Controllers\RealEstateOwnerController::class, 'verify'])->name('re.owners.verify');
+});
+Route::middleware(['permission:realestate-properties,re.properties'])->group(function () {
+    Route::get('/real-estate/properties', [App\Http\Controllers\RealEstatePropertyController::class, 'index'])->name('re.properties');
+    Route::get('/real-estate/properties/view/{id}', [App\Http\Controllers\RealEstatePropertyController::class, 'show'])->name('re.properties.show');
+});
+Route::middleware(['permission:realestate-properties,re.properties.edit'])->group(function () {
+    Route::post('/real-estate/properties/{id}/review', [App\Http\Controllers\RealEstatePropertyController::class, 'review'])->name('re.properties.review');
+    Route::post('/real-estate/properties/toggle/{id}', [App\Http\Controllers\RealEstatePropertyController::class, 'toggle'])->name('re.properties.toggle');
+});
+Route::middleware(['permission:realestate-requests,re.requests'])->group(function () {
+    Route::get('/real-estate/requests', [App\Http\Controllers\RealEstateController::class, 'requests'])->name('re.requests');
+    Route::get('/real-estate/requests/view/{id}', [App\Http\Controllers\RealEstateController::class, 'showRequest'])->name('re.requests.show');
+});
+Route::middleware(['permission:realestate-settings,re.settings'])->group(function () {
+    Route::get('/real-estate/settings', [App\Http\Controllers\RealEstateController::class, 'settings'])->name('re.settings');
+});
+Route::middleware(['permission:realestate-settings,re.settings.edit'])->group(function () {
+    Route::post('/real-estate/settings', [App\Http\Controllers\RealEstateController::class, 'saveSettings'])->name('re.settings.save');
+});
+
 Route::middleware(['permission:subscription-history,subscription.history'])->group(function () {
     Route::get('/subscription-plan/history/{id?}', [App\Http\Controllers\SubscriptionPlanController::class, 'SubscriptionPlanHistory'])->name('subscription.subscriptionPlanHistory');
 });
