@@ -1119,6 +1119,8 @@
                                                     <td>
                                                         <input type="checkbox" id="re-owners" value="re.owners" name="realestate-owners[]" class="permission">
                                                         <label class="contol-label2" for="re-owners">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="re-owners-create" value="re.owners.create" name="realestate-owners[]" class="permission">
+                                                        <label class="contol-label2" for="re-owners-create">{{ trans('lang.create') }}</label>
                                                         <input type="checkbox" id="re-owners-edit" value="re.owners.edit" name="realestate-owners[]" class="permission">
                                                         <label class="contol-label2" for="re-owners-edit">{{ trans('lang.edit') }}</label>
                                                     </td>

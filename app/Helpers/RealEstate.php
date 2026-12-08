@@ -186,6 +186,9 @@ class RealEstate
             if (($owner['status'] ?? 'pending') !== 'approved') {
                 return trans('lang.re_block_owner_not_approved');
             }
+            if (($owner['isActive'] ?? true) === false) {
+                return trans('lang.re_block_owner_off');
+            }
         }
         if (empty($property['ownerId']) && empty($property['agencyId'])) {
             return trans('lang.re_block_no_owner');

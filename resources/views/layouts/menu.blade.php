@@ -211,14 +211,32 @@ $service_type = @$_COOKIE['service_type'];
              throw here - an unregistered route name brings down the whole
              sidebar, and with it every screen in the panel.
 
-             The one exception (user, 8 Dec): a Real Estate section, whose own
-             "Property owners" (landlords, re_owners) are a different thing; these
-             company owners would only be mistaken for them there. --}}
-        @if ($service_type != "real-estate-service" && (
+             The one exception (user, 8 Dec): in a Real Estate section the same 3
+             owner menus list the Real Estate owners (re_owners) instead, just below. --}}
+        @if ($service_type == "real-estate-service")
+            @if (in_array('realestate-owners', $role_has_permission))
+            <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.re_owners_menu') }}</span></li>
+            <li><a class="waves-effect waves-dark" href="{!! route('re.owners') !!}" aria-expanded="false">
+                    <i class="ri-account-box-2-fill"></i>
+                    <span class="hide-menu">{{ trans('lang.all_owners') }}</span>
+                </a>
+            </li>
+            <li><a class="waves-effect waves-dark" href="{!! route('re.owners', ['status' => 'approved']) !!}" aria-expanded="false">
+                    <i class="ri-account-pin-box-fill"></i>
+                    <span class="hide-menu">{{ trans('lang.approved_owners') }}</span>
+                </a>
+            </li>
+            <li><a class="waves-effect waves-dark" href="{!! route('re.owners', ['status' => 'pending']) !!}" aria-expanded="false">
+                    <i class="ri-account-box-fill"></i>
+                    <span class="hide-menu">{{ trans('lang.approval_pending_owners') }}</span>
+                </a>
+            </li>
+            @endif
+        @elseif (
             in_array('owners', $role_has_permission) ||
             in_array('approve_owners', $role_has_permission) ||
             in_array('pending_owners', $role_has_permission)
-            ))
+            )
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.company_owners_management') }}</span></li>
 
             @if (in_array('owners', $role_has_permission))
@@ -710,13 +728,6 @@ $service_type = @$_COOKIE['service_type'];
         <li><a class="waves-effect waves-dark" href="{!! route('re.agencies') !!}" aria-expanded="false">
                 <i class="ri-briefcase-4-fill"></i>
                 <span class="hide-menu">{{ trans('lang.re_agency_plural') }}</span>
-            </a>
-        </li>
-        @endif
-        @if (in_array('realestate-owners', $role_has_permission))
-        <li><a class="waves-effect waves-dark" href="{!! route('re.owners') !!}" aria-expanded="false">
-                <i class="ri-user-star-fill"></i>
-                <span class="hide-menu">{{ trans('lang.re_owner_plural') }}</span>
             </a>
         </li>
         @endif

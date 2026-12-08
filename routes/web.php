@@ -915,7 +915,14 @@ Route::middleware(['permission:realestate-owners,re.owners'])->group(function ()
     Route::get('/real-estate/owners', [App\Http\Controllers\RealEstateOwnerController::class, 'index'])->name('re.owners');
     Route::get('/real-estate/owners/view/{id}', [App\Http\Controllers\RealEstateOwnerController::class, 'show'])->name('re.owners.show');
 });
+Route::middleware(['permission:realestate-owners,re.owners.create'])->group(function () {
+    Route::get('/real-estate/owners/create', [App\Http\Controllers\RealEstateOwnerController::class, 'create'])->name('re.owners.create');
+    Route::post('/real-estate/owners/create', [App\Http\Controllers\RealEstateOwnerController::class, 'store'])->name('re.owners.store');
+});
 Route::middleware(['permission:realestate-owners,re.owners.edit'])->group(function () {
+    Route::get('/real-estate/owners/edit/{id}', [App\Http\Controllers\RealEstateOwnerController::class, 'edit'])->name('re.owners.edit');
+    Route::post('/real-estate/owners/edit/{id}', [App\Http\Controllers\RealEstateOwnerController::class, 'update'])->name('re.owners.update');
+    Route::post('/real-estate/owners/toggle/{id}', [App\Http\Controllers\RealEstateOwnerController::class, 'toggle'])->name('re.owners.toggle');
     Route::post('/real-estate/owners/{id}/documents/{key}', [App\Http\Controllers\RealEstateOwnerController::class, 'document'])->name('re.owners.document');
     Route::post('/real-estate/owners/{id}/verify', [App\Http\Controllers\RealEstateOwnerController::class, 'verify'])->name('re.owners.verify');
 });

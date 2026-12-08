@@ -3,9 +3,11 @@
 @section('content')
 @php
     use App\Helpers\RealEstate;
+    $rePerms = json_decode(session('user_permissions') ?? '[]', true) ?: [];
+    $listTitle = ['approved' => trans('lang.approved_owners'), 'pending' => trans('lang.approval_pending_owners'), 'refused' => trans('lang.re_review_refused')][$status] ?? trans('lang.all_owners');
 @endphp
 <div class="page-wrapper">
-    @include('realestate._top', ['pageTitle' => trans('lang.re_owner_plural')])
+    @include('realestate._top', ['pageTitle' => $listTitle])
     <div class="container-fluid">
         @include('events._head', ['icon' => 'users.png', 'title' => trans('lang.re_owner_plural'), 'count' => $total, 'stats' => [
             ['<a href="' . e(route('re.owners')) . '">' . e($total) . '</a>', trans('lang.re_owner_total'), 'events/org_total.png', 'bg--1'],
@@ -15,9 +17,18 @@
         ]])
         <div class="table-list">
             <div class="card border">
-                <div class="card-header border-0">
-                    <h3 class="text-dark-2 mb-2 h4">{{ trans('lang.re_owner_list') }}@if ($status) <span class="badge {{ RealEstate::badge($status) }}">{{ trans('lang.re_review_' . $status) }}</span>@endif</h3>
-                    <p class="mb-0 text-dark-2">{{ trans('lang.re_owner_help') }}</p>
+                <div class="card-header d-flex justify-content-between align-items-center border-0">
+                    <div class="card-header-title">
+                        <h3 class="text-dark-2 mb-2 h4">{{ $listTitle }}</h3>
+                        <p class="mb-0 text-dark-2">{{ trans('lang.re_owner_help') }}</p>
+                    </div>
+                    <div class="card-header-right d-flex align-items-center">
+                        @if (in_array('re.owners.create', $rePerms))
+                            <div class="card-header-btn mr-3">
+                                <a class="btn-primary btn rounded-full" href="{{ route('re.owners.create') }}"><i class="mdi mdi-plus mr-2"></i>{{ trans('lang.re_owner_create') }}</a>
+                            </div>
+                        @endif
+                    </div>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive m-t-10">
@@ -31,13 +42,15 @@
                                     <th>{{ trans('lang.status') }}</th>
                                     <th>{{ trans('lang.re_property_plural') }}</th>
                                     <th>{{ trans('lang.re_sent_on') }}</th>
+                                    <th>{{ trans('lang.active') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                             @foreach ($rows as $r)
                                 @php $st = $r['status'] ?? 'pending'; @endphp
                                 <tr>
-                                    <td><span class="action-btn"><a href="{{ route('re.owners.show', $r['id']) }}" data-toggle="tooltip" title="{{ trans('lang.view') }}"><i class="mdi mdi-eye"></i></a></span></td>
+                                    <td><span class="action-btn"><a href="{{ route('re.owners.show', $r['id']) }}" data-toggle="tooltip" title="{{ trans('lang.view') }}"><i class="mdi mdi-eye"></i></a>
+                                        @if (in_array('re.owners.edit', $rePerms))<a href="{{ route('re.owners.edit', $r['id']) }}" data-toggle="tooltip" title="{{ trans('lang.edit') }}"><i class="mdi mdi-lead-pencil"></i></a>@endif</span></td>
                                     <td><a href="{{ route('re.owners.show', $r['id']) }}" class="font-semibold">{{ $r['fullName'] ?? $r['id'] }}</a>
                                         @if (!empty($r['isDocumentVerify']))<i class="mdi mdi-check-decagram" style="color:#0FBF00" title="{{ trans('lang.re_verified') }}"></i>@endif</td>
                                     <td>{{ $r['email'] ?? '' }}<div class="text-muted small">{{ RealEstate::phone($r['phone'] ?? '') }}</div></td>
@@ -45,6 +58,8 @@
                                     <td data-order="{{ $st === 'pending' ? 0 : 1 }}"><span class="badge {{ RealEstate::badge($st) }}">{{ trans('lang.re_review_' . $st) }}</span></td>
                                     <td>{{ $props[$r['id']] ?? 0 }}</td>
                                     <td data-order="{{ ($r['createdAt'] ?? null) instanceof DateTimeInterface ? $r['createdAt']->getTimestamp() : 0 }}">{{ RealEstate::display($r['createdAt'] ?? null) }}</td>
+                                    @php $on = ($r['isActive'] ?? true) !== false; @endphp
+                                    <td data-order="{{ $on ? 1 : 0 }}">@if (in_array('re.owners.edit', $rePerms))<label class="switch"><input type="checkbox" class="event-switch" data-url="{{ route('re.owners.toggle', $r['id']) }}" data-field="isActive" {{ $on ? 'checked' : '' }}><span class="slider round"></span></label>@else<span class="badge {{ $on ? 'badge-success' : 'badge-secondary' }}">{{ $on ? trans('lang.yes') : trans('lang.no') }}</span>@endif</td>
                                 </tr>
                             @endforeach
                             </tbody>
@@ -58,4 +73,5 @@
 @endsection
 @section('scripts')
 @include('events._datatable')
+@include('events._list_js')
 @endsection

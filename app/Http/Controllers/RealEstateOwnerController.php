@@ -9,8 +9,10 @@ use App\Helpers\RealEstate;
 use Illuminate\Http\Request;
 
 /**
- * Real Estate (RE1, RE8) > Property owners. re_owners/{uid}: a customer who asked to list properties (written by the
- * website / the app): uid, regionId, fullName, email, phone, documents.{key} (the list asked by the region's settings,
+ * Real Estate (RE1, RE8): the owners. In a Real Estate section the 3 owner menus (All / Approved / Approval Pending Owners)
+ * list these instead of the delivery companies (user, 8 Dec). re_owners/{uid}: a customer who lists properties, created
+ * by the admin here or by the customer on the website / app: uid, sectionId, regionId, firstName, lastName, fullName,
+ * email, phone, address, city, isActive, documents.{key} (the list asked by the region's settings,
  * an ID document to start with), status pending|approved|refused, refusedReason, reviewedAt, reviewedBy,
  * isDocumentVerify, termsAcceptedAt, createdAt. The admin approves an owner once; each property is then reviewed too.
  */
@@ -31,8 +33,10 @@ class RealEstateOwnerController extends Controller
         try {
             $allowed = Regions::allowedIds();
             $regions = (new Regions($db))->all();
+            // the owners of the Real Estate section chosen at the top (an owner with no section yet shows in every one)
+            $sectionId = RealEstate::currentSection(RealEstate::sections($db));
             foreach ($db->query('re_owners', [], [], 5000) as $r) {
-                if (RealEstate::visible($r['data'], '', $allowed)) {
+                if (RealEstate::visible($r['data'], $sectionId, $allowed)) {
                     $rows[] = $r['data'] + ['id' => $r['id']];
                 }
             }
@@ -60,6 +64,202 @@ class RealEstateOwnerController extends Controller
             return $pa <=> $pb ?: strcasecmp($a['fullName'] ?? '', $b['fullName'] ?? '');
         });
         return view('realestate.owners.index', compact('rows', 'props', 'regions', 'status', 'counts', 'total', 'error'));
+    }
+
+    /* ------------------------------------------------------------------------------------- create / edit (8 Dec) */
+
+    public function create()
+    {
+        return view('realestate.owners.form', $this->formData(null));
+    }
+
+    public function edit($id)
+    {
+        $owner = $this->find($id);
+        if (!$owner) {
+            return redirect()->route('re.owners')->with('re_error', trans('lang.re_not_found'));
+        }
+        return view('realestate.owners.form', $this->formData($owner));
+    }
+
+    private function formData($owner)
+    {
+        $db = app(Firestore::class);
+        $sections = [];
+        $regions = [];
+        $error = null;
+        try {
+            $sections = RealEstate::sections($db);
+            $regions = (new Regions($db))->visible(false);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.re_read_error');
+        }
+        return ['row' => $owner, 'sections' => $sections, 'regions' => $regions, 'error' => $error,
+            'currentSection' => RealEstate::currentSection($sections)];
+    }
+
+    /**
+     * The admin creates a Real Estate owner: a customer account (new Firebase sign-in + users/{uid} role customer, as
+     * Customers > Create), or the existing customer with that e-mail, and its owner profile re_owners/{uid} (pending:
+     * the documents are uploaded and approved on the owner's page).
+     */
+    public function store(Request $request)
+    {
+        $data = $this->validated($request, true);
+        $db = app(Firestore::class);
+        if ($err = $this->checkPlace($db, $data)) {
+            return back()->withInput($request->except('password', 'password_confirmation'))->with('re_error', $err);
+        }
+        $email = strtolower(trim($data['email']));
+        $by = (string)optional(auth()->user())->email;
+        $existing = $db->query('users', [['email', '==', $email]], [], 2);
+        $uid = null;
+        $newAccount = false;
+        if ($existing) {
+            $u = $existing[0];
+            if (($u['data']['role'] ?? 'customer') !== 'customer') {
+                return back()->withInput($request->except('password', 'password_confirmation'))
+                    ->with('re_error', trans('lang.re_email_other_role', ['role' => (string)($u['data']['role'] ?? '')]));
+            }
+            $uid = $u['id'];
+            if ($db->get('re_owners/' . $uid)) {
+                return redirect()->route('re.owners.show', $uid)->with('re_error', trans('lang.re_owner_exists'));
+            }
+        } else {
+            if (strlen((string)($data['password'] ?? '')) < 8 || ($data['password'] ?? '') !== $request->input('password_confirmation')) {
+                return back()->withInput($request->except('password', 'password_confirmation'))->with('re_error', trans('lang.re_owner_password_needed'));
+            }
+            $auth = app(\App\Finance\AuthAccounts::class);
+            try {
+                $uid = $auth->create($email, $data['password'], trim($data['firstName'] . ' ' . ($data['lastName'] ?? '')));
+            } catch (\Throwable $e) {
+                report($e);
+                return back()->withInput($request->except('password', 'password_confirmation'))->with('re_error', trans('lang.re_account_failed'));
+            }
+            if ($uid === 'exists') {   // a sign-in without a Spideli profile: not ours to take over
+                return back()->withInput($request->except('password', 'password_confirmation'))->with('re_error', trans('lang.re_email_in_use'));
+            }
+            $newAccount = true;
+        }
+        $writes = [$db->write('set', 're_owners/' . $uid, $this->ownerDoc($data) + [
+            'uid' => $uid,
+            'email' => $email,
+            'documents' => Value::map([]),
+            'status' => 'pending',
+            'refusedReason' => '',
+            'isDocumentVerify' => false,
+            'createdAt' => Value::serverTimestamp(),
+            'createdBy' => 'admin:' . $by,
+        ])];
+        if ($newAccount) {
+            $writes[] = $db->write('set', 'users/' . $uid, [
+                'id' => $uid,
+                'firstName' => trim($data['firstName']),
+                'lastName' => trim((string)($data['lastName'] ?? '')),
+                'email' => $email,
+                'countryCode' => '+' . ltrim($data['countryCode'], '+'),
+                'phoneNumber' => preg_replace('/\s+/', '', $data['phoneNumber']),
+                'profilePictureURL' => '',
+                'role' => 'customer',
+                'shippingAddress' => null,
+                'active' => true,
+                'createdAt' => Value::serverTimestamp(),
+            ]);
+        }
+        try {
+            $db->batch($writes);
+        } catch (\Throwable $e) {
+            report($e);
+            if ($newAccount) {
+                try {
+                    app(\App\Finance\AuthAccounts::class)->delete($uid);
+                } catch (\Throwable $e2) {
+                    report($e2);
+                }
+            }
+            return back()->withInput($request->except('password', 'password_confirmation'))->with('re_error', trans('lang.re_save_failed'));
+        }
+        return redirect()->route('re.owners.show', $uid)
+            ->with('re_ok', trans($newAccount ? 'lang.re_owner_created' : 'lang.re_owner_created_existing'));
+    }
+
+    /** Edit the owner's profile (never the e-mail nor the login). */
+    public function update(Request $request, $id)
+    {
+        $owner = $this->find($id);
+        if (!$owner) {
+            return redirect()->route('re.owners')->with('re_error', trans('lang.re_not_found'));
+        }
+        $data = $this->validated($request, false);
+        $db = app(Firestore::class);
+        if ($err = $this->checkPlace($db, $data)) {
+            return back()->withInput()->with('re_error', $err);
+        }
+        $db->batch([$db->write('update', 're_owners/' . $owner['id'], $this->ownerDoc($data))]);
+        return redirect()->route('re.owners.show', $owner['id'])->with('re_ok', trans('lang.re_owner_saved'));
+    }
+
+    private function validated(Request $request, $create)
+    {
+        $rules = [
+            'firstName' => 'required|string|max:60',
+            'lastName' => 'nullable|string|max:60',
+            'countryCode' => ['required', 'string', 'max:6', 'regex:/^\+?[0-9]{1,4}$/'],
+            'phoneNumber' => ['required', 'string', 'max:20', 'regex:/^[0-9 ]{4,20}$/'],
+            'sectionId' => ['required', 'string', 'regex:' . RealEstate::ID],
+            'regionId' => ['required', 'string', 'regex:' . RealEstate::ID],
+            'address' => 'nullable|string|max:300',
+            'city' => 'nullable|string|max:80',
+        ];
+        if ($create) {
+            $rules['email'] = 'required|email|max:160';
+            $rules['password'] = 'nullable|string|max:64';
+        }
+        return $request->validate($rules);
+    }
+
+    /** '' or why the section / region cannot be used. */
+    private function checkPlace(Firestore $db, array $data)
+    {
+        if (!isset(RealEstate::sections($db)[$data['sectionId']])) {
+            return trans('lang.re_section_not_real_estate');
+        }
+        if (!isset((new Regions($db))->visible(false)[$data['regionId']])) {
+            return trans('lang.re_region_not_allowed');
+        }
+        return '';
+    }
+
+    private function ownerDoc(array $data)
+    {
+        $first = trim($data['firstName']);
+        $last = trim((string)($data['lastName'] ?? ''));
+        return [
+            'firstName' => $first,
+            'lastName' => $last,
+            'fullName' => trim($first . ' ' . $last),
+            'phone' => ['countryCode' => '+' . ltrim($data['countryCode'], '+'), 'phoneNumber' => preg_replace('/\s+/', '', $data['phoneNumber'])],
+            'sectionId' => $data['sectionId'],
+            'regionId' => $data['regionId'],
+            'address' => trim((string)($data['address'] ?? '')),
+            'city' => trim((string)($data['city'] ?? '')),
+            'updatedAt' => Value::serverTimestamp(),
+        ];
+    }
+
+    /** The Active switch of the lists: an owner switched off cannot list new properties. JSON. */
+    public function toggle(Request $request, $id)
+    {
+        $owner = $this->find($id);
+        if (!$owner) {
+            return response()->json(['ok' => false, 'message' => trans('lang.re_not_found')], 404);
+        }
+        $on = $request->boolean('value');
+        $db = app(Firestore::class);
+        $db->batch([$db->write('update', 're_owners/' . $owner['id'], ['isActive' => $on, 'updatedAt' => Value::serverTimestamp()])]);
+        return response()->json(['ok' => true, 'value' => $on,
+            'message' => trans('lang.re_switch_' . ($on ? 'on' : 'off'), ['name' => $owner['fullName'] ?? ''])]);
     }
 
     private function find($id)
@@ -93,11 +293,13 @@ class RealEstateOwnerController extends Controller
                 $types[$t['id']] = $t['data'] + ['id' => $t['id']];
             }
             $regionName = (new Regions($db))->name((string)($owner['regionId'] ?? ''));
+            $sectionName = RealEstate::sections($db)[$owner['sectionId'] ?? ''] ?? '';
         } catch (\Throwable $e) {
             report($e);
         }
+        $sectionName = $sectionName ?? '';
         $docState = RealEstate::docState($settings['ownerDocuments'], $owner['documents'] ?? []);
-        return view('realestate.owners.show', compact('owner', 'user', 'settings', 'properties', 'types', 'regionName', 'docState'));
+        return view('realestate.owners.show', compact('owner', 'user', 'settings', 'properties', 'types', 'regionName', 'docState', 'sectionName'));
     }
 
     /** One document: approve, refuse with a reason, or upload one for the owner. */

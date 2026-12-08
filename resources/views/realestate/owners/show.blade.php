@@ -9,20 +9,24 @@
     $st = $owner['status'] ?? 'pending';
 @endphp
 <div class="page-wrapper">
-    @include('realestate._top', ['pageTitle' => trans('lang.re_owner_details') . ' - ' . ($owner['fullName'] ?? ''), 'crumbs' => [trans('lang.re_owner_plural') => route('re.owners')]])
+    @include('realestate._top', ['pageTitle' => trans('lang.re_owner_details') . ' - ' . ($owner['fullName'] ?? ''), 'crumbs' => [trans('lang.all_owners') => route('re.owners')]])
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-7">
                 <div class="card border">
-                    <div class="card-header">
+                    <div class="card-header d-flex justify-content-between align-items-center">
                         <h3 class="text-dark-2 mb-0 h4">{{ $owner['fullName'] ?? '' }}
-                            @if (!empty($owner['isDocumentVerify']))<i class="mdi mdi-check-decagram" style="color:#0FBF00" title="{{ trans('lang.re_verified') }}"></i>@endif</h3>
+                            @if (!empty($owner['isDocumentVerify']))<i class="mdi mdi-check-decagram" style="color:#0FBF00" title="{{ trans('lang.re_verified') }}"></i>@endif
+                            @if (($owner['isActive'] ?? true) === false)<span class="badge badge-secondary">{{ trans('lang.re_switched_off') }}</span>@endif</h3>
+                        @if (in_array('re.owners.edit', $rePerms))<a class="btn btn-sm btn-primary" href="{{ route('re.owners.edit', $owner['id']) }}"><i class="mdi mdi-lead-pencil"></i> {{ trans('lang.edit') }}</a>@endif
                     </div>
                     <div class="card-body">
                         <ul class="list-unstyled re-info-list">
                             <li class="d-flex"><label>{{ trans('lang.email') }}</label><span>{{ $owner['email'] ?? ($user['email'] ?? '') }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.phone') }}</label><span>{{ RealEstate::phone($owner['phone'] ?? '') ?: trim(($user['countryCode'] ?? '') . ' ' . ($user['phoneNumber'] ?? '')) }}</span></li>
+                            <li class="d-flex"><label>{{ trans('lang.section') }}</label><span>{{ $sectionName }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.re_region') }}</label><span>{{ $regionName }}</span></li>
+                            @if (!empty($owner['address']) || !empty($owner['city']))<li class="d-flex"><label>{{ trans('lang.address') }}</label><span>{{ trim(($owner['address'] ?? '') . (!empty($owner['address']) && !empty($owner['city']) ? ', ' : '') . ($owner['city'] ?? '')) }}</span></li>@endif
                             <li class="d-flex"><label>{{ trans('lang.re_account') }}</label><span>{{ $user ? trim(($user['firstName'] ?? '') . ' ' . ($user['lastName'] ?? '')) . ' (' . ($user['role'] ?? '') . ')' : trans('lang.re_account_missing') }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.re_terms_accepted') }}</label><span>{{ RealEstate::display($owner['termsAcceptedAt'] ?? null) }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.re_sent_on') }}</label><span>{{ RealEstate::display($owner['createdAt'] ?? null) }}</span></li>
