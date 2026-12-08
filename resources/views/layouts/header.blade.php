@@ -158,6 +158,7 @@ $service_type = @$_COOKIE['service_type'];
                     @endif
                     @if (in_array('terms', $role_has_permission))
                     <li><a class="nav-link"href="{!! route('termsAndConditions') !!}"><i class="mdi mdi-file"></i> {{ trans('lang.terms_and_conditions') }}</a></li>
+                    <li><a class="nav-link" href="{!! route('settings.app.appLinks') !!}"><i class="mdi mdi-cellphone-link"></i> {{ trans('lang.app_links_title') }}</a></li>{{-- F53 --}}
                     @endif
                     @if (in_array('privacy', $role_has_permission))
                     <li><a class="nav-link"href="{!! route('privacyPolicy') !!}"><i class="mdi mdi-file-check"></i> {{ trans('lang.privacy_policy') }}</a></li>

@@ -3783,5 +3783,22 @@ return [
     'order_attachment_optional_opt' => 'Optional',
     'order_attachment_required_opt' => 'Required',
     'order_attachment_setting_help' => 'A photo or a PDF the customer attaches to the order (up to 5 MB), for example a prescription for a pharmacy. The store sees it on the order.',
+    // F53: the store links of the apps
+    'app_links_title' => 'App links (Rate / Share)',
+    'app_links_help' => 'The links of the Spideli apps on Google Play and the App Store. "Rate the app" opens the store of the customer\'s phone; "Share app" shows the message with both links, ready to copy.',
+    'app_links_stores' => 'Store pages',
+    'app_links_app' => 'App',
+    'app_links_customer' => 'Customer app',
+    'app_links_driver' => 'Driver app',
+    'app_links_store' => 'Store app',
+    'app_links_provider' => 'Provider app',
+    'app_links_stores_help' => 'Copy each link from the app\'s page on Google Play / the App Store. Leave empty an app that is not published yet.',
+    'app_links_share' => 'Share message',
+    'app_links_share_help' => 'Shown before the two links when a customer shares the app, in the app\'s language.',
+    'app_links_play_error' => 'A Google Play link must look like https://play.google.com/store/apps/details?id=...',
+    'app_links_apple_error' => 'An App Store link must look like https://apps.apple.com/app/id...',
+    'app_links_saved' => 'App links saved.',
+    'app_links_save_error' => 'The app links could not be saved. Please try again.',
+    'app_links_region_bound' => 'One setting for every region: only an admin without regions can change it.',
 ];
 ?>

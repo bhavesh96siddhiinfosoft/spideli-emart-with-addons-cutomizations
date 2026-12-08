@@ -3593,5 +3593,22 @@ return [
     'order_attachment_optional_opt' => 'اختياري',
     'order_attachment_required_opt' => 'إلزامي',
     'order_attachment_setting_help' => 'صورة أو ملف PDF يرفقه العميل بالطلب (حتى 5 ميغابايت)، مثل وصفة طبية لصيدلية. يراه المتجر في الطلب.',
+    // F53: the store links of the apps
+    'app_links_title' => 'روابط التطبيق (تقييم / مشاركة)',
+    'app_links_help' => 'روابط تطبيقات سبيديلي على Google Play وApp Store. «قيّم التطبيق» يفتح متجر هاتف العميل؛ «شارك التطبيق» يعرض الرسالة مع الرابطين جاهزة للنسخ.',
+    'app_links_stores' => 'صفحات المتاجر',
+    'app_links_app' => 'التطبيق',
+    'app_links_customer' => 'تطبيق العميل',
+    'app_links_driver' => 'تطبيق السائق',
+    'app_links_store' => 'تطبيق المتجر',
+    'app_links_provider' => 'تطبيق مقدم الخدمة',
+    'app_links_stores_help' => 'انسخ كل رابط من صفحة التطبيق على Google Play / App Store. اترك فارغًا التطبيق غير المنشور بعد.',
+    'app_links_share' => 'رسالة المشاركة',
+    'app_links_share_help' => 'تُعرض قبل الرابطين عندما يشارك العميل التطبيق، بلغة التطبيق.',
+    'app_links_play_error' => 'يجب أن يكون رابط Google Play مثل https://play.google.com/store/apps/details?id=...',
+    'app_links_apple_error' => 'يجب أن يكون رابط App Store مثل https://apps.apple.com/app/id...',
+    'app_links_saved' => 'تم حفظ روابط التطبيق.',
+    'app_links_save_error' => 'تعذر حفظ روابط التطبيق. يرجى المحاولة مرة أخرى.',
+    'app_links_region_bound' => 'إعداد واحد لجميع المناطق: لا يمكن تغييره إلا لمسؤول غير مرتبط بمناطق.',
 ];
 ?>

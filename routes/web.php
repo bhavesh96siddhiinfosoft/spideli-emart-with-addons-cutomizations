@@ -449,6 +449,8 @@ Route::middleware(['permission:cab-vehicle-type,cab-vehicle-type.edit'])->group(
 
 Route::middleware(['permission:terms,termsAndConditions'])->group(function () {
     Route::get('/termsAndConditions', [App\Http\Controllers\TermsAndConditionsController::class, 'index'])->name('termsAndConditions');
+    // F53: the store links of the apps ("Rate the app", "Share app"), with the same permission as the Terms
+    Route::get('settings/app/appLinks', [App\Http\Controllers\SettingsController::class, 'appLinks'])->name('settings.app.appLinks');
 });
 Route::middleware(['permission:privacy,privacyPolicy'])->group(function () {
     Route::get('/privacyPolicy', [App\Http\Controllers\TermsAndConditionsController::class, 'privacyindex'])->name('privacyPolicy');

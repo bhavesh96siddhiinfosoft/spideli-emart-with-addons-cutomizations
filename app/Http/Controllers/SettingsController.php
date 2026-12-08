@@ -164,6 +164,12 @@ class SettingsController extends Controller
         return view('settings.app.multiStoreCart');
     }
 
+    /** F53: the Google Play / App Store links of the apps and the share message (settings/appLinks). */
+    public function appLinks()
+    {
+        return view('settings.app.appLinks');
+    }
+
     public function smsGateway()
     {
         return view('settings.app.smsGateway');
