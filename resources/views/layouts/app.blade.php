@@ -1000,7 +1000,8 @@
                         confirmButtonColor: '#d33',
                     }).then((result) => {
                         if (result.isConfirmed) {
-                            window.location.href = '/sos/edit/' + change.doc.id;
+                            // F55: the admin lives under /admin: build the link from the route (it was '/sos/edit/' + id, a 404 on the website)
+                            window.location.href = @json(route('sos.edit', ':id')).replace(':id', encodeURIComponent(change.doc.id));
                         }
                     });
                 }
