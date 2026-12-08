@@ -591,7 +591,10 @@ async function buildHTML(val) {
             action += '<a href="' + carrierEditUrl + '" class="text-success" data-toggle="tooltip" title="{{ trans('lang.carrier_edit_for_owner') }}" data-bs-original-title="{{ trans('lang.carrier_edit_for_owner') }}"><i class="mdi mdi-truck"></i></a>';
         }
     } else {
-        if (checkCarrierCreate) {
+        /* A delivery company (carrier) is for parcels: not offered to an owner whose services leave Parcel out (a Real
+         * Estate owner, 8 Dec); owners saved without services keep it, as before. */
+        var ownerTypes = Array.isArray(val.serviceTypes) ? val.serviceTypes : [];
+        if (checkCarrierCreate && (!ownerTypes.length || ownerTypes.indexOf('parcel_delivery') >= 0)) {
             var carrierCreateUrl = '{{ route("carriers.create") }}?fromCompany=' + encodeURIComponent(val.id) + '&back=' + encodeURIComponent(type);
             action += '<a href="' + carrierCreateUrl + '" data-toggle="tooltip" title="{{ trans('lang.carrier_create_for_owner') }}" data-bs-original-title="{{ trans('lang.carrier_create_for_owner') }}"><i class="mdi mdi-truck"></i></a>';
         }
@@ -759,6 +762,11 @@ $(document).on("click", "input[name='isActive']", function (e) {
     (function () {
         var canEditCarriers = $.inArray('carrier.edit', Object.values(JSON.parse('<?php echo @session('user_permissions'); ?>' || '[]'))) >= 0;
         if (!canEditCarriers) {
+            return;
+        }
+        /* The delivery companies (carriers) are Parcel Delivery's: their two alerts show only while a Parcel section
+         * is chosen at the top (user, 8 Dec: no "delivery companies" alerts in a Real Estate section, for example). */
+        if (ownerServiceType !== 'parcel_delivery') {
             return;
         }
         var db = firebase.firestore();
