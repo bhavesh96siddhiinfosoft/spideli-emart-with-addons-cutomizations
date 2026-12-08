@@ -209,12 +209,16 @@ $service_type = @$_COOKIE['service_type'];
              Permission still decides who sees it. All three routes are
              registered unconditionally in routes/web.php, so route() cannot
              throw here - an unregistered route name brings down the whole
-             sidebar, and with it every screen in the panel. --}}
-        @if (
+             sidebar, and with it every screen in the panel.
+
+             The one exception (user, 8 Dec): a Real Estate section, whose own
+             "Property owners" (landlords, re_owners) are a different thing; these
+             company owners would only be mistaken for them there. --}}
+        @if ($service_type != "real-estate-service" && (
             in_array('owners', $role_has_permission) ||
             in_array('approve_owners', $role_has_permission) ||
             in_array('pending_owners', $role_has_permission)
-            )
+            ))
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.company_owners_management') }}</span></li>
 
             @if (in_array('owners', $role_has_permission))
@@ -243,8 +247,9 @@ $service_type = @$_COOKIE['service_type'];
 
         {{-- FLEET DRIVERS - its own section with its own heading now, since the
              owners above no longer share one with it. Also ungated, so the
-             heading does not appear in some sections and not others. --}}
-        @if (in_array('fleet-drivers', $role_has_permission))
+             heading does not appear in some sections and not others; hidden only
+             in a Real Estate section, as the company owners above. --}}
+        @if ($service_type != "real-estate-service" && in_array('fleet-drivers', $role_has_permission))
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.fleet_driver_management') }}</span></li>
             <li>
                 <a class="waves-effect waves-dark" href="{!! route('fleet.drivers') !!}" aria-expanded="false">
