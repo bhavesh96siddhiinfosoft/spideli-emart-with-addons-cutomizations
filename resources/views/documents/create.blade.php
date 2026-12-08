@@ -39,6 +39,8 @@
                                 {{-- PARCEL-MANAGEMENT-FLOW 3.3: the driver app asks cab and
                                      rental drivers for "vehicle" documents too. --}}
                                 <option value="vehicle">{{trans('lang.document_vehicle')}}</option>
+                                {{-- Carpool (second client document): customers who publish carpool rides --}}
+                                <option value="carpool">{{trans('lang.document_carpool')}}</option>
                             </select>
                             <div class="form-text text-muted">{{ trans("lang.select_document_for") }}
                             </div>
@@ -152,6 +154,11 @@
         if (type == 'vehicle') {
             return {collection: 'users', query: null, activates: false};
         }
+        /* Carpool drivers are customers who publish rides (users.carpoolDriver); their approval is
+         * carpoolDocumentVerify, kept apart from isDocumentVerify (the green badge, point 111). */
+        if (type == 'carpool') {
+            return {collection: 'users', query: database.collection('users').where('carpoolDriver', '==', true), activates: false, field: 'carpoolDocumentVerify'};
+        }
         if (type == 'worker') {
             return {collection: 'providers_workers', query: database.collection('providers_workers'), activates: false};
         }
@@ -176,7 +183,8 @@
          * Only drivers are activated or deactivated by their documents; the
          * other types keep their active state under the admin's control. */
         async function markVerified(holderId, verified) {
-            var payload = {'isDocumentVerify': verified};
+            var payload = {};
+            payload[target.field || 'isDocumentVerify'] = verified;
             /* 13 Oct, client: documents never switch a driver ONLINE -
                isActive is the driver's own switch. Losing verification still
                takes them offline. */

@@ -1103,6 +1103,72 @@
                                             </tr>
                                             <tr>
                                                 <td>
+                                                    <strong>{{ trans('lang.cp_ride_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="cp-rides" value="cp.rides" name="carpool-rides[]" class="permission" {{ in_array('cp.rides', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-rides">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="cp-rides-edit" value="cp.rides.edit" name="carpool-rides[]" class="permission" {{ in_array('cp.rides.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-rides-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.cp_booking_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="cp-bookings" value="cp.bookings" name="carpool-bookings[]" class="permission" {{ in_array('cp.bookings', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-bookings">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="cp-bookings-edit" value="cp.bookings.edit" name="carpool-bookings[]" class="permission" {{ in_array('cp.bookings.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-bookings-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.cp_driver_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="cp-drivers" value="cp.drivers" name="carpool-drivers[]" class="permission" {{ in_array('cp.drivers', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-drivers">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="cp-drivers-edit" value="cp.drivers.edit" name="carpool-drivers[]" class="permission" {{ in_array('cp.drivers.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-drivers-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.cp_vehicle_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="cp-vehicles" value="cp.vehicles" name="carpool-vehicles[]" class="permission" {{ in_array('cp.vehicles', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-vehicles">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="cp-vehicles-edit" value="cp.vehicles.edit" name="carpool-vehicles[]" class="permission" {{ in_array('cp.vehicles.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-vehicles-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.cp_review_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="cp-reviews" value="cp.reviews" name="carpool-reviews[]" class="permission" {{ in_array('cp.reviews', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-reviews">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="cp-reviews-delete" value="cp.reviews.delete" name="carpool-reviews[]" class="permission" {{ in_array('cp.reviews.delete', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-reviews-delete">{{ trans('lang.delete') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.cp_settings') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="cp-settings" value="cp.settings" name="carpool-settings[]" class="permission" {{ in_array('cp.settings', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-settings">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="cp-settings-edit" value="cp.settings.edit" name="carpool-settings[]" class="permission" {{ in_array('cp.settings.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="cp-settings-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
                                                     <strong>{{ trans('lang.subscription_history') }}</strong>
                                                 </td>
                                                 <td>

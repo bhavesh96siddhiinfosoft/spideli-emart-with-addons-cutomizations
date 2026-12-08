@@ -39,6 +39,16 @@ class DocumentReviewController extends Controller
             'back_route' => 'providers',
             'back_key'   => 'provider_plural',
         ],
+        /* Carpool (second client document): customers who publish rides; approval is carpoolDocumentVerify, kept
+         * apart from isDocumentVerify (the green badge of point 111). */
+        'carpool' => [
+            'collection'   => 'users',
+            'activates'    => false,
+            'title_key'    => 'cp_driver_documents',
+            'back_route'   => 'cp.drivers',
+            'back_key'     => 'cp_driver_plural',
+            'verify_field' => 'carpoolDocumentVerify',
+        ],
         'worker' => [
             'collection' => 'providers_workers',
             'activates'  => false,

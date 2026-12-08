@@ -77,6 +77,7 @@
 							<label class="col-4 control-label">{{ trans('lang.delivery_charges_per_km')}}</label>
 							<div class="col-7">
 								<input type="number" class="form-control" id="delivery_charges_per_km">
+@if (@$_COOKIE['service_type'] == 'carpool-service')<div class="form-text text-muted">{{ trans('lang.cp_vehicle_type_price_hint') }}</div>@endif
 							</div>
 						</div>
 						<div class="form-group row width-100">

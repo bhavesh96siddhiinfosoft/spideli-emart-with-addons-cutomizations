@@ -33,6 +33,8 @@ class HomeController extends Controller
 				return view('dashboard.ondemand', compact('id','type'));
 			case "event-service":   // F5: Event Management
 				return app(EventController::class)->dashboard($id);
+			case "carpool-service":   // Carpool (second client document, from Poolmate)
+				return app(\App\Http\Controllers\CarpoolController::class)->dashboard($id);
 			case "real-estate-service":   // Real Estate (second client document)
 				return app(\App\Http\Controllers\RealEstateController::class)->dashboard($id);
 			default:

@@ -84,6 +84,7 @@
     var holderRole = "<?php echo addslashes($role); ?>";
     var holderCollection = "<?php echo addslashes($config['collection']); ?>";
     var documentsControlActive = {{ $config['activates'] ? 'true' : 'false' }};
+    var verifyField = "<?php echo addslashes($config['verify_field'] ?? 'isDocumentVerify'); ?>";
 
     var database = firebase.firestore();
 
@@ -391,7 +392,8 @@
 
         var allApproved = requiredIds.every(function (docId) { return approved.indexOf(docId) !== -1; });
 
-        var payload = { 'isDocumentVerify': allApproved };
+        var payload = {};
+        payload[verifyField] = allApproved;
 
         if (documentsControlActive) {
             payload.isActive = allApproved;

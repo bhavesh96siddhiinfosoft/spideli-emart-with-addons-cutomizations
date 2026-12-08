@@ -59,6 +59,9 @@
                         <div class="form-group row width-100" id="re_service_note" style="display:none">
                             <div class="col-12"><div class="alert alert-info mb-0">{{ trans('lang.re_section_note') }}</div></div>
                         </div>
+                        <div class="form-group row width-100" id="cp_service_note" style="display:none">
+                            <div class="col-12"><div class="alert alert-info mb-0">{{ trans('lang.cp_section_note') }}</div></div>
+                        </div>
                         <div class="form-group row width-100 marker-icon-div" style="display:none">
                             <label class="col-3 control-label">{{trans('lang.marker_icon')}}</label>
                             <div class="col-7">
@@ -385,6 +388,14 @@
                         .attr("data-id", "")
                         .text("Real Estate Service"));
                 }
+                /* Carpool (second client document): offered before its services document exists, as the Event Service. */
+                if (!$('#service_type option[flag="carpool-service"]').length) {
+                    $('#service_type').append($("<option></option>")
+                        .attr("value", "Carpool Service")
+                        .attr("flag", "carpool-service")
+                        .attr("data-id", "")
+                        .text("Carpool Service"));
+                }
                 if ($('#service_type').val()) {
                     $('#service_type').trigger('change');
                 }
@@ -648,6 +659,7 @@
                     }
                     await ensureEventServiceType();   // F5
                     await ensureRealEstateServiceType();   // Real Estate
+                    await ensureCarpoolServiceType();   // Carpool
                     database.collection('sections').doc(id).update(sectionData).then(async function(result) {
                         jQuery("#data-table_processing").hide();
                         window.location.href = '{{ route('section') }}';
@@ -755,11 +767,23 @@
                 await database.collection('services').doc(sid).set({ 'id': sid, 'name': 'Real Estate Service', 'flag': 'real-estate-service' });
             }
         }
+        /* Carpool: the services list has no Carpool Service until the first Carpool section is saved. */
+        async function ensureCarpoolServiceType() {
+            if ($('#service_type option:selected').attr('flag') !== 'carpool-service' || $('#service_type option:selected').attr('data-id')) {
+                return;
+            }
+            var existing = await database.collection('services').where('flag', '==', 'carpool-service').limit(1).get();
+            if (existing.empty) {
+                var sid = database.collection('services').doc().id;
+                await database.collection('services').doc(sid).set({ 'id': sid, 'name': 'Carpool Service', 'flag': 'carpool-service' });
+            }
+        }
         $('.service_type').change(function() {
             var serviceType = $(this).val();
             var serviceTypeFlag = $('#service_type option:selected').attr('flag');
             $('#event_service_note').hide();
             $('#re_service_note').hide();
+            $('#cp_service_note').hide();
             var serviceTypeId = $('#service_type option:selected').attr('data-id');
 
             var isDeliveryCustomizationEligible = (
@@ -834,6 +858,16 @@
                 $('#stype').text("{{ trans('lang.store') }}");
                 $('#homepage_theme').removeClass('d-none');
                 $('.marker-icon-div').hide();
+            } else if (serviceTypeFlag === "carpool-service") {   // Carpool
+                $('.diliverychargeDiv').hide();
+                $('.packingChargeDiv').hide();
+                $('.htmlTemplateDiv').hide();
+                $('#div_ride_type').hide();
+                $('#food_delivery_set').hide();
+                $('#radios_set').hide();
+                $('#homepage_theme').addClass('d-none');
+                $('.marker-icon-div').hide();
+                $('#cp_service_note').show();
             } else if (serviceTypeFlag === "real-estate-service") {   // Real Estate
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();

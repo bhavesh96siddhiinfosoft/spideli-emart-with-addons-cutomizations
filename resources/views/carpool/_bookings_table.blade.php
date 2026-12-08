@@ -1,0 +1,42 @@
+{{-- Carpool: a table of bookings (on a ride page, or the Bookings list). Needs $rows, $users, $rides, $showRide. --}}
+@php
+    use App\Helpers\Carpool;
+    $cpPermsB = json_decode(session('user_permissions') ?? '[]', true) ?: [];
+@endphp
+<div class="table-responsive">
+    <table class="display nowrap table table-hover table-striped table-bordered table {{ $showRide ? 'event-datatable' : '' }} mb-0" width="100%" data-empty="{{ trans('lang.cp_no_bookings') }}">
+        <thead><tr>
+            <th>{{ trans('lang.cp_passenger') }}</th>
+            @if ($showRide)<th>{{ trans('lang.cp_ride') }}</th>@endif
+            <th>{{ trans('lang.cp_segment') }}</th><th>{{ trans('lang.cp_seats') }}</th><th>{{ trans('lang.cp_total') }}</th><th>{{ trans('lang.cp_commission') }}</th>
+            <th>{{ trans('lang.status') }}</th><th>{{ trans('lang.cp_payment') }}</th><th>{{ trans('lang.cp_booked_on') }}</th><th class="no-sort"></th>
+        </tr></thead>
+        <tbody>
+        @if (!$rows && !$showRide)<tr><td colspan="9" class="text-muted">{{ trans('lang.cp_no_bookings') }}</td></tr>@endif
+        @foreach ($rows as $b)
+            @php
+                $bs = in_array($b['status'] ?? '', Carpool::BOOKING_STATUSES, true) ? $b['status'] : 'requested';
+                $ps = in_array($b['paymentStatus'] ?? '', Carpool::PAYMENT_STATUSES, true) ? $b['paymentStatus'] : 'unpaid';
+                $cur = $b['currency'] ?? '';
+                $ride = $rides[$b['rideId'] ?? ''] ?? null;
+            @endphp
+            <tr>
+                <td>{{ Carpool::personName($users[$b['passengerId'] ?? ''] ?? null) }}<div class="text-muted small">{{ $users[$b['passengerId'] ?? '']['email'] ?? '' }}</div></td>
+                @if ($showRide)<td style="white-space:normal">@if (!empty($b['rideId']))<a href="{{ route('cp.rides.show', $b['rideId']) }}">{{ $ride ? Carpool::place($ride['from'] ?? '') . ' → ' . Carpool::place($ride['to'] ?? '') : $b['rideId'] }}</a>
+                    <div class="text-muted small">{{ $ride ? Carpool::display($ride['departureAt'] ?? null) : '' }}</div>@endif</td>@endif
+                <td style="white-space:normal">{{ Carpool::place($b['pickup'] ?? '') }} → {{ Carpool::place($b['dropoff'] ?? '') }}</td>
+                <td>{{ (int)($b['seats'] ?? 0) }}</td>
+                <td>{{ Carpool::amount($b['total'] ?? null, $cur) }}</td>
+                <td>{{ Carpool::amount($b['commission'] ?? null, $cur) }}</td>
+                <td><span class="badge {{ Carpool::badge($bs) }}">{{ trans('lang.cp_booking_' . $bs) }}</span></td>
+                <td><span class="badge {{ Carpool::badge($ps) }}">{{ trans('lang.cp_pay_' . $ps) }}</span><div class="text-muted small">{{ $b['paymentMethod'] ?? '' }}</div></td>
+                <td data-order="{{ ($b['createdAt'] ?? null) instanceof DateTimeInterface ? $b['createdAt']->getTimestamp() : 0 }}">{{ Carpool::display($b['createdAt'] ?? null) }}</td>
+                <td>@if (in_array('cp.bookings.edit', $cpPermsB) && in_array($bs, ['requested', 'accepted'], true))
+                    <form method="POST" action="{{ route('cp.bookings.cancel', $b['id']) }}" class="d-inline cp-reason-form" data-prompt="{{ trans('lang.cp_cancel_booking_prompt') }}">@csrf<input type="hidden" name="reason" value="">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">{{ $ps === 'paid' ? trans('lang.cp_cancel_refund') : trans('lang.cp_cancel') }}</button></form>
+                @endif</td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+</div>

@@ -879,6 +879,46 @@ Route::middleware(['permission:event-payouts,event.payouts.create'])->group(func
     Route::post('/event-payouts', [App\Http\Controllers\EventPayoutController::class, 'store'])->name('event-payouts.store');
 });
 
+// Spideli Carpool (second client document OF3 a, built from Poolmate; docs/CARPOOL-POOLMATE-INTEGRATION-PLAN.txt), service type carpool-service.
+Route::middleware(['permission:carpool-rides,cp.rides'])->group(function () {
+    Route::get('/carpool/rides', [App\Http\Controllers\CarpoolRideController::class, 'index'])->name('cp.rides');
+    Route::get('/carpool/rides/view/{id}', [App\Http\Controllers\CarpoolRideController::class, 'show'])->name('cp.rides.show');
+});
+Route::middleware(['permission:carpool-rides,cp.rides.edit'])->group(function () {
+    Route::post('/carpool/rides/{id}/cancel', [App\Http\Controllers\CarpoolRideController::class, 'cancel'])->name('cp.rides.cancel');
+});
+Route::middleware(['permission:carpool-bookings,cp.bookings'])->group(function () {
+    Route::get('/carpool/bookings', [App\Http\Controllers\CarpoolRideController::class, 'bookings'])->name('cp.bookings');
+});
+Route::middleware(['permission:carpool-bookings,cp.bookings.edit'])->group(function () {
+    Route::post('/carpool/bookings/{id}/cancel', [App\Http\Controllers\CarpoolRideController::class, 'cancelBooking'])->name('cp.bookings.cancel');
+});
+Route::middleware(['permission:carpool-drivers,cp.drivers'])->group(function () {
+    Route::get('/carpool/drivers', [App\Http\Controllers\CarpoolController::class, 'drivers'])->name('cp.drivers');
+});
+Route::middleware(['permission:carpool-drivers,cp.drivers.edit'])->group(function () {
+    Route::post('/carpool/drivers/toggle/{id}', [App\Http\Controllers\CarpoolController::class, 'toggleDriver'])->name('cp.drivers.toggle');
+});
+Route::middleware(['permission:carpool-vehicles,cp.vehicles'])->group(function () {
+    Route::get('/carpool/cars', [App\Http\Controllers\CarpoolVehicleController::class, 'index'])->name('cp.vehicles');
+    Route::get('/carpool/cars/view/{id}', [App\Http\Controllers\CarpoolVehicleController::class, 'show'])->name('cp.vehicles.show');
+});
+Route::middleware(['permission:carpool-vehicles,cp.vehicles.edit'])->group(function () {
+    Route::post('/carpool/cars/{id}/review', [App\Http\Controllers\CarpoolVehicleController::class, 'review'])->name('cp.vehicles.review');
+});
+Route::middleware(['permission:carpool-reviews,cp.reviews'])->group(function () {
+    Route::get('/carpool/reviews', [App\Http\Controllers\CarpoolController::class, 'reviews'])->name('cp.reviews');
+});
+Route::middleware(['permission:carpool-reviews,cp.reviews.delete'])->group(function () {
+    Route::post('/carpool/reviews/{id}/remove', [App\Http\Controllers\CarpoolController::class, 'deleteReview'])->name('cp.reviews.delete');
+});
+Route::middleware(['permission:carpool-settings,cp.settings'])->group(function () {
+    Route::get('/carpool/settings', [App\Http\Controllers\CarpoolController::class, 'settings'])->name('cp.settings');
+});
+Route::middleware(['permission:carpool-settings,cp.settings.edit'])->group(function () {
+    Route::post('/carpool/settings', [App\Http\Controllers\CarpoolController::class, 'saveSettings'])->name('cp.settings.save');
+});
+
 // Spideli Real Estate (second client document, RE1-RE9; docs/REAL-ESTATE-SPEC.txt), its own service type real-estate-service.
 Route::middleware(['permission:realestate-types,re.types'])->group(function () {
     Route::get('/real-estate/property-types', [App\Http\Controllers\RealEstateTypeController::class, 'index'])->name('re.types');
