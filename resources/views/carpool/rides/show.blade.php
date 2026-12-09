@@ -36,6 +36,9 @@
                             <li class="d-flex"><label>{{ trans('lang.cp_seats') }}</label><span>{{ (int)($ride['bookedSeats'] ?? 0) }} / {{ (int)($ride['totalSeats'] ?? 0) }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.cp_price_per_seat') }}</label><span>{{ Carpool::amount($ride['pricePerSeat'] ?? null, $cur) }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.cp_luggage') }}</label><span>{{ is_numeric($ride['luggage'] ?? null) ? (int)$ride['luggage'] : '' }}</span></li>
+                            {{-- OF3 b: the parcel space the traveller offers (the app), the kg booked (the server) --}}
+                            @php $ps = is_array($ride['parcelSpace'] ?? null) ? $ride['parcelSpace'] : null; @endphp
+                            @if ($ps && is_numeric($ps['maxKg'] ?? null))<li class="d-flex" id="cp_parcel_space"><label>{{ trans('lang.cp_parcel_space') }}</label><span>{{ rtrim(rtrim(number_format((float)($ride['bookedKg'] ?? 0), 2, '.', ''), '0'), '.') }} / {{ rtrim(rtrim(number_format((float)$ps['maxKg'], 2, '.', ''), '0'), '.') }} kg · {{ Carpool::amount($ps['pricePerKg'] ?? null, $cur) }} / kg</span></li>@endif
                             <li class="d-flex"><label>{{ trans('lang.cp_published') }}</label><span>{{ Carpool::display($ride['createdAt'] ?? null) }}</span></li>
                             @if ($st === 'cancelled')<li class="d-flex"><label>{{ trans('lang.cp_cancelled_by') }}</label><span>{{ $ride['cancelledBy'] ?? '' }} · {{ Carpool::display($ride['cancelledAt'] ?? null) }}<div class="text-danger">{{ $ride['cancelReason'] ?? '' }}</div></span></li>@endif
                         </ul>

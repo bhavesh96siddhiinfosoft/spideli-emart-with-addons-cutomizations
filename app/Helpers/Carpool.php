@@ -30,7 +30,10 @@ class Carpool
     const SERVICE_NAME = 'Carpool Service';
     const ID = '/^[A-Za-z0-9_-]{1,128}$/';
     const RIDE_STATUSES = ['published', 'ongoing', 'completed', 'cancelled'];
-    const BOOKING_STATUSES = ['requested', 'accepted', 'refused', 'cancelled', 'completed'];
+    const BOOKING_STATUSES = ['requested', 'accepted', 'refused', 'cancelled', 'completed', 'delivered'];
+    /** OF3 b (user, 9 Dec): parcels on rides = carpool_bookings with kind "parcel"; the delivery code's copy lives where no app can read it. */
+    const PARCEL_CODES = 'carpool_parcel_codes';
+    const PARCEL_CODE_TRIES = 5;
     const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded', 'settled'];
     /** Poolmate's travel preferences (its sentences, stored here as codes; texts lang.cp_pref_{topic}_{code}). */
     const PREFERENCES = [
@@ -59,6 +62,46 @@ class Carpool
         ];
     }
 
+    /**
+     * OF3 b (D12, D13, D15; user 9 Dec): parcels on travellers' rides, on the Carpool section (carpoolSettings.parcel):
+     * enabled; maxWeightKg per parcel; the parcel commission (percentage, or fixed per parcel); the parcel categories
+     * allowed (empty = every published one); the price per kg allowed per region {regionId: {min, max}} (none = no limit).
+     */
+    public static function defaultParcel()
+    {
+        return ['enabled' => false, 'maxWeightKg' => 20, 'commissionType' => 'percentage', 'commission' => 10, 'categoryIds' => [], 'pricePerKg' => []];
+    }
+
+    public static function parcelSettings($p)
+    {
+        $p = is_array($p) ? $p : [];
+        $d = self::defaultParcel();
+        $limits = [];
+        foreach ((array)($p['pricePerKg'] ?? []) as $rid => $l) {
+            if (!is_string($rid) || !preg_match(self::ID, $rid) || !is_array($l)) {
+                continue;
+            }
+            $min = is_numeric($l['min'] ?? null) && $l['min'] >= 0 ? $l['min'] + 0 : null;
+            $max = is_numeric($l['max'] ?? null) && $l['max'] >= 0 ? $l['max'] + 0 : null;
+            if ($min !== null || $max !== null) {
+                $limits[$rid] = ['min' => $min, 'max' => $max];
+            }
+        }
+        return [
+            'enabled' => ($p['enabled'] ?? false) === true,
+            'maxWeightKg' => is_numeric($p['maxWeightKg'] ?? null) && $p['maxWeightKg'] > 0 ? $p['maxWeightKg'] + 0 : $d['maxWeightKg'],
+            'commissionType' => in_array($p['commissionType'] ?? '', ['percentage', 'fixed'], true) ? $p['commissionType'] : $d['commissionType'],
+            'commission' => is_numeric($p['commission'] ?? null) && $p['commission'] >= 0 ? $p['commission'] + 0 : $d['commission'],
+            'categoryIds' => array_values(array_filter((array)($p['categoryIds'] ?? []), function ($x) { return is_string($x) && preg_match(self::ID, $x); })),
+            'pricePerKg' => $limits,
+        ];
+    }
+
+    public static function isParcel(array $b = null)
+    {
+        return ($b['kind'] ?? '') === 'parcel';
+    }
+
     /** A Carpool section's settings (sections/{id}.carpoolSettings), the defaults for what is not saved. */
     public static function settings($db, $sectionId)
     {
@@ -72,6 +115,7 @@ class Carpool
         foreach ($d as $k => $v) {
             $out[$k] = is_bool($v) ? (array_key_exists($k, $s) ? $s[$k] === true : $v) : (is_numeric($s[$k] ?? null) ? $s[$k] + 0 : $v);
         }
+        $out['parcel'] = self::parcelSettings($s['parcel'] ?? []);
         return $out;
     }
 
@@ -143,7 +187,7 @@ class Carpool
     {
         return [
             'published' => 'badge-primary', 'ongoing' => 'badge-info', 'completed' => 'badge-success', 'cancelled' => 'badge-secondary',
-            'requested' => 'badge-warning', 'accepted' => 'badge-success', 'refused' => 'badge-danger',
+            'requested' => 'badge-warning', 'accepted' => 'badge-success', 'refused' => 'badge-danger', 'delivered' => 'badge-success',
             'unpaid' => 'badge-light', 'paid' => 'badge-info', 'refunded' => 'badge-secondary', 'settled' => 'badge-success',
         ][$status] ?? 'badge-secondary';
     }
@@ -161,8 +205,8 @@ class Carpool
             'cancelledAt' => Value::serverTimestamp(), 'cancelledByAdmin' => (string)$by, 'updatedAt' => Value::serverTimestamp(),
         ])]);
         foreach ($db->query('carpool_bookings', [['rideId', '==', $rideId]], [], 1000) as $r) {
-            if (in_array($r['data']['status'] ?? '', ['cancelled', 'refused', 'completed'], true)) {
-                continue;
+            if (in_array($r['data']['status'] ?? '', ['cancelled', 'refused', 'completed', 'delivered'], true)) {
+                continue;   // a delivered parcel is the traveller's (OF3 b)
             }
             try {
                 $amount = self::refundBooking($db, $r['id'], 'ride_cancelled', $by);
@@ -187,7 +231,7 @@ class Carpool
     {
         return $db->transaction(function ($t) use ($bookingId, $why, $by) {
             $doc = $t->get('carpool_bookings/' . $bookingId);
-            if (!$doc || in_array($doc['data']['status'] ?? '', ['cancelled', 'refused', 'completed'], true)) {
+            if (!$doc || in_array($doc['data']['status'] ?? '', ['cancelled', 'refused', 'completed', 'delivered'], true)) {
                 return null;
             }
             $b = $doc['data'];
@@ -211,7 +255,7 @@ class Carpool
                 $refunded = (bool)$t->get($refundPath);
             }
             $rideId = (string)($b['rideId'] ?? '');
-            $ride = preg_match(self::ID, $rideId) && is_numeric($b['seats'] ?? null) ? $t->get('carpool_rides/' . $rideId) : null;
+            $ride = preg_match(self::ID, $rideId) && (is_numeric($b['seats'] ?? null) || self::isParcel($b)) ? $t->get('carpool_rides/' . $rideId) : null;
             if ($paid && $amount > 0) {
                 if (!$refunded) {
                     $balance = is_numeric($user['data']['wallet_amount'] ?? null) ? (float)$user['data']['wallet_amount'] : 0;
@@ -230,8 +274,7 @@ class Carpool
             }
             $t->update('carpool_bookings/' . $bookingId, $upd);
             if ($ride) {
-                $booked = max(0, (int)($ride['data']['bookedSeats'] ?? 0) - (int)$b['seats']);
-                $t->update('carpool_rides/' . $rideId, ['bookedSeats' => $booked, 'updatedAt' => $now]);
+                $t->update('carpool_rides/' . $rideId, self::releaseFields($ride['data'], $b) + ['updatedAt' => $now]);
             }
             return $amount;
         });
@@ -297,10 +340,31 @@ class Carpool
         if ($st === 'requested' && $dep && $dep->getTimestamp() <= $now->getTimestamp()) {
             return $refund('no_answer', 'refused');
         }
+        if (self::isParcel($b)) {
+            // OF3 b (D14): a parcel is paid to the traveller once delivered (the receiver's code, or the admin), not
+            // when the ride ends; an accepted parcel on a completed ride without a code waits for the admin.
+            if ($st === 'delivered') {
+                return ['action' => 'settle', 'why' => 'delivered', 'status' => null, 'release' => false];
+            }
+            if ($st === 'accepted' && trim((string)($b['deliveryCodeEntered'] ?? '')) !== '' && empty($b['deliveryCodeLocked'])) {
+                return ['action' => 'deliver', 'why' => 'code', 'status' => null, 'release' => false];
+            }
+            return $none;
+        }
         if (in_array($st, ['accepted', 'completed'], true) && $rs === 'completed') {
             return ['action' => 'settle', 'why' => 'completed', 'status' => 'completed', 'release' => false];
         }
         return $none;
+    }
+
+    /** The ride's fields once a booking frees its place: seats, or the parcel's kg. */
+    public static function releaseFields(array $ride, array $b)
+    {
+        if (self::isParcel($b)) {
+            $kg = is_numeric($ride['bookedKg'] ?? null) ? (float)$ride['bookedKg'] : 0.0;
+            return ['bookedKg' => max(0, round($kg - max(0, (float)($b['weightKg'] ?? 0)), 2))];
+        }
+        return ['bookedSeats' => max(0, (int)($ride['bookedSeats'] ?? 0) - max(0, (int)($b['seats'] ?? 0)))];
     }
 
     /** The paid bookings that need something now: [bookingId => ['booking' => [], 'ride' => [], 'plan' => decide()]]. */
@@ -378,7 +442,7 @@ class Carpool
                     throw new \RuntimeException('passenger not found');
                 }
                 $line = $t->get($linePath);
-            } elseif ($plan['action'] === 'settle') {
+            } elseif ($plan['action'] === 'settle' || $plan['action'] === 'deliver') {
                 $uid = (string)($b['driverId'] ?? ($ride['data']['driverId'] ?? ''));
                 $linePath = 'wallet/earning_carpool_' . $bookingId;
                 $owner = preg_match(self::ID, $uid) ? $t->get('users/' . $uid) : null;
@@ -386,6 +450,20 @@ class Carpool
                     throw new \RuntimeException('driver not found');
                 }
                 $line = $t->get($linePath);
+            }
+            if ($plan['action'] === 'deliver') {
+                // D14: the code the traveller typed against the server's copy (never readable by the apps)
+                $codeDoc = $t->get(self::PARCEL_CODES . '/' . $bookingId);
+                $typed = preg_replace('/\D/', '', (string)($b['deliveryCodeEntered'] ?? ''));
+                $good = is_string($codeDoc['data']['code'] ?? null) && $typed !== '' && hash_equals($codeDoc['data']['code'], $typed);
+                if (!$good) {
+                    $tries = (int)($b['deliveryCodeAttempts'] ?? 0) + 1;
+                    $t->update('carpool_bookings/' . $bookingId, ['deliveryCodeEntered' => null, 'deliveryCodeAttempts' => $tries,
+                        'deliveryCodeLocked' => $tries >= self::PARCEL_CODE_TRIES, 'lastCodeRejectedAt' => $nowV, 'updatedAt' => $nowV]);
+                    return 'code_rejected';
+                }
+                $plan = ['action' => 'settle', 'why' => 'delivered', 'status' => 'delivered', 'release' => false];
+                $upd += ['deliveredAt' => $nowV, 'deliveredBy' => 'code', 'deliveryCodeEntered' => null];
             }
             if ($plan['action'] === 'refund') {
                 if ($total > 0 && !$line) {
@@ -424,12 +502,32 @@ class Carpool
                 }
             }
             if ($plan['release'] && empty($b['seatsReleased'])) {
-                $upd['seatsReleased'] = true;
-                $booked = max(0, (int)($ride['data']['bookedSeats'] ?? 0) - max(0, (int)($b['seats'] ?? 0)));
-                $t->update('carpool_rides/' . $rideId, ['bookedSeats' => $booked, 'updatedAt' => $nowV]);
+                $upd['seatsReleased'] = true;   // seats, or the parcel's kg
+                $t->update('carpool_rides/' . $rideId, self::releaseFields($ride['data'], $b) + ['updatedAt' => $nowV]);
             }
             $t->update('carpool_bookings/' . $bookingId, $upd);
             return $plan['action'];
+        });
+    }
+
+    /**
+     * OF3 b (D14): the admin confirms a parcel was delivered (the code was lost or locked after wrong tries). Only an
+     * accepted, paid parcel; carpool:money then pays the traveller. Returns true, or false when it cannot be marked.
+     */
+    public static function markDelivered(Firestore $db, $bookingId, $by)
+    {
+        if (!preg_match(self::ID, (string)$bookingId)) {
+            return false;
+        }
+        return $db->transaction(function ($t) use ($bookingId, $by) {
+            $doc = $t->get('carpool_bookings/' . $bookingId);
+            $b = $doc['data'] ?? null;
+            if (!$b || !self::isParcel($b) || ($b['status'] ?? '') !== 'accepted' || ($b['paymentStatus'] ?? '') !== 'paid') {
+                return false;
+            }
+            $v = Value::serverTimestamp();
+            $t->update('carpool_bookings/' . $bookingId, ['status' => 'delivered', 'deliveredBy' => 'admin', 'deliveredByAdmin' => (string)$by, 'deliveredAt' => $v, 'updatedAt' => $v]);
+            return true;
         });
     }
 

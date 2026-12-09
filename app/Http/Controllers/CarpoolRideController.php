@@ -138,6 +138,19 @@ class CarpoolRideController extends Controller
         return redirect()->route('cp.rides.show', $id)->with('cp_ok', trans('lang.cp_ride_completed_admin'));
     }
 
+    /** OF3 b (D14): the admin confirms a parcel was delivered (code lost or locked); the money job pays the traveller. */
+    public function deliver($id)
+    {
+        $db = app(Firestore::class);
+        $b = preg_match(Carpool::ID, (string)$id) ? $db->get('carpool_bookings/' . $id) : null;
+        if (!$b) {
+            return redirect()->route('cp.rides')->with('cp_error', trans('lang.cp_not_found'));
+        }
+        $ok = Carpool::markDelivered($db, $id, (string)optional(auth()->user())->email);
+        $back = !empty($b['data']['rideId']) ? redirect()->route('cp.rides.show', $b['data']['rideId']) : back();
+        return $back->with($ok ? 'cp_ok' : 'cp_error', trans($ok ? 'lang.cp_parcel_marked_delivered' : 'lang.cp_parcel_deliver_refused'));
+    }
+
     /** Cancels one booking (a reason is required); a paid seat goes back to the passenger's wallet. */
     public function cancelBooking(Request $request, $id)
     {
