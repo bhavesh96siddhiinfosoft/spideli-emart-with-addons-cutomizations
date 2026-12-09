@@ -217,7 +217,8 @@ $service_type = @$_COOKIE['service_type'];
         @if (
             in_array('owners', $role_has_permission) ||
             in_array('approve_owners', $role_has_permission) ||
-            in_array('pending_owners', $role_has_permission)
+            in_array('pending_owners', $role_has_permission) ||
+            in_array('company-routes', $role_has_permission)
             )
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.company_owners_management') }}</span></li>
 
@@ -239,6 +240,19 @@ $service_type = @$_COOKIE['service_type'];
             <li><a class="waves-effect waves-dark" href="{!! route('owners.pending') !!}" aria-expanded="false">
                     <i class="ri-account-box-fill"></i>
                     <span class="hide-menu">{{ trans('lang.approval_pending_owners') }}</span>
+                </a>
+            </li>
+            @endif
+            {{-- Carpool OF3 c (user, 9 Dec): routes between delivery companies, and the orders handed over --}}
+            @if (in_array('company-routes', $role_has_permission))
+            <li><a class="waves-effect waves-dark" href="{!! route('company.routes') !!}" aria-expanded="false">
+                    <i class="ri-route-fill"></i>
+                    <span class="hide-menu">{{ trans('lang.cr_routes') }}</span>
+                </a>
+            </li>
+            <li><a class="waves-effect waves-dark" href="{!! route('company.handovers') !!}" aria-expanded="false">
+                    <i class="ri-exchange-box-fill"></i>
+                    <span class="hide-menu">{{ trans('lang.cr_handovers') }}</span>
                 </a>
             </li>
             @endif

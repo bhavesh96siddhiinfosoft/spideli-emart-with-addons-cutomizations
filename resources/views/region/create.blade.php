@@ -112,6 +112,7 @@
 
                         @include('region.partials.parcel_pricing')
                         @include('region.partials.traffic_pricing')
+                        @include('region.partials.company_routes')
                     </div>
                 </div>
                 <div class="form-group col-12 text-center btm-btn">
@@ -130,6 +131,7 @@
 @section('scripts')
 @include('region.partials.parcel_pricing_scripts')
 @include('region.partials.traffic_pricing_scripts')
+@include('region.partials.company_routes_scripts')
 @include('region.partials.finance_seed')
 <script type="text/javascript">
     var database = firebase.firestore();
@@ -244,6 +246,11 @@
         if (trafficPricing === null) {
             return false;
         }
+        /* Carpool OF3 c: null means the commission is wrong; the error is shown under it. */
+        var companyRoutes = regionCompanyRoutesForSave();
+        if (companyRoutes === null) {
+            return false;
+        }
 
         jQuery("#overlay").show();
 
@@ -269,6 +276,7 @@
             'parcelSmsFee': parcelSmsFee,
             'parcelPricing': parcelPricing,
             'trafficPricing': trafficPricing,
+            'companyRoutes': companyRoutes,
             'zoneIds': zoneIds,
             'publish': publish,
             'financeEnabled': financeEnabled,

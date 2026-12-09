@@ -939,6 +939,16 @@ Route::middleware(['permission:realestate-requests,re.requests'])->group(functio
     Route::get('/real-estate/requests', [App\Http\Controllers\RealEstateController::class, 'requests'])->name('re.requests');
     Route::get('/real-estate/requests/view/{id}', [App\Http\Controllers\RealEstateController::class, 'showRequest'])->name('re.requests.show');
 });
+// Company Owners > Company routes / Handovers (Carpool OF3 c, user 9 Dec): routes between delivery companies
+Route::middleware(['permission:company-routes,company.routes'])->group(function () {
+    Route::get('/company-routes', [App\Http\Controllers\CompanyRouteController::class, 'index'])->name('company.routes');
+    Route::get('/company-routes/view/{id}', [App\Http\Controllers\CompanyRouteController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('company.routes.show');
+    Route::get('/company-handovers', [App\Http\Controllers\CompanyRouteController::class, 'handovers'])->name('company.handovers');
+});
+Route::middleware(['permission:company-routes,company.routes.edit'])->group(function () {
+    Route::post('/company-handovers/{id}/cancel', [App\Http\Controllers\CompanyRouteController::class, 'cancel'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('company.handovers.cancel');
+    Route::post('/company-handovers/{id}/delivered', [App\Http\Controllers\CompanyRouteController::class, 'deliver'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('company.handovers.deliver');
+});
 // Real Estate > Withdrawals (user, 9 Dec): the agencies' withdrawal requests
 Route::middleware(['permission:realestate-withdrawals,re.withdrawals'])->group(function () {
     Route::get('/real-estate/withdrawals', [App\Http\Controllers\RealEstateWithdrawalController::class, 'index'])->name('re.withdrawals');

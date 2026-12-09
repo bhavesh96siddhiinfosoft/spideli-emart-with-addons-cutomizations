@@ -368,6 +368,17 @@
                                             </tr>
                                             <tr>
                                                 <td>
+                                                    <strong>{{ trans('lang.cr_routes') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="company-routes" value="company.routes" name="company-routes[]" class="permission" {{ in_array('company.routes', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="company-routes">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="company-routes-edit" value="company.routes.edit" name="company-routes[]" class="permission" {{ in_array('company.routes.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="company-routes-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
                                                     <strong>{{ trans('lang.owner_document_plural') }}</strong>
                                                 </td>
                                                 <td>

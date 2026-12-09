@@ -112,6 +112,7 @@
 
                         @include('region.partials.parcel_pricing')
                         @include('region.partials.traffic_pricing')
+                        @include('region.partials.company_routes')
                     </div>
                 </div>
                 <div class="form-group col-12 text-center btm-btn">
@@ -130,6 +131,7 @@
 @section('scripts')
 @include('region.partials.parcel_pricing_scripts')
 @include('region.partials.traffic_pricing_scripts')
+@include('region.partials.company_routes_scripts')
 @include('region.partials.finance_seed')
 <script>var financeWasEnabled = false;</script>
 <script type="text/javascript">
@@ -208,6 +210,7 @@
         $('#parcel_sms_fee').val(region.parcelSmsFee !== undefined ? region.parcelSmsFee : 0);
         fillRegionParcelPricing(region.parcelPricing);
         fillRegionTrafficPricing(region.trafficPricing);   // point 103
+        fillRegionCompanyRoutes(region.companyRoutes);   // Carpool OF3 c
 
         originalZoneIds = region.zoneIds || [];
         $('#zone_ids').val(originalZoneIds);
@@ -285,6 +288,11 @@
         if (trafficPricing === null) {
             return false;
         }
+        /* Carpool OF3 c: null means the commission is wrong; the error is shown under it. */
+        var companyRoutes = regionCompanyRoutesForSave();
+        if (companyRoutes === null) {
+            return false;
+        }
 
         jQuery("#overlay").show();
 
@@ -312,6 +320,7 @@
             'parcelSmsFee': parcelSmsFee,
             'parcelPricing': parcelPricing,
             'trafficPricing': trafficPricing,
+            'companyRoutes': companyRoutes,
             'zoneIds': zoneIds,
             'publish': publish,
             'financeEnabled': financeEnabled,
