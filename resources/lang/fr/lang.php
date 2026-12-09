@@ -4222,5 +4222,15 @@ Format accepté : MP3',
     'cp_refund_passenger_cancelled' => 'Annulée à temps par le passager',
     'cp_refund_cancelled' => 'Annulée',
     'cp_driver_earning' => 'Part du conducteur',
+    // Carpool rides not finished, D11 (user, 9 Dec)
+    'cp_not_finished_title' => ':n trajet(s) non terminé(s)',
+    'cp_not_finished_text' => 'Le conducteur n\'a pas appuyé sur « Terminer » :h heures après le départ : l\'argent des passagers est toujours retenu. Ouvrez chaque trajet et annulez-le (passagers remboursés) ou marquez-le comme terminé (le conducteur est payé).',
+    'cp_not_finished_show' => 'Les afficher',
+    'cp_not_finished_filter' => 'Non terminés',
+    'cp_complete_ride' => 'Marquer comme terminé',
+    'cp_complete_help' => 'Si le trajet a eu lieu mais que le conducteur n\'a jamais appuyé sur « Terminer » : le conducteur est payé pour les places acceptées dans les 10 minutes ; les demandes jamais acceptées sont remboursées.',
+    'cp_complete_confirm' => 'Marquer ce trajet comme terminé ? Le conducteur sera payé pour les places acceptées.',
+    'cp_ride_completed_admin' => 'Le trajet est marqué comme terminé : le conducteur est payé dans les 10 minutes.',
+    'cp_complete_refused' => 'Seul un trajet parti et non clôturé peut être marqué comme terminé.',
 ];
 ?>

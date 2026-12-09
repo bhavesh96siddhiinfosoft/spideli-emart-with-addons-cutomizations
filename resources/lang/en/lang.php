@@ -4220,5 +4220,15 @@ return [
     'cp_refund_passenger_cancelled' => 'Cancelled by the passenger in time',
     'cp_refund_cancelled' => 'Cancelled',
     'cp_driver_earning' => 'Driver\'s share',
+    // Carpool rides not finished, D11 (user, 9 Dec)
+    'cp_not_finished_title' => ':n ride(s) not finished',
+    'cp_not_finished_text' => 'The driver has not pressed "Finish" :h hours after departure, so the passengers\' money is still held. Open each ride and cancel it (passengers refunded) or mark it as completed (the driver is paid).',
+    'cp_not_finished_show' => 'Show them',
+    'cp_not_finished_filter' => 'Not finished',
+    'cp_complete_ride' => 'Mark as completed',
+    'cp_complete_help' => 'If the ride took place but the driver never pressed "Finish": the driver is paid for the accepted seats within 10 minutes; requests never accepted are refunded.',
+    'cp_complete_confirm' => 'Mark this ride as completed? The driver will be paid for the accepted seats.',
+    'cp_ride_completed_admin' => 'The ride is marked as completed: the driver is paid within 10 minutes.',
+    'cp_complete_refused' => 'Only a ride that has departed and is not closed can be marked as completed.',
 ];
 ?>

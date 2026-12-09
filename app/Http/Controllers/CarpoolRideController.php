@@ -39,7 +39,9 @@ class CarpoolRideController extends Controller
             report($e);
             $error = trans('lang.cp_read_error');
         }
-        $status = in_array($request->query('status'), Carpool::RIDE_STATUSES, true) ? $request->query('status') : '';
+        $status = in_array($request->query('status'), array_merge(Carpool::RIDE_STATUSES, ['not_finished']), true) ? $request->query('status') : '';
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $notFinished = count(array_filter($rows, function ($r) use ($now) { return Carpool::notFinished($r, $now); }));   // D11
         $driver = preg_match(Carpool::ID, (string)$request->query('driver')) ? (string)$request->query('driver') : '';
         $counts = array_fill_keys(Carpool::RIDE_STATUSES, 0);
         foreach ($rows as $r) {
@@ -47,8 +49,9 @@ class CarpoolRideController extends Controller
             $counts[$s] = ($counts[$s] ?? 0) + 1;
         }
         $total = count($rows);
-        $rows = array_values(array_filter($rows, function ($r) use ($status, $driver) {
-            return ($status === '' || ($r['status'] ?? 'published') === $status) && ($driver === '' || ($r['driverId'] ?? '') === $driver);
+        $rows = array_values(array_filter($rows, function ($r) use ($status, $driver, $now) {
+            $ok = $status === 'not_finished' ? Carpool::notFinished($r, $now) : ($status === '' || ($r['status'] ?? 'published') === $status);
+            return $ok && ($driver === '' || ($r['driverId'] ?? '') === $driver);
         }));
         usort($rows, function ($a, $b) { return self::ts($b['departureAt'] ?? null) <=> self::ts($a['departureAt'] ?? null); });
         // paid at a gateway but not recorded (as #114): kept by the website server as carpool_checkouts status paid_not_credited
@@ -60,7 +63,7 @@ class CarpoolRideController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-        return view('carpool.rides.index', compact('rows', 'users', 'status', 'driver', 'counts', 'total', 'unrecorded', 'error'));
+        return view('carpool.rides.index', compact('rows', 'users', 'status', 'driver', 'counts', 'total', 'unrecorded', 'error', 'notFinished'));
     }
 
     public function show($id)
@@ -116,6 +119,23 @@ class CarpoolRideController extends Controller
             return redirect()->route('cp.rides.show', $id)->with('cp_error', $msg . ' ' . trans('lang.cp_refunds_failed', ['n' => count($out['failed'])]));
         }
         return redirect()->route('cp.rides.show', $id)->with('cp_ok', $msg);
+    }
+
+    /**
+     * D11 (user, 9 Dec): the driver never pressed Finish; the admin marks the departed ride as completed. The money job
+     * (carpool:money, every 10 minutes) then pays the driver for the accepted seats and refunds the unanswered requests.
+     */
+    public function complete($id)
+    {
+        $ride = $this->find($id);
+        if (!$ride) {
+            return redirect()->route('cp.rides')->with('cp_error', trans('lang.cp_not_found'));
+        }
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        if (!Carpool::completeRide(app(Firestore::class), $ride['id'], (string)optional(auth()->user())->email, $now)) {
+            return redirect()->route('cp.rides.show', $id)->with('cp_error', trans('lang.cp_complete_refused'));
+        }
+        return redirect()->route('cp.rides.show', $id)->with('cp_ok', trans('lang.cp_ride_completed_admin'));
     }
 
     /** Cancels one booking (a reason is required); a paid seat goes back to the passenger's wallet. */

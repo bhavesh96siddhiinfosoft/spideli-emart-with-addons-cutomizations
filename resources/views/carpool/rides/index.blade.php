@@ -20,6 +20,12 @@
                 </ul>
             </div>
         @endif
+        {{-- D11 (user, 9 Dec): rides the driver never finished wait for the admin --}}
+        @if ($notFinished > 0)
+            <div class="alert alert-warning" id="cp_not_finished"><strong>{{ trans('lang.cp_not_finished_title', ['n' => $notFinished]) }}</strong>
+                <div class="small">{{ trans('lang.cp_not_finished_text', ['h' => App\Helpers\Carpool::NOT_FINISHED_HOURS]) }} @if ($status !== 'not_finished')<a href="{{ $q('status', 'not_finished') }}">{{ trans('lang.cp_not_finished_show') }}</a>@endif</div></div>
+        @endif
+        @if ($status === 'not_finished')<p class="mb-2"><span class="badge badge-warning">{{ trans('lang.cp_not_finished_filter') }}</span> <a href="{{ $q('status', '') }}" class="small">{{ trans('lang.all') }}</a></p>@endif
         @include('events._head', ['icon' => 'building-four.png', 'title' => trans('lang.cp_ride_plural'), 'count' => $total, 'stats' => [
             ['<a href="' . e($q('status', 'published')) . '">' . e($counts['published']) . '</a>', trans('lang.cp_status_published'), 'events/ev_on_sale.png', 'bg--1'],
             ['<a href="' . e($q('status', 'ongoing')) . '">' . e($counts['ongoing']) . '</a>', trans('lang.cp_status_ongoing'), 'events/ev_total.png', 'bg--5'],

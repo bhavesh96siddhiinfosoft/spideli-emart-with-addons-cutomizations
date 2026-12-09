@@ -41,6 +41,8 @@ class Carpool
     ];
     const REFUND_NOTE = 'Carpool seat refunded';
     const EARNING_NOTE = 'Carpool ride earning';
+    /** D11 (user, 9 Dec): a ride still published / ongoing this long after departure waits for the admin (cancel or complete). */
+    const NOT_FINISHED_HOURS = 24;
     const REFUND_REASONS = ['refused', 'no_answer', 'driver_cancelled', 'ride_cancelled', 'passenger_cancelled', 'cancelled'];
     const ZERO_DECIMAL = ['XAF', 'XOF', 'GNF', 'RWF'];
 
@@ -428,6 +430,34 @@ class Carpool
             }
             $t->update('carpool_bookings/' . $bookingId, $upd);
             return $plan['action'];
+        });
+    }
+
+    /** D11: published / ongoing, departed more than NOT_FINISHED_HOURS ago (the driver never pressed Finish). */
+    public static function notFinished(array $ride, \DateTimeInterface $now)
+    {
+        $dep = ($ride['departureAt'] ?? null) instanceof \DateTimeInterface ? $ride['departureAt'] : null;
+        return in_array($ride['status'] ?? 'published', ['published', 'ongoing'], true) && $dep
+            && $dep->getTimestamp() <= $now->getTimestamp() - self::NOT_FINISHED_HOURS * 3600;
+    }
+
+    /**
+     * D11: the admin marks a departed ride as completed (the driver never pressed Finish). Only the ride changes, in one
+     * transaction; carpool:money then pays the driver for the accepted bookings and refunds the unanswered ones (D10).
+     * Returns true, or false when the ride is closed or has not departed yet.
+     */
+    public static function completeRide(Firestore $db, $rideId, $by, \DateTimeInterface $now)
+    {
+        return $db->transaction(function ($t) use ($rideId, $by, $now) {
+            $doc = $t->get('carpool_rides/' . $rideId);
+            $r = $doc['data'] ?? null;
+            $dep = ($r['departureAt'] ?? null) instanceof \DateTimeInterface ? $r['departureAt'] : null;
+            if (!$r || !in_array($r['status'] ?? 'published', ['published', 'ongoing'], true) || !$dep || $dep->getTimestamp() > $now->getTimestamp()) {
+                return false;
+            }
+            $v = Value::serverTimestamp();
+            $t->update('carpool_rides/' . $rideId, ['status' => 'completed', 'completedBy' => 'admin', 'completedByAdmin' => (string)$by, 'completedAt' => $v, 'updatedAt' => $v]);
+            return true;
         });
     }
 

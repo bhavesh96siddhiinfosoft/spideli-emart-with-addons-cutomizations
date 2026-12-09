@@ -889,6 +889,7 @@ Route::middleware(['permission:carpool-rides,cp.rides'])->group(function () {
 });
 Route::middleware(['permission:carpool-rides,cp.rides.edit'])->group(function () {
     Route::post('/carpool/rides/{id}/cancel', [App\Http\Controllers\CarpoolRideController::class, 'cancel'])->name('cp.rides.cancel');
+    Route::post('/carpool/rides/{id}/complete', [App\Http\Controllers\CarpoolRideController::class, 'complete'])->name('cp.rides.complete');   // D11
     Route::post('/carpool/bookings/{id}/cancel', [App\Http\Controllers\CarpoolRideController::class, 'cancelBooking'])->name('cp.bookings.cancel');
     Route::post('/carpool/reviews/{id}/remove', [App\Http\Controllers\CarpoolController::class, 'deleteReview'])->name('cp.reviews.delete');
 });

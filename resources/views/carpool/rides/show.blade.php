@@ -70,6 +70,14 @@
                                 <button type="submit" class="btn btn-danger"><i class="mdi mdi-close-circle"></i> {{ trans('lang.cp_cancel_ride') }}</button>
                                 <p class="text-muted small mt-2 mb-0">{{ trans('lang.cp_cancel_ride_help') }}</p>
                             </form>
+                            {{-- D11 (user, 9 Dec): a departed ride the driver never finished: the admin may mark it completed --}}
+                            @if (($ride['departureAt'] ?? null) instanceof DateTimeInterface && $ride['departureAt']->getTimestamp() <= time())
+                                <form method="POST" action="{{ route('cp.rides.complete', $ride['id']) }}" class="mt-3" id="cp_complete_form" onsubmit="return confirm({{ json_encode(trans('lang.cp_complete_confirm')) }})">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success"><i class="mdi mdi-check-circle"></i> {{ trans('lang.cp_complete_ride') }}</button>
+                                    <p class="text-muted small mt-2 mb-0">{{ trans('lang.cp_complete_help') }}</p>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 @endif
