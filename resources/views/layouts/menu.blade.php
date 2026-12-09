@@ -749,6 +749,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('realestate-agencies', $role_has_permission) ||
             in_array('realestate-properties', $role_has_permission) ||
             in_array('realestate-requests', $role_has_permission) ||
+            in_array('realestate-withdrawals', $role_has_permission) ||
             in_array('realestate-types', $role_has_permission) ||
             in_array('realestate-settings', $role_has_permission)
         )
@@ -764,6 +765,13 @@ $service_type = @$_COOKIE['service_type'];
         <li><a class="waves-effect waves-dark" href="{!! route('re.requests') !!}" aria-expanded="false">
                 <i class="ri-question-answer-fill"></i>
                 <span class="hide-menu">{{ trans('lang.re_request_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('realestate-withdrawals', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('re.withdrawals') !!}" aria-expanded="false">
+                <i class="ri-wallet-3-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_withdrawal_plural') }}</span>
             </a>
         </li>
         @endif

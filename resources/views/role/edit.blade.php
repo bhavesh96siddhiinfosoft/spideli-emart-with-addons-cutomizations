@@ -1064,6 +1064,17 @@
                                             </tr>
                                             <tr>
                                                 <td>
+                                                    <strong>{{ trans('lang.re_withdrawal_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="re-withdrawals" value="re.withdrawals" name="realestate-withdrawals[]" class="permission" {{ in_array('re.withdrawals', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-withdrawals">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="re-withdrawals-edit" value="re.withdrawals.edit" name="realestate-withdrawals[]" class="permission" {{ in_array('re.withdrawals.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-withdrawals-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
                                                     <strong>{{ trans('lang.re_agency_plural') }}</strong>
                                                 </td>
                                                 <td>

@@ -128,6 +128,7 @@ class RealEstateController extends Controller
             'maxPhotos' => 'required|integer|min:1|max:50',
             'requestOverdueDays' => 'required|integer|min:1|max:60',
             'estimateAnswerDays' => 'required|integer|min:1|max:60',
+            'minWithdrawal' => 'nullable|numeric|min:0|max:1000000000',
             'agencyDocuments' => 'nullable|array|max:20',
             'agencyDocuments.*.name' => 'nullable|string|max:80',
             'agencyDocuments.*.key' => 'nullable|string|max:60',
@@ -146,6 +147,8 @@ class RealEstateController extends Controller
             'maxPhotos' => (int)$data['maxPhotos'],
             'requestOverdueDays' => (int)$data['requestOverdueDays'],
             'estimateAnswerDays' => (int)$data['estimateAnswerDays'],
+            // the smallest withdrawal an agency may ask, in the region's currency (user, 9 Dec); empty = no minimum
+            'minWithdrawal' => is_numeric($data['minWithdrawal'] ?? null) && (float)$data['minWithdrawal'] > 0 ? RealEstate::num(round((float)$data['minWithdrawal'], 2)) : null,
             'agencyDocuments' => self::docRows($request->input('agencyDocuments', [])),
             'ownershipProofs' => array_slice($proofs, 0, 20),
             'updatedAt' => Value::serverTimestamp(),

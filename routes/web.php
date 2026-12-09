@@ -937,6 +937,14 @@ Route::middleware(['permission:realestate-requests,re.requests'])->group(functio
     Route::get('/real-estate/requests', [App\Http\Controllers\RealEstateController::class, 'requests'])->name('re.requests');
     Route::get('/real-estate/requests/view/{id}', [App\Http\Controllers\RealEstateController::class, 'showRequest'])->name('re.requests.show');
 });
+// Real Estate > Withdrawals (user, 9 Dec): the agencies' withdrawal requests
+Route::middleware(['permission:realestate-withdrawals,re.withdrawals'])->group(function () {
+    Route::get('/real-estate/withdrawals', [App\Http\Controllers\RealEstateWithdrawalController::class, 'index'])->name('re.withdrawals');
+});
+Route::middleware(['permission:realestate-withdrawals,re.withdrawals.edit'])->group(function () {
+    Route::post('/real-estate/withdrawals/{id}/accept', [App\Http\Controllers\RealEstateWithdrawalController::class, 'accept'])->where('id', 'rew_[0-9]+_[a-z0-9]{10}')->name('re.withdrawals.accept');
+    Route::post('/real-estate/withdrawals/{id}/reject', [App\Http\Controllers\RealEstateWithdrawalController::class, 'reject'])->where('id', 'rew_[0-9]+_[a-z0-9]{10}')->name('re.withdrawals.reject');
+});
 Route::middleware(['permission:realestate-settings,re.settings'])->group(function () {
     Route::get('/real-estate/settings', [App\Http\Controllers\RealEstateController::class, 'settings'])->name('re.settings');
 });

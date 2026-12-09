@@ -243,7 +243,16 @@ class RealEstateAgencyController extends Controller
         $regionName = '';
         $currency = '';
         $types = [];
+        $withdrawals = [];
         try {
+            // its withdrawal requests (user, 9 Dec), the latest first
+            foreach ($db->query('re_withdrawals', [['agencyId', '==', $agency['id']]]) as $w) {
+                $withdrawals[] = $w['data'] + ['id' => $w['id']];
+            }
+            usort($withdrawals, function ($a, $b) {
+                return (($b['createdAt'] ?? null) instanceof \DateTimeInterface ? $b['createdAt']->getTimestamp() : 0)
+                    <=> (($a['createdAt'] ?? null) instanceof \DateTimeInterface ? $a['createdAt']->getTimestamp() : 0);
+            });
             foreach ($db->query('users', [['agencyId', '==', $agency['id']]]) as $u) {
                 $agents[] = $u['data'] + ['id' => $u['id']];
             }
@@ -262,7 +271,7 @@ class RealEstateAgencyController extends Controller
         }
         $docState = RealEstate::docState($settings['agencyDocuments'], $agency['documents'] ?? []);
         $rate = RealEstate::commissionRate($agency, $section['data'] ?? null);
-        return view('realestate.agencies.show', compact('agency', 'settings', 'agents', 'properties', 'section', 'regionName', 'docState', 'types', 'rate', 'currency'));
+        return view('realestate.agencies.show', compact('agency', 'settings', 'agents', 'properties', 'section', 'regionName', 'docState', 'types', 'rate', 'currency', 'withdrawals'));
     }
 
     /** One document: approve, refuse with a reason, or upload one for the agency. */

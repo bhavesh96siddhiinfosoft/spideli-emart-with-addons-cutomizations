@@ -106,6 +106,31 @@
             </div>
         </div>
 
+        {{-- its withdrawal requests (user, 9 Dec); handled in Real Estate > Withdrawals --}}
+        <div class="card border" id="re_agency_withdrawals">
+            <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.re_withdrawal_plural') }}
+                @if (in_array('re.withdrawals', json_decode(session('user_permissions') ?? '[]', true) ?: [], true))<a href="{{ route('re.withdrawals') }}" class="btn btn-sm btn-outline-primary float-right">{{ trans('lang.re_wd_open_list') }}</a>@endif</h3></div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead><tr><th>{{ trans('lang.re_sent_on') }}</th><th>{{ trans('lang.amount') }}</th><th>{{ trans('lang.re_wd_method') }}</th><th>{{ trans('lang.status') }}</th></tr></thead>
+                        <tbody>
+                        @forelse ($withdrawals as $w)
+                            <tr>
+                                <td class="small">{{ RealEstate::display($w['createdAt'] ?? null) }}</td>
+                                <td>{{ RealEstate::amount($w['amount'] ?? null, $w['currency'] ?? '') }}</td>
+                                <td>{{ App\Helpers\RealEstateWithdrawal::METHODS[$w['method'] ?? ''] ?? ($w['method'] ?? '') }}</td>
+                                <td><span class="badge {{ ['pending' => 'badge-warning', 'paid' => 'badge-success', 'rejected' => 'badge-danger'][$w['status'] ?? ''] ?? 'badge-secondary' }}">{{ trans('lang.re_wd_status_' . (in_array($w['status'] ?? '', App\Helpers\RealEstateWithdrawal::STATUSES, true) ? $w['status'] : 'pending')) }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="text-muted">{{ trans('lang.re_wd_none') }}</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <div class="card border">
             <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.re_property_plural') }}</h3></div>
             <div class="card-body">
