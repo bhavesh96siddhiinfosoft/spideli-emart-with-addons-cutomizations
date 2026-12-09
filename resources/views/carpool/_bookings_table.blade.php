@@ -30,7 +30,10 @@
                 <td>{{ Carpool::amount($b['total'] ?? null, $cur) }}</td>
                 <td>{{ Carpool::amount($b['commission'] ?? null, $cur) }}</td>
                 <td><span class="badge {{ Carpool::badge($bs) }}">{{ trans('lang.cp_booking_' . $bs) }}</span></td>
-                <td><span class="badge {{ Carpool::badge($ps) }}">{{ trans('lang.cp_pay_' . $ps) }}</span><div class="text-muted small">{{ $b['paymentMethod'] ?? '' }}</div></td>
+                <td><span class="badge {{ Carpool::badge($ps) }}">{{ trans('lang.cp_pay_' . $ps) }}</span><div class="text-muted small">{{ $b['paymentMethod'] ?? '' }}</div>
+                    {{-- the money job (D8–D10, user 9 Dec): why it was refunded, the driver's share --}}
+                    @if ($ps === 'refunded' && in_array($b['refundReason'] ?? '', Carpool::REFUND_REASONS, true))<div class="text-muted small cp-refund-reason">{{ trans('lang.cp_refund_' . $b['refundReason']) }}</div>@endif
+                    @if ($ps === 'settled' && is_numeric($b['driverEarning'] ?? null))<div class="text-muted small cp-driver-earning">{{ trans('lang.cp_driver_earning') }}: {{ Carpool::amount($b['driverEarning'], $cur) }}</div>@endif</td>
                 <td data-order="{{ ($b['createdAt'] ?? null) instanceof DateTimeInterface ? $b['createdAt']->getTimestamp() : 0 }}">{{ Carpool::display($b['createdAt'] ?? null) }}</td>
                 <td>@if (in_array('cp.rides.edit', $cpPermsB) && in_array($bs, ['requested', 'accepted'], true))
                     <form method="POST" action="{{ route('cp.bookings.cancel', $b['id']) }}" class="d-inline cp-reason-form" data-prompt="{{ trans('lang.cp_cancel_booking_prompt') }}">@csrf<input type="hidden" name="reason" value="">

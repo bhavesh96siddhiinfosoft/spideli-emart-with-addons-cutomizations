@@ -40,6 +40,9 @@ class Carpool
         'smoking' => ['fine', 'breaks_ok', 'no'],
     ];
     const REFUND_NOTE = 'Carpool seat refunded';
+    const EARNING_NOTE = 'Carpool ride earning';
+    const REFUND_REASONS = ['refused', 'no_answer', 'driver_cancelled', 'ride_cancelled', 'passenger_cancelled', 'cancelled'];
+    const ZERO_DECIMAL = ['XAF', 'XOF', 'GNF', 'RWF'];
 
     /** Poolmate's ride settings (Settings > Global > Ride settings / Ride distance), kept on the Carpool section. */
     public static function defaultSettings()
@@ -50,6 +53,7 @@ class Carpool
             'hoursBetweenRides' => 2,
             'publishNeedsVerification' => true,
             'bookingNeedsVerification' => false,
+            'freeCancelHours' => 24,   // D9 (user, 9 Dec): a passenger's cancel is refunded only this many hours before departure
         ];
     }
 
@@ -228,6 +232,202 @@ class Carpool
                 $t->update('carpool_rides/' . $rideId, ['bookedSeats' => $booked, 'updatedAt' => $now]);
             }
             return $amount;
+        });
+    }
+
+    /* ------------------------------------------------------------------ the money job (D8–D10, user 9 Dec)
+     * The app only changes statuses (the driver accepts / refuses / starts / finishes / cancels, the passenger cancels);
+     * every 10 minutes `carpool:money` looks at each PAID booking and moves the money on the server:
+     *   refused by the driver, cancelled by the driver or the admin, or its ride cancelled  -> refunded in full (wallet)
+     *   still "requested" when the ride departs (D10)                                        -> refused, refunded in full
+     *   cancelled by the passenger >= freeCancelHours before departure (D9)                   -> refunded in full
+     *   cancelled by the passenger later                                                      -> kept; paid to the driver
+     *   accepted (or a late cancel) on a completed ride                                       -> paid to the driver minus the commission
+     * A refused / cancelled booking frees its seats once (seatsReleased). Fixed wallet line ids: never twice.
+     */
+
+    public static function decimals($currency)
+    {
+        return in_array(strtoupper((string)$currency), self::ZERO_DECIMAL, true) ? 0 : 2;
+    }
+
+    /**
+     * What to do with a paid booking now: ['action' => refund|settle|release|none, 'why' => code, 'status' => new booking
+     * status or null, 'release' => free the seats]. Pure: the job and its dry run both use it.
+     */
+    public static function decide(array $b, ?array $ride, array $settings, \DateTimeInterface $now)
+    {
+        $none = ['action' => 'none', 'why' => '', 'status' => null, 'release' => false];
+        if (($b['paymentStatus'] ?? '') !== 'paid' || !$ride) {
+            return $none;
+        }
+        $st = (string)($b['status'] ?? '');
+        $rs = (string)($ride['status'] ?? '');
+        $dep = ($ride['departureAt'] ?? null) instanceof \DateTimeInterface ? $ride['departureAt'] : null;
+        $free = !in_array($st, ['refused', 'cancelled'], true) || !empty($b['seatsReleased']) ? false : true;
+        $refund = function ($why, $status = null) use ($free) {
+            return ['action' => 'refund', 'why' => $why, 'status' => $status, 'release' => $free || $status !== null];
+        };
+        if ($st === 'refused') {
+            return $refund('refused');
+        }
+        if ($st === 'cancelled') {
+            $by = (string)($b['cancelledBy'] ?? '');
+            if ($by !== 'passenger') {
+                return $refund($by === 'driver' ? 'driver_cancelled' : 'cancelled');
+            }
+            $at = ($b['cancelledAt'] ?? null) instanceof \DateTimeInterface ? $b['cancelledAt'] : null;
+            $hours = is_numeric($settings['freeCancelHours'] ?? null) ? (float)$settings['freeCancelHours'] : 24;
+            if ($at && $dep && $at->getTimestamp() <= $dep->getTimestamp() - (int)round($hours * 3600)) {
+                return $refund('passenger_cancelled');
+            }
+            if ($rs === 'cancelled') {
+                return $refund('ride_cancelled');
+            }
+            if ($rs === 'completed') {
+                return ['action' => 'settle', 'why' => 'late_cancel', 'status' => null, 'release' => $free];
+            }
+            return $free ? ['action' => 'release', 'why' => 'late_cancel', 'status' => null, 'release' => true] : $none;
+        }
+        if (in_array($st, ['requested', 'accepted'], true) && $rs === 'cancelled') {
+            return $refund('ride_cancelled', 'cancelled');
+        }
+        if ($st === 'requested' && $dep && $dep->getTimestamp() <= $now->getTimestamp()) {
+            return $refund('no_answer', 'refused');
+        }
+        if (in_array($st, ['accepted', 'completed'], true) && $rs === 'completed') {
+            return ['action' => 'settle', 'why' => 'completed', 'status' => 'completed', 'release' => false];
+        }
+        return $none;
+    }
+
+    /** The paid bookings that need something now: [bookingId => ['booking' => [], 'ride' => [], 'plan' => decide()]]. */
+    public static function due(Firestore $db, \DateTimeInterface $now)
+    {
+        $bookings = [];
+        foreach ($db->query('carpool_bookings', [['paymentStatus', '==', 'paid']], [], 5000) as $r) {
+            $bookings[$r['id']] = $r['data'];
+        }
+        $rideIds = array_values(array_unique(array_filter(array_map(function ($b) { return (string)($b['rideId'] ?? ''); }, $bookings),
+            function ($id) { return preg_match(self::ID, $id); })));
+        $rides = [];
+        foreach (array_chunk($rideIds, 100) as $chunk) {
+            foreach ($db->getMany(array_map(function ($id) { return 'carpool_rides/' . $id; }, $chunk)) as $path => $doc) {
+                if ($doc) {
+                    $rides[substr($path, strlen('carpool_rides/'))] = $doc['data'];
+                }
+            }
+        }
+        $settings = [];
+        $out = [];
+        foreach ($bookings as $id => $b) {
+            $ride = $rides[$b['rideId'] ?? ''] ?? null;
+            $sec = (string)($ride['sectionId'] ?? ($b['sectionId'] ?? ''));
+            if (!isset($settings[$sec])) {
+                $settings[$sec] = self::settings($db, $sec);
+            }
+            $plan = self::decide($b, $ride, $settings[$sec], $now);
+            if ($plan['action'] !== 'none') {
+                $out[$id] = ['booking' => $b, 'ride' => $ride, 'plan' => $plan];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Does what decide() says for one booking, in ONE transaction on fresh data (the booking, its ride, the wallet owner
+     * and the fixed wallet line). Returns the action done ('refund' | 'settle' | 'release' | 'none').
+     */
+    public static function process(Firestore $db, $bookingId, \DateTimeInterface $now)
+    {
+        if (!preg_match(self::ID, (string)$bookingId)) {
+            return 'none';
+        }
+        $settingsCache = [];
+        return $db->transaction(function ($t) use ($db, $bookingId, $now, &$settingsCache) {
+            $doc = $t->get('carpool_bookings/' . $bookingId);
+            $b = $doc['data'] ?? null;
+            $rideId = (string)($b['rideId'] ?? '');
+            $ride = $b && preg_match(self::ID, $rideId) ? $t->get('carpool_rides/' . $rideId) : null;
+            if (!$b || !$ride) {
+                return 'none';
+            }
+            $sec = (string)($ride['data']['sectionId'] ?? ($b['sectionId'] ?? ''));
+            $settingsCache[$sec] = $settingsCache[$sec] ?? self::settings($db, $sec);
+            $plan = self::decide($b, $ride['data'], $settingsCache[$sec], $now);
+            if ($plan['action'] === 'none') {
+                return 'none';
+            }
+            $cur = (string)($b['currency'] ?? '');
+            $d = self::decimals($cur);
+            $total = is_numeric($b['total'] ?? null) ? round((float)$b['total'], $d) : 0;
+            $nowV = Value::serverTimestamp();
+            $upd = ['updatedAt' => $nowV];
+            // reads first (Firestore transactions read everything before the first write)
+            $owner = null;
+            $line = null;
+            $linePath = '';
+            $uid = '';
+            if ($plan['action'] === 'refund' && $total > 0) {
+                $uid = (string)($b['passengerId'] ?? '');
+                $linePath = 'wallet/refund_carpool_' . $bookingId;
+                $owner = preg_match(self::ID, $uid) ? $t->get('users/' . $uid) : null;
+                if (!$owner) {
+                    throw new \RuntimeException('passenger not found');
+                }
+                $line = $t->get($linePath);
+            } elseif ($plan['action'] === 'settle') {
+                $uid = (string)($b['driverId'] ?? ($ride['data']['driverId'] ?? ''));
+                $linePath = 'wallet/earning_carpool_' . $bookingId;
+                $owner = preg_match(self::ID, $uid) ? $t->get('users/' . $uid) : null;
+                if (!$owner) {
+                    throw new \RuntimeException('driver not found');
+                }
+                $line = $t->get($linePath);
+            }
+            if ($plan['action'] === 'refund') {
+                if ($total > 0 && !$line) {
+                    $bal = is_numeric($owner['data']['wallet_amount'] ?? null) ? (float)$owner['data']['wallet_amount'] : 0;
+                    $t->create($linePath, [
+                        'id' => 'refund_carpool_' . $bookingId, 'user_id' => $uid, 'amount' => $total, 'isTopUp' => true,
+                        'note' => self::REFUND_NOTE, 'payment_method' => 'Wallet', 'payment_status' => 'success', 'transactionUser' => 'customer',
+                        'order_id' => $bookingId, 'serviceType' => self::FLAG, 'date' => $nowV,
+                    ]);
+                    $t->update('users/' . $uid, ['wallet_amount' => round($bal + $total, $d)]);
+                }
+                $upd += ['paymentStatus' => 'refunded', 'refundedAt' => $nowV, 'refundedBy' => 'system', 'refundReason' => $plan['why']];
+                if ($plan['status'] !== null) {
+                    $upd['status'] = $plan['status'];
+                    if ($plan['status'] === 'refused') {
+                        $upd += ['refusedBy' => 'system', 'refusedAt' => $nowV];
+                    } else {
+                        $upd += ['cancelledBy' => 'driver', 'cancelReason' => 'ride_cancelled', 'cancelledAt' => $nowV];
+                    }
+                }
+            } elseif ($plan['action'] === 'settle') {
+                $commission = is_numeric($b['commission'] ?? null) ? round((float)$b['commission'], $d) : 0;
+                $earning = max(0, round($total - $commission, $d));
+                if ($earning > 0 && !$line) {
+                    $bal = is_numeric($owner['data']['wallet_amount'] ?? null) ? (float)$owner['data']['wallet_amount'] : 0;
+                    $t->create($linePath, [
+                        'id' => 'earning_carpool_' . $bookingId, 'user_id' => $uid, 'amount' => $earning, 'isTopUp' => true,
+                        'note' => self::EARNING_NOTE, 'payment_method' => 'Wallet', 'payment_status' => 'success', 'transactionUser' => 'customer',
+                        'order_id' => $bookingId, 'serviceType' => self::FLAG, 'date' => $nowV,
+                    ]);
+                    $t->update('users/' . $uid, ['wallet_amount' => round($bal + $earning, $d)]);
+                }
+                $upd += ['paymentStatus' => 'settled', 'settledAt' => $nowV, 'driverEarning' => $earning, 'settleReason' => $plan['why']];
+                if ($plan['status'] !== null) {
+                    $upd['status'] = $plan['status'];
+                }
+            }
+            if ($plan['release'] && empty($b['seatsReleased'])) {
+                $upd['seatsReleased'] = true;
+                $booked = max(0, (int)($ride['data']['bookedSeats'] ?? 0) - max(0, (int)($b['seats'] ?? 0)));
+                $t->update('carpool_rides/' . $rideId, ['bookedSeats' => $booked, 'updatedAt' => $nowV]);
+            }
+            $t->update('carpool_bookings/' . $bookingId, $upd);
+            return $plan['action'];
         });
     }
 

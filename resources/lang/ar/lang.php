@@ -4020,5 +4020,15 @@ return [
     're_wd_account_id' => 'الحساب',
     're_settings_min_withdrawal' => 'الحد الأدنى للسحب',
     're_settings_min_withdrawal_help' => 'أصغر مبلغ يمكن للوكالة سحبه من محفظتها بعملة المنطقة. فارغ = بدون حد أدنى.',
+    // Carpool money job (user, 9 Dec)
+    'cp_settings_free_cancel' => 'الإلغاء المجاني (ساعات قبل الانطلاق)',
+    'cp_settings_free_cancel_help' => 'الراكب الذي يلغي قبل الانطلاق بهذا العدد من الساعات على الأقل يُسترد له المبلغ كاملاً في محفظته؛ بعد ذلك لا يُسترد ويُدفع للسائق. 0 = يُسترد دائماً حتى الانطلاق.',
+    'cp_refund_refused' => 'رفضها السائق',
+    'cp_refund_no_answer' => 'لم يرد السائق قبل الانطلاق',
+    'cp_refund_driver_cancelled' => 'ألغاها السائق',
+    'cp_refund_ride_cancelled' => 'أُلغيت الرحلة',
+    'cp_refund_passenger_cancelled' => 'ألغاها الراكب في الوقت المناسب',
+    'cp_refund_cancelled' => 'ملغاة',
+    'cp_driver_earning' => 'حصة السائق',
 ];
 ?>

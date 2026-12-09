@@ -4212,5 +4212,15 @@ Format accepté : MP3',
     're_wd_account_id' => 'Compte',
     're_settings_min_withdrawal' => 'Retrait minimum',
     're_settings_min_withdrawal_help' => 'Le plus petit montant qu\'une agence peut retirer de son portefeuille, dans la devise de la région. Vide = pas de minimum.',
+    // Carpool money job (user, 9 Dec)
+    'cp_settings_free_cancel' => 'Annulation gratuite (heures avant le départ)',
+    'cp_settings_free_cancel_help' => 'Un passager qui annule au moins ce nombre d\'heures avant le départ est remboursé en totalité sur son portefeuille ; plus tard, il n\'est pas remboursé et le conducteur est payé. 0 = toujours remboursé jusqu\'au départ.',
+    'cp_refund_refused' => 'Refusée par le conducteur',
+    'cp_refund_no_answer' => 'Pas de réponse du conducteur avant le départ',
+    'cp_refund_driver_cancelled' => 'Annulée par le conducteur',
+    'cp_refund_ride_cancelled' => 'Le trajet a été annulé',
+    'cp_refund_passenger_cancelled' => 'Annulée à temps par le passager',
+    'cp_refund_cancelled' => 'Annulée',
+    'cp_driver_earning' => 'Part du conducteur',
 ];
 ?>

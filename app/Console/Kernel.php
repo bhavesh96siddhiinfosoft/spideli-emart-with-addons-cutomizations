@@ -29,6 +29,7 @@ class Kernel extends ConsoleKernel
         // finished week / month closed within about 12 hours. Only regions switched on in Bonus settings.
         $schedule->command('drivers:bonuses')->twiceDaily(3, 15)->withoutOverlapping();
         $schedule->command('realestate:estimate-timeouts')->hourlyAt(20)->withoutOverlapping();   // Real Estate paid estimates (user, 9 Dec)
+        $schedule->command('carpool:money')->everyTenMinutes()->withoutOverlapping();   // Carpool refunds / drivers' share (D8, user 9 Dec)
     }
     /**
      * Register the commands for the application.

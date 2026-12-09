@@ -4210,5 +4210,15 @@ return [
     're_wd_account_id' => 'Account',
     're_settings_min_withdrawal' => 'Minimum withdrawal',
     're_settings_min_withdrawal_help' => 'The smallest amount an agency may withdraw from its wallet, in the region\'s currency. Empty = no minimum.',
+    // Carpool money job (user, 9 Dec)
+    'cp_settings_free_cancel' => 'Free cancellation (hours before departure)',
+    'cp_settings_free_cancel_help' => 'A passenger who cancels at least this many hours before departure is refunded in full to their wallet; later, they are not refunded and the driver is paid. 0 = always refunded until departure.',
+    'cp_refund_refused' => 'Refused by the driver',
+    'cp_refund_no_answer' => 'No answer from the driver before departure',
+    'cp_refund_driver_cancelled' => 'Cancelled by the driver',
+    'cp_refund_ride_cancelled' => 'The ride was cancelled',
+    'cp_refund_passenger_cancelled' => 'Cancelled by the passenger in time',
+    'cp_refund_cancelled' => 'Cancelled',
+    'cp_driver_earning' => 'Driver\'s share',
 ];
 ?>
