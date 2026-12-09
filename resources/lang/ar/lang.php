@@ -3987,5 +3987,13 @@ return [
     'cp_pref_smoking_breaks_ok' => 'استراحات التدخين خارج السيارة مقبولة',
     'cp_pref_smoking_no' => 'ممنوع التدخين من فضلك',
     'document_carpool' => 'مستخدمو مشاركة الرحلات',
+    // Real Estate paid estimate (user, 9 Dec)
+    're_req_expired' => 'لم يتم الرد في الوقت (مُسترد)',
+    're_agency_earning' => 'حصة الوكالة',
+    're_paid_at' => 'تاريخ الدفع',
+    're_settled_at' => 'تاريخ الدفع للوكالة',
+    're_refunded_at' => 'تاريخ الاسترداد',
+    're_refund_reason_refused' => 'رفضته الوكالة',
+    're_refund_reason_late' => 'لا رد في الوقت',
 ];
 ?>

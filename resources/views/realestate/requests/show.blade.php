@@ -45,7 +45,13 @@
                                 <li class="d-flex"><label>{{ trans('lang.re_estimate_price') }}</label><span>{{ RealEstate::amount($req['price'] ?? null, $req['currency'] ?? $cur) ?: '-' }}
                                     @if (is_numeric($req['commission'] ?? null))<span class="text-muted small"> · {{ trans('lang.re_admin_commission') }} {{ RealEstate::amount($req['commission'], $req['currency'] ?? $cur) }}</span>@endif</span></li>
                                 <li class="d-flex"><label>{{ trans('lang.re_payment') }}</label><span><span class="badge {{ RealEstate::badge($pay) }}">{{ trans('lang.re_pay_' . $pay) }}</span> <span class="text-muted small">{{ $req['paymentMethod'] ?? '' }}</span></span></li>
+                                {{-- the paid estimate's money (user, 9 Dec): paid -> settled to the agency's wallet, or refunded to the client's --}}
+                                @if (is_numeric($req['agencyEarning'] ?? null))<li class="d-flex"><label>{{ trans('lang.re_agency_earning') }}</label><span>{{ RealEstate::amount($req['agencyEarning'], $req['currency'] ?? $cur) }}</span></li>@endif
+                                @if (($req['paidAt'] ?? null) instanceof DateTimeInterface)<li class="d-flex"><label>{{ trans('lang.re_paid_at') }}</label><span id="re_paid_at">{{ RealEstate::display($req['paidAt']) }}@if (!empty($req['paymentReference'])) <span class="text-muted small">· {{ $req['paymentReference'] }}</span>@endif</span></li>@endif
                                 @if ($answerBy)<li class="d-flex"><label>{{ trans('lang.re_answer_by') }}</label><span>{{ RealEstate::display($answerBy) }}</span></li>@endif
+                                @if (($req['settledAt'] ?? null) instanceof DateTimeInterface)<li class="d-flex"><label>{{ trans('lang.re_settled_at') }}</label><span id="re_settled_at">{{ RealEstate::display($req['settledAt']) }}</span></li>@endif
+                                @if (($req['refundedAt'] ?? null) instanceof DateTimeInterface)<li class="d-flex"><label>{{ trans('lang.re_refunded_at') }}</label><span id="re_refunded_at">{{ RealEstate::display($req['refundedAt']) }}
+                                    @if (in_array($req['refundReason'] ?? '', ['refused', 'late'], true)) <span class="text-muted small">· {{ trans('lang.re_refund_reason_' . $req['refundReason']) }}</span>@endif</span></li>@endif
                             @endif
                             <li class="d-flex"><label>{{ trans('lang.re_sent_on') }}</label><span>{{ RealEstate::display($req['createdAt'] ?? null) }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.re_updated') }}</label><span>{{ RealEstate::display($req['updatedAt'] ?? null) }}</span></li>

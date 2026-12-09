@@ -233,8 +233,8 @@ class RealEstateController extends Controller
         $settings = RealEstate::settings($db, (string)($req['regionId'] ?? ''));
         $req['_overdue'] = self::overdue($req, $settings);
         // a paid estimate: the agency must answer by this date, else the client is refunded (website step)
-        $answerBy = ($req['kind'] ?? '') === 'estimate' && ($req['createdAt'] ?? null) instanceof \DateTimeInterface
-            ? \DateTimeImmutable::createFromInterface($req['createdAt'])->modify('+' . (int)$settings['estimateAnswerDays'] . ' days') : null;
+        // the deadline written at payment (answerBy), else paid / created + the region's days (paid estimate, user 9 Dec)
+        $answerBy = ($req['kind'] ?? '') === 'estimate' ? \App\Helpers\RealEstateEstimate::answerBy($req, $settings['estimateAnswerDays']) : null;
         return view('realestate.requests.show', compact('req', 'properties', 'agencies', 'users', 'answerBy'));
     }
 

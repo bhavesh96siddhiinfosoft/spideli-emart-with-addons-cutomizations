@@ -30,7 +30,7 @@ class RealEstate
     const PURPOSES = ['rent', 'sale', 'both'];
     const REVIEW = ['pending', 'approved', 'refused'];
     const REQUEST_KINDS = ['visit', 'rent', 'buy', 'estimate'];
-    const REQUEST_STATUSES = ['new', 'in_progress', 'visit_planned', 'done', 'refused', 'cancelled'];
+    const REQUEST_STATUSES = ['new', 'in_progress', 'visit_planned', 'done', 'refused', 'cancelled', 'expired'];   // expired: a paid estimate not answered in time (refunded)
     /** An estimate's payment (written by the website server): paid = held by Spideli, settled = paid to the agency. */
     const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded', 'settled'];
     const COMMISSION_TYPES = ['percentage', 'fixed'];
@@ -356,7 +356,7 @@ class RealEstate
             'approved' => 'badge-success', 'published' => 'badge-success', 'done' => 'badge-success',
             'pending' => 'badge-warning', 'new' => 'badge-warning', 'in_progress' => 'badge-info', 'visit_planned' => 'badge-info',
             'refused' => 'badge-danger', 'rented' => 'badge-primary', 'sold' => 'badge-dark',
-            'draft' => 'badge-secondary', 'archived' => 'badge-secondary', 'cancelled' => 'badge-secondary', 'missing' => 'badge-light',
+            'draft' => 'badge-secondary', 'archived' => 'badge-secondary', 'cancelled' => 'badge-secondary', 'missing' => 'badge-light', 'expired' => 'badge-dark',
         ][$status] ?? 'badge-secondary';
     }
 }

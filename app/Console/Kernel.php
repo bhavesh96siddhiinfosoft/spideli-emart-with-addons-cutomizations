@@ -28,6 +28,7 @@ class Kernel extends ConsoleKernel
         // Point 104: driver bonuses and levels - twice a day, so a region in another time zone has its
         // finished week / month closed within about 12 hours. Only regions switched on in Bonus settings.
         $schedule->command('drivers:bonuses')->twiceDaily(3, 15)->withoutOverlapping();
+        $schedule->command('realestate:estimate-timeouts')->hourlyAt(20)->withoutOverlapping();   // Real Estate paid estimates (user, 9 Dec)
     }
     /**
      * Register the commands for the application.

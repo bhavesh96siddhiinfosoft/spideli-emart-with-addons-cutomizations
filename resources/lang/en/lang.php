@@ -4177,5 +4177,13 @@ return [
     'cp_pref_smoking_breaks_ok' => 'Cigarette breaks outside the car are ok',
     'cp_pref_smoking_no' => 'No smoking, please',
     'document_carpool' => 'Carpool users',
+    // Real Estate paid estimate (user, 9 Dec)
+    're_req_expired' => 'No answer in time (refunded)',
+    're_agency_earning' => 'Agency\'s share',
+    're_paid_at' => 'Paid on',
+    're_settled_at' => 'Paid to the agency on',
+    're_refunded_at' => 'Refunded on',
+    're_refund_reason_refused' => 'the agency refused it',
+    're_refund_reason_late' => 'no answer in time',
 ];
 ?>

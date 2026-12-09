@@ -4179,5 +4179,13 @@ Format accepté : MP3',
     'cp_pref_smoking_breaks_ok' => 'Pauses cigarette hors de la voiture acceptées',
     'cp_pref_smoking_no' => 'Non-fumeur, s\'il vous plaît',
     'document_carpool' => 'Utilisateurs du covoiturage',
+    // Real Estate paid estimate (user, 9 Dec)
+    're_req_expired' => 'Sans réponse à temps (remboursée)',
+    're_agency_earning' => 'Part de l\'agence',
+    're_paid_at' => 'Payé le',
+    're_settled_at' => 'Versé à l\'agence le',
+    're_refunded_at' => 'Remboursé le',
+    're_refund_reason_refused' => 'l\'agence l\'a refusée',
+    're_refund_reason_late' => 'pas de réponse à temps',
 ];
 ?>
