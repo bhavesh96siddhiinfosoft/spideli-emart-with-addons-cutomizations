@@ -38,7 +38,10 @@
                             @endif
                             @if ($kind === 'estimate' && is_array($req['estimateOf'] ?? null))
                                 <li class="d-flex"><label>{{ trans('lang.re_estimate_of') }}</label><span>
-                                    @foreach ($req['estimateOf'] as $k => $v)@if (is_scalar($v) && $v !== '')<div>{{ $k }}: {{ is_bool($v) ? ($v ? trans('lang.yes') : trans('lang.no')) : $v }}</div>@endif @endforeach</span></li>
+                                    @foreach ($req['estimateOf'] as $k => $v)@if (is_scalar($v) && $v !== '')<div>{{ $k }}: {{ is_bool($v) ? ($v ? trans('lang.yes') : trans('lang.no')) : $v }}</div>@endif @endforeach
+                                    {{-- estimate photos (user, 9 Dec): Storage links the client uploaded on the website --}}
+                                    @php $estPhotos = array_values(array_filter((array)($req['estimateOf']['photos'] ?? []), function ($u) { return is_string($u) && strpos($u, 'https://firebasestorage.googleapis.com/') === 0; })); @endphp
+                                    @if ($estPhotos)<div class="d-flex flex-wrap mt-2" id="re_est_photos" style="gap:8px">@foreach ($estPhotos as $u)<a href="{{ $u }}" target="_blank" rel="noopener"><img src="{{ $u }}" alt="" style="width:110px;height:82px;object-fit:cover;border-radius:6px"></a>@endforeach</div>@endif</span></li>
                             @endif
                             @if ($kind === 'estimate')
                                 @php $pay = in_array($req['paymentStatus'] ?? '', RealEstate::PAYMENT_STATUSES, true) ? $req['paymentStatus'] : 'unpaid'; @endphp
