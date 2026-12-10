@@ -48,11 +48,14 @@
         </div>
         <div class="form-group row width-100">
             <label class="col-4 control-label" for="cp_parcel_comm">{{ trans('lang.cp_parcel_commission') }}</label>
-            <div class="col-7 d-flex" style="gap:8px">
-                <select class="form-control" id="cp_parcel_comm_type" style="max-width:180px"><option value="percentage">{{ trans('lang.cp_parcel_comm_percentage') }}</option><option value="fixed">{{ trans('lang.cp_parcel_comm_fixed') }}</option></select>
-                <input type="number" class="form-control" id="cp_parcel_comm" min="0" step="0.01">
+            {{-- like the other fields: one column with the type, the amount (shrinks to fit: min-width 0) and the help under them --}}
+            <div class="col-7">
+                <div class="d-flex" style="gap:8px">
+                    <select class="form-control" id="cp_parcel_comm_type" style="flex:0 0 180px;max-width:180px"><option value="percentage">{{ trans('lang.cp_parcel_comm_percentage') }}</option><option value="fixed">{{ trans('lang.cp_parcel_comm_fixed') }}</option></select>
+                    <input type="number" class="form-control" id="cp_parcel_comm" min="0" step="0.01" style="flex:1 1 0;min-width:0;width:auto">
+                </div>
+                <div class="form-text text-muted">{{ trans('lang.cp_parcel_commission_help') }}</div>
             </div>
-            <div class="col-7 offset-4 form-text text-muted">{{ trans('lang.cp_parcel_commission_help') }}</div>
         </div>
         {{-- the item types, their units and price limits: Carpool management > Parcel item types (user, 10 Dec) --}}
         <div class="form-group row width-100">
