@@ -4384,7 +4384,7 @@ return [
     'cp_item_deactivate' => 'Deactivate',
     'cp_item_delete_confirm' => 'Delete this item type? Rides offering it will no longer show it; parcels already booked keep its name.',
     'cp_item_none' => 'No item type yet. Add one, or copy the Parcel Categories to start.',
-    'cp_item_no_limit' => 'No limit',
+    'cp_item_no_limit' => 'Any price (no limit)',
     'cp_item_limits_help' => 'The minimum and maximum price per unit a traveller may ask, in each region of the Carpool section (in that region\'s currency). Empty = no limit.',
     'cp_item_no_regions' => 'The Carpool section has no region yet: choose its regions in Section / Service to set prices.',
     'cp_item_err_title' => 'Give the item type a name.',
@@ -4399,5 +4399,10 @@ return [
     'cp_item_max_help' => 'The heaviest parcel of this item a sender may send on one ride (and post in a request).',
     'cp_item_err_max' => 'Give the maximum weight per parcel, between 0.5 and 500 kg.',
     'cp_item_max_short' => 'max :kg kg per parcel',
+    // Carpool > Parcel item types: the list as a data table (user, 10 Dec)
+    'cp_item_price_between' => ':min to :max per :unit',
+    'cp_item_price_from' => 'at least :min per :unit',
+    'cp_item_price_upto' => 'up to :max per :unit',
+    'cp_item_deleted_n' => ':n item type(s) deleted.',
 ];
 ?>

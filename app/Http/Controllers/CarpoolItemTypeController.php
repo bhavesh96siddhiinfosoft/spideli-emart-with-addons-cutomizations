@@ -148,16 +148,41 @@ class CarpoolItemTypeController extends Controller
         return redirect()->route('cp.items')->with('cp_ok', trans('lang.cp_item_saved'));
     }
 
-    /** Active ↔ not offered (travellers can no longer choose it; parcels already booked keep their item type). */
-    public function toggle($id)
+    /**
+     * Active ↔ not offered (travellers can no longer choose it; parcels already booked keep their item type). The list's
+     * switch (user, 10 Dec) sends the wanted state (publish=1/0) and gets JSON back; without it, the state is flipped.
+     */
+    public function toggle(Request $request, $id)
     {
         $db = app(Firestore::class);
         $doc = preg_match(Carpool::ID, (string)$id) ? $db->get(Carpool::ITEM_TYPES . '/' . $id) : null;
         if (!$doc) {
-            return redirect()->route('cp.items')->with('cp_error', trans('lang.cp_not_found'));
+            return $request->expectsJson() ? response()->json(['ok' => false, 'message' => trans('lang.cp_not_found')], 404)
+                : redirect()->route('cp.items')->with('cp_error', trans('lang.cp_not_found'));
         }
-        $db->batch([$db->write('update', Carpool::ITEM_TYPES . '/' . $id, ['publish' => !Carpool::cleanItemType($doc['data'])['publish'], 'updatedAt' => Value::serverTimestamp()])]);
-        return redirect()->route('cp.items')->with('cp_ok', trans('lang.cp_item_saved'));
+        $publish = $request->has('publish') ? $request->boolean('publish') : !Carpool::cleanItemType($doc['data'])['publish'];
+        $db->batch([$db->write('update', Carpool::ITEM_TYPES . '/' . $id, ['publish' => $publish, 'updatedAt' => Value::serverTimestamp()])]);
+        return $request->expectsJson() ? response()->json(['ok' => true, 'publish' => $publish])
+            : redirect()->route('cp.items')->with('cp_ok', trans('lang.cp_item_saved'));
+    }
+
+    /** The list's "delete all" (user, 10 Dec): deletes the ticked item types (ids[]) in one write. */
+    public function destroyMany(Request $request)
+    {
+        $db = app(Firestore::class);
+        $ids = array_values(array_unique(array_filter((array)$request->input('ids', []), function ($x) { return is_string($x) && preg_match(Carpool::ID, $x); })));
+        $found = $ids ? $db->getMany(array_map(function ($id) { return Carpool::ITEM_TYPES . '/' . $id; }, $ids)) : [];
+        $writes = [];
+        foreach ($ids as $id) {
+            if (!empty($found[Carpool::ITEM_TYPES . '/' . $id])) {
+                $writes[] = $db->write('delete', Carpool::ITEM_TYPES . '/' . $id, []);
+            }
+        }
+        if (!$writes) {
+            return redirect()->route('cp.items')->with('cp_error', trans('lang.select_delete_alert'));
+        }
+        $db->batch($writes);
+        return redirect()->route('cp.items')->with('cp_ok', trans('lang.cp_item_deleted_n', ['n' => count($writes)]));
     }
 
     /** Deletes an item type: rides offering it no longer show it; booked parcels keep its name. */

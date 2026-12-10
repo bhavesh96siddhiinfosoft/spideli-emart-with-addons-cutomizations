@@ -901,6 +901,7 @@ Route::middleware(['permission:carpool-rides,cp.rides.edit'])->group(function ()
     Route::get('/carpool/item-types/create', [App\Http\Controllers\CarpoolItemTypeController::class, 'create'])->name('cp.items.create');
     Route::post('/carpool/item-types', [App\Http\Controllers\CarpoolItemTypeController::class, 'store'])->name('cp.items.store');
     Route::post('/carpool/item-types/copy-categories', [App\Http\Controllers\CarpoolItemTypeController::class, 'copyCategories'])->name('cp.items.copy');
+    Route::post('/carpool/item-types/delete-selected', [App\Http\Controllers\CarpoolItemTypeController::class, 'destroyMany'])->name('cp.items.deleteMany');   // the list's delete all
     Route::get('/carpool/item-types/edit/{id}', [App\Http\Controllers\CarpoolItemTypeController::class, 'edit'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.items.edit');
     Route::post('/carpool/item-types/{id}', [App\Http\Controllers\CarpoolItemTypeController::class, 'update'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.items.update');
     Route::post('/carpool/item-types/{id}/toggle', [App\Http\Controllers\CarpoolItemTypeController::class, 'toggle'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.items.toggle');

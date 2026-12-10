@@ -4194,7 +4194,7 @@ return [
     'cp_item_deactivate' => 'إيقاف',
     'cp_item_delete_confirm' => 'حذف هذا النوع؟ لن تعرضه الرحلات بعد الآن؛ تحتفظ الطرود المحجوزة باسمه.',
     'cp_item_none' => 'لا توجد أنواع بعد. أضف نوعاً، أو انسخ فئات الطرود للبدء.',
-    'cp_item_no_limit' => 'بلا حد',
+    'cp_item_no_limit' => 'أي سعر (بلا حد)',
     'cp_item_limits_help' => 'أدنى وأعلى سعر للوحدة يمكن للمسافر طلبه في كل منطقة من قسم مشاركة الرحلات (بعملة المنطقة). فارغ = بلا حد.',
     'cp_item_no_regions' => 'قسم مشاركة الرحلات ليس له مناطق بعد: اختر مناطقه في القسم / الخدمة لتحديد الأسعار.',
     'cp_item_err_title' => 'أدخل اسم النوع.',
@@ -4209,5 +4209,10 @@ return [
     'cp_item_max_help' => 'أثقل طرد من هذا النوع يمكن للمرسل إرساله في رحلة واحدة (ونشره في طلب).',
     'cp_item_err_max' => 'أدخل الوزن الأقصى للطرد بين 0.5 و500 كغ.',
     'cp_item_max_short' => 'حد أقصى :kg كغ للطرد',
+    // Carpool > Parcel item types: the list as a data table (user, 10 Dec)
+    'cp_item_price_between' => 'من :min إلى :max لكل :unit',
+    'cp_item_price_from' => 'على الأقل :min لكل :unit',
+    'cp_item_price_upto' => 'حتى :max لكل :unit',
+    'cp_item_deleted_n' => 'تم حذف :n نوع.',
 ];
 ?>
