@@ -66,6 +66,12 @@
                                             @if ($sp)<div class="re-rent-split">{{ trans('lang.re_rent_split', ['commission' => RealEstate::amount($sp['commission'] ?? 0, $cur), 'agency' => RealEstate::amount($sp['agencyShare'] ?? 0, $cur), 'owner' => RealEstate::amount($sp['ownerShare'] ?? 0, $cur)]) }}</div>@endif
                                             @if (!empty($r['paymentMethod']))<div>{{ $r['paymentMethod'] }}@if (!empty($r['paymentReference'])) · {{ $r['paymentReference'] }}@endif</div>@endif
                                             @if (!empty($r['proof']['url']))<a href="{{ $r['proof']['url'] }}" target="_blank" rel="noopener">{{ trans('lang.re_rent_proof') }}</a>@endif
+                                            @if (!empty($r['repairs']) && is_array($r['repairs']))
+                                                {{-- RE5 repairs (D26 / D27): approved repairs taken from the owner's part of this rent --}}
+                                                <div class="re-rent-repairs">@foreach ($r['repairs'] as $rp)<div>{{ trans('lang.re_rent_repair_taken', ['title' => $rp['title'] ?? '', 'amount' => RealEstate::amount($rp['amount'] ?? 0, $cur)]) }}
+                                                    @if (($rp['via'] ?? '') === 'outside')<span class="text-muted">({{ trans('lang.re_rent_via_outside') }})</span>@endif
+                                                    @if (preg_match(RealEstate::ID, (string)($rp['repairId'] ?? '')))<a href="{{ route('re.repairs.show', $rp['repairId']) }}" class="ml-1">{{ trans('lang.re_open') }}</a>@endif</div>@endforeach</div>
+                                            @endif
                                             @if (in_array($r['commissionStatus'] ?? '', ['owed', 'received'], true))
                                                 {{-- D25 (user, 10 Dec): paid outside, Spideli's commission is owed by the manager --}}
                                                 <div class="re-rent-owed">{{ trans('lang.re_rent_commission_owed', ['amount' => RealEstate::amount($r['commissionOwed'] ?? 0, $cur), 'who' => trans(($r['commissionOwedBy'] ?? '') === 'owner' ? 'lang.re_owner' : 'lang.re_agency')]) }}

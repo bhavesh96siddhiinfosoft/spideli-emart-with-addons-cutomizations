@@ -132,6 +132,7 @@ class RealEstateController extends Controller
             'mandateNoticeDays' => 'nullable|integer|min:0|max:365',
             'rentReminderDays' => 'nullable|integer|min:0|max:30',
             'rentLateDays' => 'nullable|integer|min:1|max:60',
+            'ticketOverdueDays' => 'nullable|integer|min:1|max:60',
             'agencyDocuments' => 'nullable|array|max:20',
             'agencyDocuments.*.name' => 'nullable|string|max:80',
             'agencyDocuments.*.key' => 'nullable|string|max:60',
@@ -157,6 +158,8 @@ class RealEstateController extends Controller
             // RE5 (client, 10 Dec, D12): the rent reminder and the late notice; not sent: kept
             'rentReminderDays' => isset($data['rentReminderDays']) ? (int)$data['rentReminderDays'] : RealEstate::settings($db, $data['regionId'])['rentReminderDays'],
             'rentLateDays' => isset($data['rentLateDays']) ? (int)$data['rentLateDays'] : RealEstate::settings($db, $data['regionId'])['rentLateDays'],
+            // RE5 repairs (R11): open tenant reports older than this are in red; not sent: kept
+            'ticketOverdueDays' => isset($data['ticketOverdueDays']) ? (int)$data['ticketOverdueDays'] : RealEstate::settings($db, $data['regionId'])['ticketOverdueDays'],
             'agencyDocuments' => self::docRows($request->input('agencyDocuments', [])),
             'ownershipProofs' => array_slice($proofs, 0, 20),
             'updatedAt' => Value::serverTimestamp(),

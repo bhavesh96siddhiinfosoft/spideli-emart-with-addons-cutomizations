@@ -59,6 +59,7 @@ class RealEstate
             'mandateNoticeDays' => 30,   // RE4 (client, 10 Dec): the notice before a managed property goes back to its owner
             'rentReminderDays' => 3,   // RE5 (client, 10 Dec, D12): the tenant's reminder, days before the due date
             'rentLateDays' => 5,       // RE5: the rent is late (and the late notice sent) this many days after the due date
+            'ticketOverdueDays' => 7,  // RE5 repairs (R11): an open tenant report older than this shows in red
             'agencyDocuments' => [
                 ['key' => 'business_registration', 'name' => 'Business registration', 'required' => true],
                 ['key' => 'agency_licence', 'name' => 'Real estate agency licence', 'required' => true],
@@ -85,6 +86,7 @@ class RealEstate
             'mandateNoticeDays' => is_numeric($s['mandateNoticeDays'] ?? null) ? max(0, min(365, (int)$s['mandateNoticeDays'])) : $d['mandateNoticeDays'],
             'rentReminderDays' => is_numeric($s['rentReminderDays'] ?? null) ? max(0, min(30, (int)$s['rentReminderDays'])) : $d['rentReminderDays'],
             'rentLateDays' => is_numeric($s['rentLateDays'] ?? null) ? max(1, min(60, (int)$s['rentLateDays'])) : $d['rentLateDays'],
+            'ticketOverdueDays' => is_numeric($s['ticketOverdueDays'] ?? null) ? max(1, min(60, (int)$s['ticketOverdueDays'])) : $d['ticketOverdueDays'],
             'agencyDocuments' => self::docList($s['agencyDocuments'] ?? null, $d['agencyDocuments']),
             'ownershipProofs' => is_array($s['ownershipProofs'] ?? null)
                 ? array_values(array_filter(array_map('strval', $s['ownershipProofs']), 'strlen')) : $d['ownershipProofs'],

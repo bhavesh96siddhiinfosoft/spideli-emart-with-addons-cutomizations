@@ -73,6 +73,12 @@
                             <input type="number" class="form-control" id="rs_rent_late" name="rentLateDays" min="1" max="60" required value="{{ old('rentLateDays', $s['rentLateDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
                             <div class="text-muted small">{{ trans('lang.re_settings_rent_late_help') }}</div>
                         </div>
+                        {{-- RE5 repairs (R11): tenants' reports left open too long show in red --}}
+                        <div class="col-md-4 form-group">
+                            <label for="rs_ticket_overdue">{{ trans('lang.re_settings_ticket_overdue') }}</label>
+                            <input type="number" class="form-control" id="rs_ticket_overdue" name="ticketOverdueDays" min="1" max="60" required value="{{ old('ticketOverdueDays', $s['ticketOverdueDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
+                            <div class="text-muted small">{{ trans('lang.re_settings_ticket_overdue_help') }}</div>
+                        </div>
                     </div>
                     <div class="alert alert-info mb-0 small" id="rs_commission_note">{{ trans('lang.re_settings_commission_note') }}</div>
                 </div>

@@ -226,8 +226,14 @@ class RealEstateRent
                 return false;
             }
             if ($confirm) {
+                $owed = self::owed($db, $doc['data']);
+                // D27: approved repairs are taken from the owner's part of this rent, outside (all reads before the writes)
+                [$repairFields, $repairWrites] = RealEstateRepair::outside($db, $t, $doc['data'] + ['id' => $rentId], $owed['commissionOwed'], $now);
                 $t->update(self::RENTS . '/' . $rentId, ['status' => 'paid', 'paidVia' => 'outside', 'paidAt' => $doc['data']['declaredAt'] ?? $now,
-                    'confirmedBy' => (string)$by, 'updatedAt' => Value::serverTimestamp()] + self::owed($db, $doc['data']));
+                    'confirmedBy' => (string)$by, 'updatedAt' => Value::serverTimestamp()] + $owed + $repairFields);
+                foreach ($repairWrites as [$path, $fields]) {
+                    $t->update($path, $fields);
+                }
             } else {
                 $due = $doc['data']['dueDate'] ?? null;
                 $s = RealEstate::settings($db, (string)($doc['data']['regionId'] ?? ''));
