@@ -804,6 +804,12 @@ $service_type = @$_COOKIE['service_type'];
                 <span class="hide-menu">{{ trans('lang.re_repair_menu') }}</span>
             </a>
         </li>
+        {{-- RE9 (client, 10 Dec): reports and monthly summaries --}}
+        <li><a class="waves-effect waves-dark" href="{!! route('re.reports') !!}" aria-expanded="false">
+                <i class="ri-bar-chart-box-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_rep_menu') }}</span>
+            </a>
+        </li>
         @endif
         @if (in_array('realestate-requests', $role_has_permission))
         <li><a class="waves-effect waves-dark" href="{!! route('re.requests') !!}" aria-expanded="false">

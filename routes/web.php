@@ -952,6 +952,11 @@ Route::middleware(['permission:realestate-properties,re.properties'])->group(fun
     // RE5 (client, 10 Dec): leases and monthly rents
     Route::get('/real-estate/leases', [App\Http\Controllers\RealEstateLeaseController::class, 'index'])->name('re.leases');
     // RE5 repairs (R11, D26-D29): tenants' reports and the repairs, read-only
+    // RE9 (D16, D17; D30-D32): reports per region and period, monthly summaries of an agency / owner / tenant (print, CSV)
+    Route::get('/real-estate/reports', [App\Http\Controllers\RealEstateReportController::class, 'index'])->name('re.reports');
+    Route::get('/real-estate/reports/export', [App\Http\Controllers\RealEstateReportController::class, 'export'])->name('re.reports.export');
+    Route::get('/real-estate/reports/summary', [App\Http\Controllers\RealEstateReportController::class, 'summary'])->name('re.reports.summary');
+    Route::get('/real-estate/reports/summary/export', [App\Http\Controllers\RealEstateReportController::class, 'summaryExport'])->name('re.reports.summary.export');
     Route::get('/real-estate/repairs', [App\Http\Controllers\RealEstateRepairController::class, 'index'])->name('re.repairs');
     Route::get('/real-estate/repairs/ticket/{id}', [App\Http\Controllers\RealEstateRepairController::class, 'ticket'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.repairs.ticket');
     Route::get('/real-estate/repairs/view/{id}', [App\Http\Controllers\RealEstateRepairController::class, 'repair'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.repairs.show');
