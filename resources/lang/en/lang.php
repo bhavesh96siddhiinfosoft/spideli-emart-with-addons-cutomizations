@@ -4459,7 +4459,7 @@ return [
     're_lease' => 'Lease',
     're_leases_help' => 'The leases the agencies and owners record in their panel and the tenants accept on spideli.com, with each month\'s rent. The rent is paid on spideli.com or in the app and split at once (Spideli\'s commission, the agency\'s fee, the owner); a rent paid outside can be recorded with a proof.',
     're_leases_none' => 'No lease yet.',
-    're_leases_attention' => 'Late or declared rents only',
+    're_leases_attention' => 'Late, declared or commission owed only',
     're_lease_tenant' => 'Tenant',
     're_lease_rent' => 'Monthly rent',
     're_lease_charges' => 'charges',
@@ -4504,5 +4504,14 @@ return [
     're_settings_rent_reminder_help' => 'The tenant gets a push and an e-mail (App Notification template "re_rent_reminder"). 0 = on the due date.',
     're_settings_rent_late' => 'Rent late after (days)',
     're_settings_rent_late_help' => 'An unpaid rent becomes "late" this many days after the due date, and the tenant gets the late notice ("re_rent_late"). No late fee.',
+    // Real Estate RE5 D25: commission owed on a rent paid outside (user, 10 Dec)
+    're_rent_commission_owed' => 'Spideli commission owed by the :who: :amount',
+    're_rent_commission_owed_badge' => 'commission owed',
+    're_rent_commission_state_owed' => 'not received yet',
+    're_rent_commission_state_received' => 'received on :date',
+    're_rent_commission_receive' => 'Mark received',
+    're_rent_commission_receive_confirm' => 'Mark this commission as received from the manager?',
+    're_rent_commission_received' => 'The commission is marked received.',
+    're_rent_commission_not_owed' => 'No commission is owed on this rent.',
 ];
 ?>

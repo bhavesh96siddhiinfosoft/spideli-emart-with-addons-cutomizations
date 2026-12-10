@@ -4269,7 +4269,7 @@ return [
     're_lease' => 'عقد إيجار',
     're_leases_help' => 'عقود الإيجار التي تسجلها الوكالات والملاك في لوحتهم ويقبلها المستأجرون على spideli.com، مع إيجار كل شهر. يُدفع الإيجار على spideli.com أو في التطبيق ويُوزَّع فوراً (عمولة Spideli، رسوم الوكالة، المالك)؛ ويمكن تسجيل إيجار مدفوع خارج Spideli مع إثبات.',
     're_leases_none' => 'لا توجد عقود إيجار بعد.',
-    're_leases_attention' => 'الإيجارات المتأخرة أو المصرّح بها فقط',
+    're_leases_attention' => 'المتأخرة أو المصرّح بها أو بعمولة مستحقة فقط',
     're_lease_tenant' => 'المستأجر',
     're_lease_rent' => 'الإيجار الشهري',
     're_lease_charges' => 'الرسوم',
@@ -4314,5 +4314,14 @@ return [
     're_settings_rent_reminder_help' => 'يتلقى المستأجر إشعاراً وبريداً إلكترونياً (قالب App Notification ‏re_rent_reminder). 0 = يوم الاستحقاق.',
     're_settings_rent_late' => 'الإيجار متأخر بعد (أيام)',
     're_settings_rent_late_help' => 'يصبح الإيجار غير المدفوع "متأخراً" بعد هذا العدد من الأيام، ويتلقى المستأجر إشعار التأخر (re_rent_late). لا غرامة.',
+    // Real Estate RE5 D25: commission owed on a rent paid outside (user, 10 Dec)
+    're_rent_commission_owed' => 'عمولة Spideli المستحقة على :who: :amount',
+    're_rent_commission_owed_badge' => 'عمولة مستحقة',
+    're_rent_commission_state_owed' => 'لم تُستلم بعد',
+    're_rent_commission_state_received' => 'استُلمت في :date',
+    're_rent_commission_receive' => 'تحديد كمستلمة',
+    're_rent_commission_receive_confirm' => 'تحديد هذه العمولة كمستلمة من المدير؟',
+    're_rent_commission_received' => 'تم تحديد العمولة كمستلمة.',
+    're_rent_commission_not_owed' => 'لا توجد عمولة مستحقة على هذا الإيجار.',
 ];
 ?>

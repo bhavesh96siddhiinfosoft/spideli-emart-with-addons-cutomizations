@@ -66,6 +66,15 @@
                                             @if ($sp)<div class="re-rent-split">{{ trans('lang.re_rent_split', ['commission' => RealEstate::amount($sp['commission'] ?? 0, $cur), 'agency' => RealEstate::amount($sp['agencyShare'] ?? 0, $cur), 'owner' => RealEstate::amount($sp['ownerShare'] ?? 0, $cur)]) }}</div>@endif
                                             @if (!empty($r['paymentMethod']))<div>{{ $r['paymentMethod'] }}@if (!empty($r['paymentReference'])) · {{ $r['paymentReference'] }}@endif</div>@endif
                                             @if (!empty($r['proof']['url']))<a href="{{ $r['proof']['url'] }}" target="_blank" rel="noopener">{{ trans('lang.re_rent_proof') }}</a>@endif
+                                            @if (in_array($r['commissionStatus'] ?? '', ['owed', 'received'], true))
+                                                {{-- D25 (user, 10 Dec): paid outside, Spideli's commission is owed by the manager --}}
+                                                <div class="re-rent-owed">{{ trans('lang.re_rent_commission_owed', ['amount' => RealEstate::amount($r['commissionOwed'] ?? 0, $cur), 'who' => trans(($r['commissionOwedBy'] ?? '') === 'owner' ? 'lang.re_owner' : 'lang.re_agency')]) }}
+                                                    @if (($r['commissionStatus'] ?? '') === 'received')<span class="badge badge-success">{{ trans('lang.re_rent_commission_state_received', ['date' => R::dueText($r['commissionReceivedAt'] ?? null)]) }}</span>
+                                                    @else<span class="badge badge-warning">{{ trans('lang.re_rent_commission_state_owed') }}</span>
+                                                        @if ($canEdit)<form method="POST" action="{{ route('re.leases.commission', [$l['id'], $r['id']]) }}" class="d-inline re-rent-commission" onsubmit="return confirm({{ json_encode(trans('lang.re_rent_commission_receive_confirm')) }})">@csrf
+                                                            <button type="submit" class="btn btn-outline-success btn-sm py-0">{{ trans('lang.re_rent_commission_receive') }}</button></form>@endif
+                                                    @endif</div>
+                                            @endif
                                             @if (!empty($r['rejectReason']))<div class="text-danger">{{ trans('lang.re_rent_rejected_reason', ['reason' => $r['rejectReason']]) }}</div>@endif
                                             @if ($rs === 'declared' && $canEdit)
                                                 <form method="POST" action="{{ route('re.leases.settle', [$l['id'], $r['id']]) }}" class="mt-1 re-rent-settle">@csrf

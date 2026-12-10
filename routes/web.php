@@ -958,6 +958,7 @@ Route::middleware(['permission:realestate-properties,re.properties.edit'])->grou
     Route::post('/real-estate/mandates/{id}/end', [App\Http\Controllers\RealEstateMandateController::class, 'end'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.mandates.end');
     Route::post('/real-estate/leases/{id}/end', [App\Http\Controllers\RealEstateLeaseController::class, 'end'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.leases.end');
     Route::post('/real-estate/leases/{id}/rents/{rentId}', [App\Http\Controllers\RealEstateLeaseController::class, 'settle'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'rentId' => '[A-Za-z0-9_-]{1,140}'])->name('re.leases.settle');
+    Route::post('/real-estate/leases/{id}/rents/{rentId}/commission', [App\Http\Controllers\RealEstateLeaseController::class, 'commission'])->where(['id' => '[A-Za-z0-9_-]{1,128}', 'rentId' => '[A-Za-z0-9_-]{1,140}'])->name('re.leases.commission');
 });
 Route::middleware(['permission:realestate-properties,re.properties.edit'])->group(function () {
     Route::post('/real-estate/properties/{id}/review', [App\Http\Controllers\RealEstatePropertyController::class, 'review'])->name('re.properties.review');

@@ -19,6 +19,8 @@ use App\Finance\Value;
  *     dueDate, status due | late | declared (the tenant says paid outside, waiting for the manager, D23) | paid,
  *     paidVia spideli|outside, paidAt, paymentMethod, paymentReference,
  *     split {commission, agencyShare, ownerShare, rate} (paid through Spideli: split AT ONCE, D21),
+ *     paid outside: commissionOwed, commissionRate, commissionOwedBy agency|owner, commissionOwedById,
+ *     commissionStatus owed|received|none, commissionReceivedAt / By (D25: owed by the manager),
  *     proof {url}, declaredAt, declaredBy, confirmedBy, rejectReason, remindedAt, lateAt, createdAt, updatedAt
  *
  * The daily job (realestate:rents) creates each month's rent of every active lease, sends the reminder N days before the due
@@ -205,8 +207,9 @@ class RealEstateRent
     }
 
     /**
-     * D23: a rent the tenant declared paid outside (with a proof) is confirmed (paid, outside, no Spideli commission) or
-     * rejected (back to due / late, with the reason). The manager does it in the Store panel; the admin can too.
+     * D23: a rent the tenant declared paid outside (with a proof) is confirmed (paid, outside; Spideli's commission recorded as
+     * owed by the manager, D25) or rejected (back to due / late, with the reason). The manager does it in the Store panel; the
+     * admin can too.
      */
     public static function settleDeclared($db, $rentId, $confirm, $reason, $by, \DateTimeInterface $now = null)
     {
@@ -218,7 +221,7 @@ class RealEstateRent
             }
             if ($confirm) {
                 $t->update(self::RENTS . '/' . $rentId, ['status' => 'paid', 'paidVia' => 'outside', 'paidAt' => $doc['data']['declaredAt'] ?? $now,
-                    'confirmedBy' => (string)$by, 'updatedAt' => Value::serverTimestamp()]);
+                    'confirmedBy' => (string)$by, 'updatedAt' => Value::serverTimestamp()] + self::owed($db, $doc['data']));
             } else {
                 $due = $doc['data']['dueDate'] ?? null;
                 $s = RealEstate::settings($db, (string)($doc['data']['regionId'] ?? ''));
@@ -226,6 +229,37 @@ class RealEstateRent
                 $t->update(self::RENTS . '/' . $rentId, ['status' => $back, 'rejectReason' => mb_substr((string)$reason, 0, 300), 'confirmedBy' => (string)$by,
                     'updatedAt' => Value::serverTimestamp()]);
             }
+            return true;
+        });
+    }
+
+    /**
+     * D25 (user, 10 Dec): on a rent paid OUTSIDE Spideli no money moves in Spideli, so Spideli's commission (D5: the agency's
+     * own rate, else the Real Estate section's) is recorded on the rent as OWED BY THE MANAGER: the agency when one manages
+     * the property (or owns it), else the owner. The admin marks it received (receiveCommission). Fields merged into the rent.
+     */
+    public static function owed($db, array $rent)
+    {
+        $agencyId = (string)($rent['agencyId'] ?? '');
+        $agency = $agencyId !== '' ? $db->get('re_agencies/' . $agencyId) : null;
+        $section = !empty($rent['sectionId']) ? $db->get('sections/' . $rent['sectionId']) : null;
+        $rate = RealEstate::commissionRate($agency['data'] ?? null, $section['data'] ?? null);
+        $c = RealEstate::commissionOn($rate, $rent['amount'] ?? 0, $rent['currency'] ?? '');
+        return ['commissionOwed' => RealEstate::num($c), 'commissionRate' => ['type' => $rate['type'], 'commission' => $rate['commission']],
+            'commissionOwedBy' => $agencyId !== '' ? 'agency' : 'owner', 'commissionOwedById' => $agencyId !== '' ? $agencyId : (string)($rent['ownerId'] ?? ''),
+            'commissionStatus' => $c > 0 ? 'owed' : 'none'];
+    }
+
+    /** D25: the admin marks the commission owed on a rent paid outside as received from the manager. */
+    public static function receiveCommission($db, $rentId, $by)
+    {
+        return $db->transaction(function ($t) use ($rentId, $by) {
+            $doc = $t->get(self::RENTS . '/' . $rentId);
+            if (!$doc || ($doc['data']['commissionStatus'] ?? '') !== 'owed') {
+                return false;
+            }
+            $t->update(self::RENTS . '/' . $rentId, ['commissionStatus' => 'received', 'commissionReceivedAt' => Value::serverTimestamp(),
+                'commissionReceivedBy' => (string)$by, 'updatedAt' => Value::serverTimestamp()]);
             return true;
         });
     }

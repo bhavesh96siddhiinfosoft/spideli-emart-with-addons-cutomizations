@@ -37,7 +37,8 @@
                                 <td>{{ RealEstate::amount((float)($l['rent'] ?? 0) + (float)($l['charges'] ?? 0), $l['currency'] ?? '') }}<div class="small text-muted">{{ trans('lang.re_lease_due_day', ['day' => R::dueDay($l)]) }}</div></td>
                                 <td><span class="badge {{ $badge[$st] }}">{{ trans('lang.re_lease_status_' . $st) }}</span></td>
                                 <td>@if (!empty($u['late']))<span class="badge badge-danger">{{ $u['late'] }} {{ trans('lang.re_rent_status_late') }}</span>@endif
-                                    @if (!empty($u['declared']))<span class="badge badge-info">{{ $u['declared'] }} {{ trans('lang.re_rent_status_declared') }}</span>@endif</td>
+                                    @if (!empty($u['declared']))<span class="badge badge-info">{{ $u['declared'] }} {{ trans('lang.re_rent_status_declared') }}</span>@endif
+                                    @if (!empty($u['owed']))<span class="badge badge-warning">{{ $u['owed'] }} {{ trans('lang.re_rent_commission_owed_badge') }}</span>@endif</td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="text-muted">{{ trans('lang.re_leases_none') }}</td></tr>

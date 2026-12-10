@@ -41,6 +41,10 @@ class RealEstateLeaseController extends Controller
                     $unpaid[$lid][$st] = ($unpaid[$lid][$st] ?? 0) + 1;
                 }
             }
+            foreach ($db->query(R::RENTS, [['commissionStatus', '==', 'owed']], [], 5000) as $r) {   // D25: commission owed by the manager
+                $lid = (string)($r['data']['leaseId'] ?? '');
+                $unpaid[$lid]['owed'] = ($unpaid[$lid]['owed'] ?? 0) + 1;
+            }
             [$people, $agencies] = self::people($db, $rows);
         } catch (\Throwable $e) {
             report($e);
@@ -97,6 +101,14 @@ class RealEstateLeaseController extends Controller
         $ok = preg_match(RealEstate::ID, (string)$rentId) && strpos((string)$rentId, (string)$id . '_') === 0
             && R::settleDeclared(app(Firestore::class), $rentId, $confirm, $reason, 'admin:' . (string)optional(auth()->user())->email);
         return redirect()->route('re.leases.show', $id)->with($ok ? 're_ok' : 're_error', trans($ok ? ($confirm ? 'lang.re_rent_confirmed' : 'lang.re_rent_rejected') : 'lang.re_rent_not_declared'));
+    }
+
+    /** D25: the commission owed by the manager on a rent paid outside is marked received. */
+    public function commission($id, $rentId)
+    {
+        $ok = preg_match(RealEstate::ID, (string)$rentId) && strpos((string)$rentId, (string)$id . '_') === 0
+            && R::receiveCommission(app(Firestore::class), $rentId, 'admin:' . (string)optional(auth()->user())->email);
+        return redirect()->route('re.leases.show', $id)->with($ok ? 're_ok' : 're_error', trans($ok ? 'lang.re_rent_commission_received' : 'lang.re_rent_commission_not_owed'));
     }
 
     /** [users by id (owners, tenants), agencies by id] of the leases. */
