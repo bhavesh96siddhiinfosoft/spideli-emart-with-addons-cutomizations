@@ -886,12 +886,16 @@ Route::middleware(['permission:carpool-rides,cp.rides'])->group(function () {
     Route::get('/carpool/rides', [App\Http\Controllers\CarpoolRideController::class, 'index'])->name('cp.rides');
     Route::get('/carpool/rides/view/{id}', [App\Http\Controllers\CarpoolRideController::class, 'show'])->name('cp.rides.show');
     Route::get('/carpool/customer/{id}', [App\Http\Controllers\CarpoolController::class, 'customer'])->name('cp.customer');
+    // OF3 b second pass (user, 10 Dec): senders' parcel requests and the travellers' offers
+    Route::get('/carpool/parcel-requests', [App\Http\Controllers\CarpoolRequestController::class, 'index'])->name('cp.requests');
+    Route::get('/carpool/parcel-requests/view/{id}', [App\Http\Controllers\CarpoolRequestController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.requests.show');
 });
 Route::middleware(['permission:carpool-rides,cp.rides.edit'])->group(function () {
     Route::post('/carpool/rides/{id}/cancel', [App\Http\Controllers\CarpoolRideController::class, 'cancel'])->name('cp.rides.cancel');
     Route::post('/carpool/rides/{id}/complete', [App\Http\Controllers\CarpoolRideController::class, 'complete'])->name('cp.rides.complete');   // D11
     Route::post('/carpool/bookings/{id}/cancel', [App\Http\Controllers\CarpoolRideController::class, 'cancelBooking'])->name('cp.bookings.cancel');
     Route::post('/carpool/bookings/{id}/delivered', [App\Http\Controllers\CarpoolRideController::class, 'deliver'])->name('cp.bookings.deliver');   // OF3 b
+    Route::post('/carpool/parcel-requests/{id}/close', [App\Http\Controllers\CarpoolRequestController::class, 'cancel'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.requests.cancel');
     Route::post('/carpool/reviews/{id}/remove', [App\Http\Controllers\CarpoolController::class, 'deleteReview'])->name('cp.reviews.delete');
 });
 

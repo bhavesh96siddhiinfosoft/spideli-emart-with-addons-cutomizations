@@ -37,6 +37,10 @@
                             <li class="d-flex"><label>{{ trans('lang.cp_price_per_seat') }}</label><span>{{ Carpool::amount($ride['pricePerSeat'] ?? null, $cur) }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.cp_luggage') }}</label><span>{{ is_numeric($ride['luggage'] ?? null) ? (int)$ride['luggage'] : '' }}</span></li>
                             {{-- OF3 b: the parcel space the traveller offers (the app), the kg booked (the server) --}}
+                            {{-- OF3 b second pass (D22): each item type offered, its unit and price, booked / offered --}}
+                            @if (!empty($parcelOffers))<li class="d-flex" id="cp_parcel_offers"><label>{{ trans('lang.cp_parcel_offers') }}</label><span>
+                                @foreach ($parcelOffers as $cid => $po)<div class="cp-parcel-offer">{{ $catTitles[$cid] ?? $cid }}: {{ Carpool::amount($po['price'], $cur) }} / {{ trans('lang.cp_per_' . $po['unit']) }}{{ $po['unit'] === 'bag' ? ' (' . rtrim(rtrim(number_format((float)$po['bagKg'], 1, '.', ''), '0'), '.') . ' kg)' : '' }} · {{ rtrim(rtrim(number_format((float)$po['booked'], 2, '.', ''), '0'), '.') }} / {{ Carpool::quantityText($po['quantity'], $po) }}</div>@endforeach
+                            </span></li>@endif
                             @php $ps = is_array($ride['parcelSpace'] ?? null) ? $ride['parcelSpace'] : null; @endphp
                             @if ($ps && is_numeric($ps['maxKg'] ?? null))<li class="d-flex" id="cp_parcel_space"><label>{{ trans('lang.cp_parcel_space') }}</label><span>{{ rtrim(rtrim(number_format((float)($ride['bookedKg'] ?? 0), 2, '.', ''), '0'), '.') }} / {{ rtrim(rtrim(number_format((float)$ps['maxKg'], 2, '.', ''), '0'), '.') }} kg · {{ Carpool::amount($ps['pricePerKg'] ?? null, $cur) }} / kg</span></li>@endif
                             <li class="d-flex"><label>{{ trans('lang.cp_published') }}</label><span>{{ Carpool::display($ride['createdAt'] ?? null) }}</span></li>

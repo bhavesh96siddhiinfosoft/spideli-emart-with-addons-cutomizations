@@ -29,7 +29,7 @@
                     {{-- OF3 b: a parcel: its category, contents and receiver --}}
                     @if (Carpool::isParcel($b))<div class="small text-muted cp-parcel-info"><span class="badge badge-light">{{ trans('lang.cp_parcel') }}</span> {{ $b['categoryTitle'] ?? '' }}@if (!empty($b['contents'])) · {{ mb_substr((string)$b['contents'], 0, 120) }}@endif
                         @if (!empty($b['receiver']['name']))<div>{{ trans('lang.cp_receiver') }}: {{ $b['receiver']['name'] }} {{ $b['receiver']['phone'] ?? '' }}</div>@endif</div>@endif</td>
-                <td>{{ Carpool::isParcel($b) ? rtrim(rtrim(number_format((float)($b['weightKg'] ?? 0), 2, '.', ''), '0'), '.') . ' kg' : (int)($b['seats'] ?? 0) }}</td>
+                <td>{{ Carpool::isParcel($b) ? (is_numeric($b['quantity'] ?? null) ? Carpool::quantityText($b['quantity'], ['unit' => in_array($b['unit'] ?? '', Carpool::PARCEL_UNITS, true) ? $b['unit'] : 'kg', 'bagKg' => $b['bagKg'] ?? null]) : rtrim(rtrim(number_format((float)($b['weightKg'] ?? 0), 2, '.', ''), '0'), '.') . ' kg') : (int)($b['seats'] ?? 0) }}</td>
                 <td>{{ Carpool::amount($b['total'] ?? null, $cur) }}</td>
                 <td>{{ Carpool::amount($b['commission'] ?? null, $cur) }}</td>
                 <td><span class="badge {{ Carpool::badge($bs) }}">{{ trans('lang.cp_booking_' . $bs) }}</span>

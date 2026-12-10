@@ -279,6 +279,12 @@ $service_type = @$_COOKIE['service_type'];
                 <span class="hide-menu">{{ trans('lang.cp_ride_plural') }}</span>
             </a>
         </li>
+        {{-- OF3 b second pass (user, 10 Dec, from Quishiba): what senders need to send, and the travellers' offers --}}
+        <li><a class="waves-effect waves-dark" href="{!! route('cp.requests') !!}" aria-expanded="false">
+                <i class="ri-inbox-archive-fill"></i>
+                <span class="hide-menu">{{ trans('lang.cp_parcel_requests') }}</span>
+            </a>
+        </li>
         @endif
         @if (in_array('cab-vehicle-type', $role_has_permission))
         <li><a class="waves-effect waves-dark" href="{!! route('vehicleType') !!}" aria-expanded="false">

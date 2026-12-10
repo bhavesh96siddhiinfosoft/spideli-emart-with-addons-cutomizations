@@ -69,7 +69,31 @@ class Carpool
      */
     public static function defaultParcel()
     {
-        return ['enabled' => false, 'maxWeightKg' => 20, 'commissionType' => 'percentage', 'commission' => 10, 'categoryIds' => [], 'pricePerKg' => []];
+        return ['enabled' => false, 'maxWeightKg' => 20, 'commissionType' => 'percentage', 'commission' => 10, 'categoryIds' => [], 'pricePerKg' => [],
+            'units' => [], 'priceLimits' => []];
+    }
+
+    /** OF3 b second pass (D22, user 10 Dec): how an item type is counted: per kg, per item, or per bag of N kg. */
+    const PARCEL_UNITS = ['kg', 'item', 'bag'];
+
+    /** An item type's unit: ['unit' => kg|item|bag, 'bagKg' => number|null] (per kg when the admin set nothing). */
+    public static function unitOf(array $parcel, $categoryId)
+    {
+        $u = $parcel['units'][(string)$categoryId] ?? null;
+        return $u ?: ['unit' => 'kg', 'bagKg' => null];
+    }
+
+    /**
+     * D23: the price allowed per unit for an item type in a region: ['min', 'max'] (null = no limit), or null when nothing
+     * is set. A per-kg type falls back on the region's price per kg of the first pass.
+     */
+    public static function priceLimit(array $parcel, $regionId, $categoryId)
+    {
+        $l = $parcel['priceLimits'][(string)$regionId][(string)$categoryId] ?? null;
+        if ($l) {
+            return $l;
+        }
+        return self::unitOf($parcel, $categoryId)['unit'] === 'kg' ? ($parcel['pricePerKg'][(string)$regionId] ?? null) : null;
     }
 
     public static function parcelSettings($p)
@@ -87,14 +111,60 @@ class Carpool
                 $limits[$rid] = ['min' => $min, 'max' => $max];
             }
         }
+        $num = function ($v) { return is_numeric($v) && $v >= 0 ? $v + 0 : null; };
+        $units = [];
+        foreach ((array)($p['units'] ?? []) as $cid => $u) {
+            if (is_string($cid) && preg_match(self::ID, $cid) && is_array($u) && in_array($u['unit'] ?? '', self::PARCEL_UNITS, true)) {
+                $bag = ($u['unit'] === 'bag' && is_numeric($u['bagKg'] ?? null) && $u['bagKg'] > 0) ? $u['bagKg'] + 0 : null;
+                $units[$cid] = ['unit' => $u['unit'] === 'bag' && $bag === null ? 'item' : $u['unit'], 'bagKg' => $bag];
+            }
+        }
+        $priceLimits = [];
+        foreach ((array)($p['priceLimits'] ?? []) as $rid => $byCat) {
+            if (!is_string($rid) || !preg_match(self::ID, $rid) || !is_array($byCat)) {
+                continue;
+            }
+            foreach ($byCat as $cid => $l) {
+                if (is_string($cid) && preg_match(self::ID, $cid) && is_array($l) && ($num($l['min'] ?? null) !== null || $num($l['max'] ?? null) !== null)) {
+                    $priceLimits[$rid][$cid] = ['min' => $num($l['min'] ?? null), 'max' => $num($l['max'] ?? null)];
+                }
+            }
+        }
         return [
             'enabled' => ($p['enabled'] ?? false) === true,
+            'units' => $units,
+            'priceLimits' => $priceLimits,
             'maxWeightKg' => is_numeric($p['maxWeightKg'] ?? null) && $p['maxWeightKg'] > 0 ? $p['maxWeightKg'] + 0 : $d['maxWeightKg'],
             'commissionType' => in_array($p['commissionType'] ?? '', ['percentage', 'fixed'], true) ? $p['commissionType'] : $d['commissionType'],
             'commission' => is_numeric($p['commission'] ?? null) && $p['commission'] >= 0 ? $p['commission'] + 0 : $d['commission'],
             'categoryIds' => array_values(array_filter((array)($p['categoryIds'] ?? []), function ($x) { return is_string($x) && preg_match(self::ID, $x); })),
             'pricePerKg' => $limits,
         ];
+    }
+
+    /** D22: a ride's parcel offers with their unit and what is booked: [categoryId => ['price', 'quantity', 'booked', 'unit', 'bagKg']]. */
+    public static function parcelOffers(array $ride, array $parcel)
+    {
+        $out = [];
+        $booked = is_array($ride['parcelBooked'] ?? null) ? $ride['parcelBooked'] : [];
+        foreach ((array)($ride['parcelOffers'] ?? []) as $o) {
+            $cid = (string)($o['categoryId'] ?? '');
+            if (!preg_match(self::ID, $cid) || !is_numeric($o['price'] ?? null) || !is_numeric($o['quantity'] ?? null)) {
+                continue;
+            }
+            $out[$cid] = self::unitOf($parcel, $cid) + ['price' => $o['price'] + 0, 'quantity' => $o['quantity'] + 0, 'booked' => is_numeric($booked[$cid] ?? null) ? $booked[$cid] + 0 : 0];
+        }
+        return $out;
+    }
+
+    /** "4 kg", "2 items", "1 bag (23 kg)": a quantity in its unit (texts lang.cp_qty_*). */
+    public static function quantityText($qty, array $unit)
+    {
+        $n = rtrim(rtrim(number_format((float)$qty, 2, '.', ''), '0'), '.');
+        if ($unit['unit'] === 'bag') {
+            return trans('lang.cp_qty_bag', ['n' => $n, 'kg' => rtrim(rtrim(number_format((float)$unit['bagKg'], 1, '.', ''), '0'), '.')]);
+        }
+        return trans($unit['unit'] === 'item' ? 'lang.cp_qty_item' : 'lang.cp_qty_kg', ['n' => $n]);
     }
 
     public static function isParcel(array $b = null)
@@ -360,7 +430,13 @@ class Carpool
     /** The ride's fields once a booking frees its place: seats, or the parcel's kg. */
     public static function releaseFields(array $ride, array $b)
     {
-        if (self::isParcel($b)) {
+        if (self::isParcel($b) && is_string($b['categoryId'] ?? null) && is_numeric($b['quantity'] ?? null) && is_array($ride['parcelOffers'] ?? null)) {
+            // D22: the quantity goes back to the ride's offer for that item type (parcelBooked {categoryId: quantity})
+            $booked = is_array($ride['parcelBooked'] ?? null) ? $ride['parcelBooked'] : [];
+            $booked[$b['categoryId']] = max(0, round((float)($booked[$b['categoryId']] ?? 0) - max(0, (float)$b['quantity']), 2));
+            return ['parcelBooked' => $booked];
+        }
+        if (self::isParcel($b)) {   // a first-pass parcel (one kg pool)
             $kg = is_numeric($ride['bookedKg'] ?? null) ? (float)$ride['bookedKg'] : 0.0;
             return ['bookedKg' => max(0, round($kg - max(0, (float)($b['weightKg'] ?? 0)), 2))];
         }

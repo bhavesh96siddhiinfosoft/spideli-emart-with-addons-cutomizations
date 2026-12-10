@@ -68,32 +68,48 @@
             </div>
             <div class="col-7 offset-4 form-text text-muted">{{ trans('lang.cp_parcel_commission_help') }}</div>
         </div>
+        {{-- D22 (user, 10 Dec, from Quishiba): each allowed parcel category is an item type with its unit --}}
         <div class="form-group row width-100">
-            <label class="col-4 control-label">{{ trans('lang.cp_parcel_categories') }}</label>
+            <label class="col-4 control-label">{{ trans('lang.cp_parcel_item_types') }}</label>
             <div class="col-7" id="cp_parcel_cats">
-                @forelse ($cpParcelCats as $cid => $ctitle)
-                    {{-- the theme draws a checkbox only for "input + label" (it hides the input itself) --}}
-                    <span class="d-inline-block mr-3 mb-1"><input type="checkbox" class="cp-parcel-cat" id="cp_pc_{{ $cid }}" value="{{ $cid }}"><label for="cp_pc_{{ $cid }}" class="mb-0">{{ $ctitle }}</label></span>
-                @empty
-                    <span class="text-muted small">{{ trans('lang.cp_parcel_no_categories') }}</span>
-                @endforelse
-                <div class="form-text text-muted">{{ trans('lang.cp_parcel_categories_help') }}</div>
-            </div>
-        </div>
-        <div class="form-group row width-100">
-            <label class="col-4 control-label">{{ trans('lang.cp_parcel_price_per_kg') }}</label>
-            <div class="col-7">
-                <table class="table table-sm table-bordered mb-1" id="cp_parcel_prices">
-                    <thead><tr><th>{{ trans('lang.cp_region') }}</th><th>{{ trans('lang.cp_parcel_min') }}</th><th>{{ trans('lang.cp_parcel_max') }}</th></tr></thead>
+                @if ($cpParcelCats)
+                <table class="table table-sm table-bordered mb-1" id="cp_parcel_units">
+                    <thead><tr><th>{{ trans('lang.cp_parcel_item_type') }}</th><th>{{ trans('lang.cp_parcel_unit') }}</th><th>{{ trans('lang.cp_parcel_bag_kg') }}</th></tr></thead>
                     <tbody>
-                    @foreach ($cpParcelRegions as $rid => $rg)
-                        <tr><td>{{ $rg['name'] ?? $rid }} <span class="text-muted small">{{ $rg['currency'] ?? '' }}</span></td>
-                            <td><input type="number" class="form-control form-control-sm cp-kg-min" data-region="{{ $rid }}" min="0" step="0.01"></td>
-                            <td><input type="number" class="form-control form-control-sm cp-kg-max" data-region="{{ $rid }}" min="0" step="0.01"></td></tr>
+                    @foreach ($cpParcelCats as $cid => $ctitle)
+                        <tr>
+                            {{-- the theme draws a checkbox only for "input + label" (it hides the input itself) --}}
+                            <td><input type="checkbox" class="cp-parcel-cat" id="cp_pc_{{ $cid }}" value="{{ $cid }}"><label for="cp_pc_{{ $cid }}" class="mb-0">{{ $ctitle }}</label></td>
+                            <td><select class="form-control form-control-sm cp-unit" data-cat="{{ $cid }}">
+                                <option value="kg">{{ trans('lang.cp_unit_kg') }}</option><option value="item">{{ trans('lang.cp_unit_item') }}</option><option value="bag">{{ trans('lang.cp_unit_bag') }}</option></select></td>
+                            <td><input type="number" class="form-control form-control-sm cp-bagkg" data-cat="{{ $cid }}" min="1" max="100" step="0.5" placeholder="23"></td>
+                        </tr>
                     @endforeach
                     </tbody>
                 </table>
-                <div class="form-text text-muted">{{ trans('lang.cp_parcel_price_help') }}</div>
+                @else
+                    <span class="text-muted small">{{ trans('lang.cp_parcel_no_categories') }}</span>
+                @endif
+                <div class="form-text text-muted">{{ trans('lang.cp_parcel_item_types_help') }}</div>
+            </div>
+        </div>
+        {{-- D23: the price allowed per unit, for each region (its currency) and each item type --}}
+        <div class="form-group row width-100">
+            <label class="col-4 control-label">{{ trans('lang.cp_parcel_price_limits') }}</label>
+            <div class="col-7">
+                <table class="table table-sm table-bordered mb-1" id="cp_parcel_prices">
+                    <thead><tr><th>{{ trans('lang.cp_region') }}</th><th>{{ trans('lang.cp_parcel_item_type') }}</th><th>{{ trans('lang.cp_parcel_min') }}</th><th>{{ trans('lang.cp_parcel_max') }}</th></tr></thead>
+                    <tbody>
+                    @foreach ($cpParcelRegions as $rid => $rg)
+                        @foreach ($cpParcelCats as $cid => $ctitle)
+                            <tr class="cp-lim-row" data-cat="{{ $cid }}"><td>{{ $rg['name'] ?? $rid }} <span class="text-muted small">{{ $rg['currency'] ?? '' }}</span></td><td>{{ $ctitle }}</td>
+                                <td><input type="number" class="form-control form-control-sm cp-lim-min" data-region="{{ $rid }}" data-cat="{{ $cid }}" min="0" step="0.01"></td>
+                                <td><input type="number" class="form-control form-control-sm cp-lim-max" data-region="{{ $rid }}" data-cat="{{ $cid }}" min="0" step="0.01"></td></tr>
+                        @endforeach
+                    @endforeach
+                    </tbody>
+                </table>
+                <div class="form-text text-muted">{{ trans('lang.cp_parcel_limits_help') }}</div>
             </div>
         </div>
     </div>
@@ -122,12 +138,27 @@
         $('#cp_parcel_comm_type').val(v('commissionType'));
         $('#cp_parcel_comm').val(v('commission'));
         if (typeof document === 'undefined') { return; }
-        var cats = v('categoryIds') || [], prices = v('pricePerKg') || {};
+        var cats = v('categoryIds') || [], units = v('units') || {}, limits = v('priceLimits') || {}, perKg = v('pricePerKg') || {};
         document.querySelectorAll('.cp-parcel-cat').forEach(function (c) { c.checked = cats.indexOf(c.value) !== -1; });
-        document.querySelectorAll('.cp-kg-min, .cp-kg-max').forEach(function (i) {
-            var l = prices[i.getAttribute('data-region')] || {}, x = i.classList.contains('cp-kg-min') ? l.min : l.max;
+        document.querySelectorAll('.cp-unit').forEach(function (u) { var x = units[u.getAttribute('data-cat')] || {}; u.value = x.unit || 'kg'; });
+        document.querySelectorAll('.cp-bagkg').forEach(function (b) { var x = units[b.getAttribute('data-cat')] || {}; b.value = (x.bagKg === undefined || x.bagKg === null) ? '' : x.bagKg; });
+        document.querySelectorAll('.cp-lim-min, .cp-lim-max').forEach(function (i) {
+            var rid = i.getAttribute('data-region'), cid = i.getAttribute('data-cat'), u = (units[cid] || {}).unit || 'kg';
+            // a per-kg type shows the first pass's price per kg of its region until it gets its own limits
+            var l = (limits[rid] || {})[cid] || (u === 'kg' ? (perKg[rid] || {}) : {}), x = i.classList.contains('cp-lim-min') ? l.min : l.max;
             i.value = (x === undefined || x === null) ? '' : x;
         });
+        cpParcelRows();
+    }
+    /* Only the price rows of the ticked item types are shown (none ticked = all of them are allowed). */
+    function cpParcelRows() {
+        if (typeof document === 'undefined') { return; }
+        var on = [];
+        document.querySelectorAll('.cp-parcel-cat').forEach(function (c) { if (c.checked) { on.push(c.value); } });
+        document.querySelectorAll('.cp-lim-row').forEach(function (r) { r.style.display = (!on.length || on.indexOf(r.getAttribute('data-cat')) !== -1) ? '' : 'none'; });
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('change', function (e) { if (e.target && e.target.classList && e.target.classList.contains('cp-parcel-cat')) { cpParcelRows(); } });
     }
     /* OF3 b: the fields as carpoolSettings.parcel, or null when a value is out of range. */
     function cpParcelRead() {
@@ -135,15 +166,24 @@
         if (!(max >= 0.5 && max <= 500) || (type !== 'percentage' && type !== 'fixed') || !(comm >= 0) || (type === 'percentage' && comm > 100)) {
             return null;
         }
-        var out = { enabled: $('#cp_parcel_on').is(':checked'), maxWeightKg: max, commissionType: type, commission: comm, categoryIds: [], pricePerKg: {} };
+        var out = { enabled: $('#cp_parcel_on').is(':checked'), maxWeightKg: max, commissionType: type, commission: comm, categoryIds: [], pricePerKg: {}, units: {}, priceLimits: {} };
         if (typeof document === 'undefined') { return out; }
         document.querySelectorAll('.cp-parcel-cat').forEach(function (c) { if (c.checked) { out.categoryIds.push(c.value); } });
         var bad = false;
-        document.querySelectorAll('.cp-kg-min').forEach(function (i) {
-            var rid = i.getAttribute('data-region'), mx = document.querySelector('.cp-kg-max[data-region="' + rid + '"]');
+        document.querySelectorAll('.cp-unit').forEach(function (u) {
+            var cid = u.getAttribute('data-cat'), unit = ['kg', 'item', 'bag'].indexOf(u.value) !== -1 ? u.value : 'kg', bagKg = null;
+            if (unit === 'bag') {
+                var b = document.querySelector('.cp-bagkg[data-cat="' + cid + '"]'), n = b ? parseFloat(b.value) : NaN;
+                if (!(n >= 1 && n <= 100)) { bad = true; } else { bagKg = n; }
+            }
+            out.units[cid] = { unit: unit, bagKg: bagKg };
+        });
+        document.querySelectorAll('.cp-lim-min').forEach(function (i) {
+            var rid = i.getAttribute('data-region'), cid = i.getAttribute('data-cat');
+            var mx = document.querySelector('.cp-lim-max[data-region="' + rid + '"][data-cat="' + cid + '"]');
             var a = i.value === '' ? null : parseFloat(i.value), b = (!mx || mx.value === '') ? null : parseFloat(mx.value);
             if ((a !== null && !(a >= 0)) || (b !== null && !(b >= 0)) || (a !== null && b !== null && a > b)) { bad = true; }
-            if (a !== null || b !== null) { out.pricePerKg[rid] = { min: a, max: b }; }
+            if (a !== null || b !== null) { out.priceLimits[rid] = out.priceLimits[rid] || {}; out.priceLimits[rid][cid] = { min: a, max: b }; }
         });
         return bad ? null : out;
     }

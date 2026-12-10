@@ -96,7 +96,19 @@ class CarpoolRideController extends Controller
             report($e);
         }
         usort($bookings, function ($a, $b) { return self::ts($a['createdAt'] ?? null) <=> self::ts($b['createdAt'] ?? null); });
-        return view('carpool.rides.show', compact('ride', 'bookings', 'users', 'vehicle', 'reviews'));
+        // OF3 b second pass (D22): the item types the ride offers, with their unit and title
+        $parcelOffers = $catTitles = [];
+        try {
+            $parcelOffers = Carpool::parcelOffers($ride, Carpool::settings($db, (string)($ride['sectionId'] ?? ''))['parcel']);
+            if ($parcelOffers) {
+                foreach ($db->query('parcel_categories', [], [], 300) as $c) {
+                    $catTitles[$c['id']] = (string)($c['data']['title'] ?? $c['id']);
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        return view('carpool.rides.show', compact('ride', 'bookings', 'users', 'vehicle', 'reviews', 'parcelOffers', 'catTitles'));
     }
 
     /** Cancels the ride (a reason is required); paid seats go back to the passengers' wallets. */
