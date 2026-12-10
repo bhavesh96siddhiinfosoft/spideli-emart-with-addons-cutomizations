@@ -57,6 +57,8 @@ class RealEstate
             'estimateAnswerDays' => 7,
             'minWithdrawal' => null,   // agency withdrawals (user, 9 Dec): null = no minimum
             'mandateNoticeDays' => 30,   // RE4 (client, 10 Dec): the notice before a managed property goes back to its owner
+            'rentReminderDays' => 3,   // RE5 (client, 10 Dec, D12): the tenant's reminder, days before the due date
+            'rentLateDays' => 5,       // RE5: the rent is late (and the late notice sent) this many days after the due date
             'agencyDocuments' => [
                 ['key' => 'business_registration', 'name' => 'Business registration', 'required' => true],
                 ['key' => 'agency_licence', 'name' => 'Real estate agency licence', 'required' => true],
@@ -81,6 +83,8 @@ class RealEstate
             'estimateAnswerDays' => max(1, min(60, (int)($s['estimateAnswerDays'] ?? $d['estimateAnswerDays']))),
             'minWithdrawal' => is_numeric($s['minWithdrawal'] ?? null) && (float)$s['minWithdrawal'] > 0 ? self::num($s['minWithdrawal']) : null,
             'mandateNoticeDays' => is_numeric($s['mandateNoticeDays'] ?? null) ? max(0, min(365, (int)$s['mandateNoticeDays'])) : $d['mandateNoticeDays'],
+            'rentReminderDays' => is_numeric($s['rentReminderDays'] ?? null) ? max(0, min(30, (int)$s['rentReminderDays'])) : $d['rentReminderDays'],
+            'rentLateDays' => is_numeric($s['rentLateDays'] ?? null) ? max(1, min(60, (int)$s['rentLateDays'])) : $d['rentLateDays'],
             'agencyDocuments' => self::docList($s['agencyDocuments'] ?? null, $d['agencyDocuments']),
             'ownershipProofs' => is_array($s['ownershipProofs'] ?? null)
                 ? array_values(array_filter(array_map('strval', $s['ownershipProofs']), 'strlen')) : $d['ownershipProofs'],

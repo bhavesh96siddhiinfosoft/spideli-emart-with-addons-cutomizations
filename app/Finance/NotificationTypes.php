@@ -117,6 +117,9 @@ class NotificationTypes
         'financing_closed' => [null, false, true],
 
         'support_ticket_resolved' => [null, false, true],
+        // Real Estate RE5 (client, 10 Dec, D12; user D24: push + e-mail): the tenant's rent
+        're_rent_reminder' => ['payments', false, true],
+        're_rent_late' => ['payments', false, true],
     ];
 
     /**
@@ -146,6 +149,9 @@ class NotificationTypes
         'tontine_penalty_charged' => ['Late contribution penalty', 'Your contribution to {tontineName} (cycle {cycle}, due {dueDate}) was not paid: a penalty of {amount} is due. It goes to the member(s) receiving this cycle.'],
         'tontine_ended' => ['Tontine finished', '{tontineName} is finished. In the app you can restart it with the same settings and members, or change them first. Every member accepts again.'],
         'tontine_penalty_waived' => ['Penalty cancelled', 'Your penalty of {amount} in {tontineName} (cycle {cycle}) was cancelled: {reason}'],
+        // Real Estate RE5
+        're_rent_reminder' => ['Rent due soon', 'Your rent of {amount} for {property} is due on {dueDate}. You can pay it on spideli.com or in the app.'],
+        're_rent_late' => ['Rent late', 'Your rent of {amount} for {property} was due on {dueDate} and is not paid yet ({days} days late). Please pay it or contact your agency or owner.'],
     ];
 
     /** ['subject' => ..., 'message' => ...], or null. */

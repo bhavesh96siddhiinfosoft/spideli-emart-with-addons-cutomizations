@@ -62,6 +62,17 @@
                             <input type="number" class="form-control" id="rs_notice_days" name="mandateNoticeDays" min="0" max="365" required value="{{ old('mandateNoticeDays', $s['mandateNoticeDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
                             <div class="text-muted small">{{ trans('lang.re_settings_notice_days_help') }}</div>
                         </div>
+                        {{-- RE5 (client, 10 Dec, D12): the tenant's rent reminder and the late notice --}}
+                        <div class="col-md-4 form-group">
+                            <label for="rs_rent_reminder">{{ trans('lang.re_settings_rent_reminder') }}</label>
+                            <input type="number" class="form-control" id="rs_rent_reminder" name="rentReminderDays" min="0" max="30" required value="{{ old('rentReminderDays', $s['rentReminderDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
+                            <div class="text-muted small">{{ trans('lang.re_settings_rent_reminder_help') }}</div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label for="rs_rent_late">{{ trans('lang.re_settings_rent_late') }}</label>
+                            <input type="number" class="form-control" id="rs_rent_late" name="rentLateDays" min="1" max="60" required value="{{ old('rentLateDays', $s['rentLateDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
+                            <div class="text-muted small">{{ trans('lang.re_settings_rent_late_help') }}</div>
+                        </div>
                     </div>
                     <div class="alert alert-info mb-0 small" id="rs_commission_note">{{ trans('lang.re_settings_commission_note') }}</div>
                 </div>
