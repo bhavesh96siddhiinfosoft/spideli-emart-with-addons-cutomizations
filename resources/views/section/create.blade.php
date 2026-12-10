@@ -63,7 +63,7 @@
                         <div class="form-group row width-100" id="cp_service_note" style="display:none">
                             <div class="col-12"><div class="alert alert-info mb-0">{{ trans('lang.cp_section_note') }}</div></div>
                         </div>
-                        @include('section._carpool_rules')
+                        @include('section.partials.carpool_rules')
                         <div class="form-group row width-100 marker-icon-div" style="display:none">
                             <label class="col-3 control-label">{{trans('lang.marker_icon')}}</label>
                             <div class="col-7">
