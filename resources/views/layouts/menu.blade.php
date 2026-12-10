@@ -804,6 +804,12 @@ $service_type = @$_COOKIE['service_type'];
                 <span class="hide-menu">{{ trans('lang.re_repair_menu') }}</span>
             </a>
         </li>
+        {{-- RE6 (client, 10 Dec): construction projects and pre-sales --}}
+        <li><a class="waves-effect waves-dark" href="{!! route('re.projects') !!}" aria-expanded="false">
+                <i class="ri-building-2-fill"></i>
+                <span class="hide-menu">{{ trans('lang.re_prj_plural') }}</span>
+            </a>
+        </li>
         {{-- RE9 (client, 10 Dec): reports and monthly summaries --}}
         <li><a class="waves-effect waves-dark" href="{!! route('re.reports') !!}" aria-expanded="false">
                 <i class="ri-bar-chart-box-fill"></i>
