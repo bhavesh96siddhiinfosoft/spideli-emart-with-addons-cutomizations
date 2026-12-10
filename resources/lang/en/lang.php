@@ -4395,5 +4395,9 @@ return [
     'cp_item_saved' => 'Item type saved.',
     'cp_item_deleted' => 'Item type deleted.',
     'cp_parcel_items_moved' => 'The item types travellers may carry, how each is priced and the prices allowed per region are set in Carpool management >',
+    // Carpool > Parcel item types: maximum weight per parcel (user, 10 Dec)
+    'cp_item_max_help' => 'The heaviest parcel of this item a sender may send on one ride (and post in a request).',
+    'cp_item_err_max' => 'Give the maximum weight per parcel, between 0.5 and 500 kg.',
+    'cp_item_max_short' => 'max :kg kg per parcel',
 ];
 ?>

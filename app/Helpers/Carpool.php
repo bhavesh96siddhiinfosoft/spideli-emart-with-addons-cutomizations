@@ -149,6 +149,9 @@ class Carpool
      */
     const ITEM_TYPES = 'carpool_item_types';
 
+    /** The maximum weight per parcel of a per-kg item type that has none set (the section's old default). */
+    const ITEM_MAX_KG = 20;
+
     /** The Font Awesome 4 icons an item type may have (all in the admin's 4.7 and the website's 4.6.3). */
     const ICONS = ['fa-cube', 'fa-cubes', 'fa-archive', 'fa-suitcase', 'fa-briefcase', 'fa-shopping-bag', 'fa-shopping-basket', 'fa-shopping-cart',
         'fa-gift', 'fa-file-text', 'fa-envelope', 'fa-book', 'fa-mobile', 'fa-laptop', 'fa-desktop', 'fa-tablet', 'fa-television', 'fa-camera',
@@ -169,7 +172,10 @@ class Carpool
             }
         }
         return ['title' => trim((string)($d['title'] ?? '')), 'icon' => in_array($d['icon'] ?? '', self::ICONS, true) ? $d['icon'] : 'fa-cube',
-            'unit' => $unit === 'bag' && $bag === null ? 'item' : $unit, 'bagKg' => $bag, 'publish' => ($d['publish'] ?? false) === true,
+            'unit' => $unit === 'bag' && $bag === null ? 'item' : $unit, 'bagKg' => $bag,
+            // user, 10 Dec: the maximum weight per parcel moved from the section to each per-kg item type (none set: 20 kg)
+            'maxWeightKg' => $unit === 'kg' ? (is_numeric($d['maxWeightKg'] ?? null) && $d['maxWeightKg'] > 0 ? $d['maxWeightKg'] + 0 : self::ITEM_MAX_KG) : null,
+            'publish' => ($d['publish'] ?? false) === true,
             'order' => is_numeric($d['order'] ?? null) ? (int)$d['order'] : 0, 'priceLimits' => $limits];
     }
 
@@ -190,13 +196,14 @@ class Carpool
     /** The section's parcel settings with the units and price limits of the item types (the active ones are the allowed ones). */
     public static function withItemTypes(array $parcel, array $types)
     {
-        $parcel['units'] = $parcel['priceLimits'] = $parcel['categoryIds'] = [];
+        $parcel['units'] = $parcel['priceLimits'] = $parcel['categoryIds'] = $parcel['maxKg'] = [];
         foreach ($types as $id => $t) {
             if (!$t['publish']) {
                 continue;
             }
             $parcel['categoryIds'][] = (string)$id;
             $parcel['units'][(string)$id] = ['unit' => $t['unit'], 'bagKg' => $t['bagKg']];
+            $parcel['maxKg'][(string)$id] = $t['maxWeightKg'] ?? null;
             foreach ($t['priceLimits'] as $rid => $l) {
                 $parcel['priceLimits'][$rid][(string)$id] = $l;
             }

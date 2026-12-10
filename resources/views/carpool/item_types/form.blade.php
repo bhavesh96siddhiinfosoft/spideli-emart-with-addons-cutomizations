@@ -45,6 +45,12 @@
                     </div>
                     <div class="col-md-7 offset-md-3 form-text text-muted">{{ trans('lang.cp_item_unit_help') }}</div>
                 </div>
+                {{-- moved from the Carpool section (user, 10 Dec): per kg types only --}}
+                <div class="form-group row" id="cp_item_max_div" style="{{ $unit === 'kg' ? '' : 'display:none' }}">
+                    <label class="col-md-3 control-label" for="cp_item_max">{{ trans('lang.cp_parcel_max_weight') }} <span class="text-danger">*</span></label>
+                    <div class="col-md-2"><input type="number" class="form-control" id="cp_item_max" name="maxWeightKg" min="0.5" max="500" step="0.5" value="{{ $v('maxWeightKg', App\Helpers\Carpool::ITEM_MAX_KG) ?? App\Helpers\Carpool::ITEM_MAX_KG }}"></div>
+                    <div class="col-md-7 offset-md-3 form-text text-muted">{{ trans('lang.cp_item_max_help') }}</div>
+                </div>
                 <div class="form-group row">
                     <label class="col-md-3 control-label" for="cp_item_order">{{ trans('lang.cp_item_order') }}</label>
                     <div class="col-md-2"><input type="number" class="form-control" id="cp_item_order" name="order" min="0" max="999" step="1" value="{{ (int)$v('order', 0) }}"></div>
@@ -92,8 +98,8 @@
                 hidden.value = b.getAttribute('data-icon');
             });
         });
-        var unit = document.getElementById('cp_item_unit'), bag = document.getElementById('cp_item_bag_div');
-        unit.addEventListener('change', function () { bag.style.display = unit.value === 'bag' ? '' : 'none'; });
+        var unit = document.getElementById('cp_item_unit'), bag = document.getElementById('cp_item_bag_div'), max = document.getElementById('cp_item_max_div');
+        unit.addEventListener('change', function () { bag.style.display = unit.value === 'bag' ? '' : 'none'; max.style.display = unit.value === 'kg' ? '' : 'none'; });
     })();
 </script>
 @endsection

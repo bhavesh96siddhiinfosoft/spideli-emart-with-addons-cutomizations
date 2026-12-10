@@ -43,10 +43,6 @@
             <label class="col-5 control-label" for="cp_parcel_on">{{ trans('lang.cp_parcel_on') }}</label>
         </div>
         <div class="form-group row width-100">
-            <label class="col-4 control-label" for="cp_parcel_max">{{ trans('lang.cp_parcel_max_weight') }}</label>
-            <div class="col-7"><input type="number" class="form-control" id="cp_parcel_max" min="0.5" max="500" step="0.5"></div>
-        </div>
-        <div class="form-group row width-100">
             <label class="col-4 control-label" for="cp_parcel_comm">{{ trans('lang.cp_parcel_commission') }}</label>
             {{-- like the other fields: one column with the type, the amount (shrinks to fit: min-width 0) and the help under them --}}
             <div class="col-7">
@@ -84,18 +80,17 @@
         p = (p && typeof p === 'object') ? p : {};
         var v = function (k) { return (p[k] !== undefined && p[k] !== null) ? p[k] : cpParcelDefaults[k]; };
         $('#cp_parcel_on').prop('checked', v('enabled') === true);
-        $('#cp_parcel_max').val(v('maxWeightKg'));
         $('#cp_parcel_comm_type').val(v('commissionType'));
         $('#cp_parcel_comm').val(v('commission'));
     }
     /* OF3 b: the fields as carpoolSettings.parcel, or null when a value is out of range. */
     function cpParcelRead() {
-        var max = parseFloat($('#cp_parcel_max').val()), type = $('#cp_parcel_comm_type').val(), comm = parseFloat($('#cp_parcel_comm').val());
-        if (!(max >= 0.5 && max <= 500) || (type !== 'percentage' && type !== 'fixed') || !(comm >= 0) || (type === 'percentage' && comm > 100)) {
+        var type = $('#cp_parcel_comm_type').val(), comm = parseFloat($('#cp_parcel_comm').val());
+        if ((type !== 'percentage' && type !== 'fixed') || !(comm >= 0) || (type === 'percentage' && comm > 100)) {
             return null;
         }
-        // the item types and their limits now live in carpool_item_types (Carpool > Parcel item types)
-        return { enabled: $('#cp_parcel_on').is(':checked'), maxWeightKg: max, commissionType: type, commission: comm };
+        // the item types, their limits and the maximum weight per parcel now live in carpool_item_types (Carpool > Parcel item types)
+        return { enabled: $('#cp_parcel_on').is(':checked'), commissionType: type, commission: comm };
     }
     /* The fields as carpoolSettings, or null when a value is out of range. */
     function cpRulesRead() {

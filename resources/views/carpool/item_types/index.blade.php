@@ -38,7 +38,7 @@
                             <tr id="item_{{ $id }}">
                                 <td class="text-center" style="width:60px"><i class="fa {{ $t['icon'] }}" style="font-size:22px;color:#ff683a"></i></td>
                                 <td><a href="{{ route('cp.items.edit', $id) }}">{{ $t['title'] }}</a></td>
-                                <td>{{ $unitText($t) }}</td>
+                                <td>{{ $unitText($t) }}@if ($t['unit'] === 'kg')<div class="small text-muted">{{ trans('lang.cp_item_max_short', ['kg' => rtrim(rtrim(number_format((float)$t['maxWeightKg'], 1, '.', ''), '0'), '.')]) }}</div>@endif</td>
                                 <td class="small">
                                     @php $shown = 0; @endphp
                                     @foreach ($regions as $rid => $rg)

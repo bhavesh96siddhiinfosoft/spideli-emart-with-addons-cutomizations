@@ -4205,5 +4205,9 @@ return [
     'cp_item_saved' => 'تم حفظ النوع.',
     'cp_item_deleted' => 'تم حذف النوع.',
     'cp_parcel_items_moved' => 'تُضبط أنواع الأغراض وطريقة تسعيرها والأسعار المسموحة لكل منطقة في إدارة مشاركة الرحلات >',
+    // Carpool > Parcel item types: maximum weight per parcel (user, 10 Dec)
+    'cp_item_max_help' => 'أثقل طرد من هذا النوع يمكن للمرسل إرساله في رحلة واحدة (ونشره في طلب).',
+    'cp_item_err_max' => 'أدخل الوزن الأقصى للطرد بين 0.5 و500 كغ.',
+    'cp_item_max_short' => 'حد أقصى :kg كغ للطرد',
 ];
 ?>

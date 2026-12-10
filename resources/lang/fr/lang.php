@@ -4397,5 +4397,9 @@ Format accepté : MP3',
     'cp_item_saved' => 'Type d\'objet enregistré.',
     'cp_item_deleted' => 'Type d\'objet supprimé.',
     'cp_parcel_items_moved' => 'Les types d\'objets que les voyageurs peuvent transporter, leur tarification et les prix autorisés par région se règlent dans Gestion du covoiturage >',
+    // Carpool > Parcel item types: maximum weight per parcel (user, 10 Dec)
+    'cp_item_max_help' => 'Le colis le plus lourd de ce type qu\'un expéditeur peut envoyer sur un trajet (et publier dans une demande).',
+    'cp_item_err_max' => 'Indiquez le poids maximum par colis, entre 0,5 et 500 kg.',
+    'cp_item_max_short' => 'max :kg kg par colis',
 ];
 ?>

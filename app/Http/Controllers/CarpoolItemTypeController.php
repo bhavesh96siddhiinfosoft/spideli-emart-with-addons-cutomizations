@@ -37,7 +37,7 @@ class CarpoolItemTypeController extends Controller
 
     public function create()
     {
-        return $this->form(null, ['title' => '', 'icon' => 'fa-cube', 'unit' => 'kg', 'bagKg' => null, 'publish' => true, 'order' => 0, 'priceLimits' => []]);
+        return $this->form(null, ['title' => '', 'icon' => 'fa-cube', 'unit' => 'kg', 'bagKg' => null, 'maxWeightKg' => Carpool::ITEM_MAX_KG, 'publish' => true, 'order' => 0, 'priceLimits' => []]);
     }
 
     public function edit($id)
@@ -100,6 +100,15 @@ class CarpoolItemTypeController extends Controller
                 $bagKg = round((float)$bag, 1);
             }
         }
+        $max = $request->input('maxWeightKg');
+        $maxKg = null;
+        if ($unit === 'kg') {   // the maximum weight per parcel, per kg types only (moved from the section, user 10 Dec)
+            if (!is_numeric($max) || $max < 0.5 || $max > 500) {
+                $e[] = trans('lang.cp_item_err_max');
+            } else {
+                $maxKg = round((float)$max, 1);
+            }
+        }
         $order = $request->input('order', 0);
         $order = is_numeric($order) ? max(0, min(999, (int)$order)) : 0;
         $old = $id !== null ? $db->get(Carpool::ITEM_TYPES . '/' . $id) : null;
@@ -128,7 +137,7 @@ class CarpoolItemTypeController extends Controller
         if ($e) {
             return back()->withInput()->with('cp_errors', array_values(array_unique($e)));
         }
-        $data = ['title' => $title, 'icon' => $icon, 'unit' => $unit, 'bagKg' => $bagKg, 'publish' => $request->boolean('publish'), 'order' => $order,
+        $data = ['title' => $title, 'icon' => $icon, 'unit' => $unit, 'bagKg' => $bagKg, 'maxWeightKg' => $maxKg, 'publish' => $request->boolean('publish'), 'order' => $order,
             'priceLimits' => Value::map($limits), 'updatedAt' => Value::serverTimestamp()];
         if ($id === null) {
             $id = 'cpit_' . (int)floor(microtime(true) * 1000) . '_' . strtolower(\Illuminate\Support\Str::random(6));
@@ -177,7 +186,7 @@ class CarpoolItemTypeController extends Controller
             $have[] = mb_strtolower($title);
             $id = 'cpit_' . (int)floor(microtime(true) * 1000) . '_' . strtolower(\Illuminate\Support\Str::random(6));
             $writes[] = $db->write('create', Carpool::ITEM_TYPES . '/' . $id, ['id' => $id, 'title' => $title, 'icon' => self::guessIcon($title), 'unit' => 'kg',
-                'bagKg' => null, 'publish' => true, 'order' => ++$n, 'priceLimits' => Value::map([]), 'createdAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()]);
+                'bagKg' => null, 'maxWeightKg' => Carpool::ITEM_MAX_KG, 'publish' => true, 'order' => ++$n, 'priceLimits' => Value::map([]), 'createdAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()]);
         }
         $db->batch($writes);
         return redirect()->route('cp.items')->with('cp_ok', trans('lang.cp_item_copied', ['n' => count($writes)]));
