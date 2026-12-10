@@ -99,11 +99,11 @@ class CarpoolRideController extends Controller
         // OF3 b second pass (D22): the item types the ride offers, with their unit and title
         $parcelOffers = $catTitles = [];
         try {
-            $parcelOffers = Carpool::parcelOffers($ride, Carpool::settings($db, (string)($ride['sectionId'] ?? ''))['parcel']);
-            if ($parcelOffers) {
-                foreach ($db->query('parcel_categories', [], [], 300) as $c) {
-                    $catTitles[$c['id']] = (string)($c['data']['title'] ?? $c['id']);
-                }
+            if (!empty($ride['parcelOffers'])) {   // the item types of Carpool > Parcel item types (user, 10 Dec)
+                $types = Carpool::itemTypes($db);
+                $parcelOffers = Carpool::parcelOffers($ride, Carpool::withItemTypes(Carpool::settings($db, (string)($ride['sectionId'] ?? ''))['parcel'],
+                    array_map(function ($t) { return ['publish' => true] + $t; }, $types)));
+                $catTitles = array_map(function ($t) { return $t['title']; }, $types);
             }
         } catch (\Throwable $e) {
             report($e);

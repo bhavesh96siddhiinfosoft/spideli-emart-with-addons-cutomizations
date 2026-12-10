@@ -285,6 +285,12 @@ $service_type = @$_COOKIE['service_type'];
                 <span class="hide-menu">{{ trans('lang.cp_parcel_requests') }}</span>
             </a>
         </li>
+        {{-- the item types travellers carry, with icon, unit and price limits per region (user, 10 Dec; moved from the section form) --}}
+        <li><a class="waves-effect waves-dark" href="{!! route('cp.items') !!}" aria-expanded="false">
+                <i class="ri-archive-2-fill"></i>
+                <span class="hide-menu">{{ trans('lang.cp_item_types') }}</span>
+            </a>
+        </li>
         @endif
         @if (in_array('cab-vehicle-type', $role_has_permission))
         <li><a class="waves-effect waves-dark" href="{!! route('vehicleType') !!}" aria-expanded="false">

@@ -142,6 +142,82 @@ class Carpool
         ];
     }
 
+    /**
+     * Carpool > Parcel item types (user, 10 Dec; replaces D22's "item types = parcel categories"): the admin's own list
+     * carpool_item_types/{id} {title, icon, unit, bagKg, publish, order, priceLimits {regionId: {min, max}}}. The section
+     * keeps only parcels on / off, the max weight and the commission. A ride's parcelOffers[].categoryId is an item type id.
+     */
+    const ITEM_TYPES = 'carpool_item_types';
+
+    /** The Font Awesome 4 icons an item type may have (all in the admin's 4.7 and the website's 4.6.3). */
+    const ICONS = ['fa-cube', 'fa-cubes', 'fa-archive', 'fa-suitcase', 'fa-briefcase', 'fa-shopping-bag', 'fa-shopping-basket', 'fa-shopping-cart',
+        'fa-gift', 'fa-file-text', 'fa-envelope', 'fa-book', 'fa-mobile', 'fa-laptop', 'fa-desktop', 'fa-tablet', 'fa-television', 'fa-camera',
+        'fa-headphones', 'fa-gamepad', 'fa-plug', 'fa-diamond', 'fa-clock-o', 'fa-shirtsinbulk', 'fa-cutlery', 'fa-coffee', 'fa-birthday-cake',
+        'fa-lemon-o', 'fa-glass', 'fa-medkit', 'fa-heartbeat', 'fa-flask', 'fa-bed', 'fa-home', 'fa-wrench', 'fa-cogs', 'fa-paw', 'fa-car',
+        'fa-bicycle', 'fa-music', 'fa-paint-brush', 'fa-leaf', 'fa-truck', 'fa-key', 'fa-money', 'fa-tags', 'fa-child', 'fa-futbol-o', 'fa-umbrella'];
+
+    /** An item type document, cleaned. */
+    public static function cleanItemType(array $d)
+    {
+        $num = function ($v) { return is_numeric($v) && $v >= 0 ? $v + 0 : null; };
+        $unit = in_array($d['unit'] ?? '', self::PARCEL_UNITS, true) ? $d['unit'] : 'kg';
+        $bag = $unit === 'bag' && is_numeric($d['bagKg'] ?? null) && $d['bagKg'] > 0 ? $d['bagKg'] + 0 : null;
+        $limits = [];
+        foreach ((array)($d['priceLimits'] ?? []) as $rid => $l) {
+            if (is_string($rid) && preg_match(self::ID, $rid) && is_array($l) && ($num($l['min'] ?? null) !== null || $num($l['max'] ?? null) !== null)) {
+                $limits[$rid] = ['min' => $num($l['min'] ?? null), 'max' => $num($l['max'] ?? null)];
+            }
+        }
+        return ['title' => trim((string)($d['title'] ?? '')), 'icon' => in_array($d['icon'] ?? '', self::ICONS, true) ? $d['icon'] : 'fa-cube',
+            'unit' => $unit === 'bag' && $bag === null ? 'item' : $unit, 'bagKg' => $bag, 'publish' => ($d['publish'] ?? false) === true,
+            'order' => is_numeric($d['order'] ?? null) ? (int)$d['order'] : 0, 'priceLimits' => $limits];
+    }
+
+    /** The item types, by order then name: [id => cleaned]; $activeOnly = only those offered. */
+    public static function itemTypes($db, $activeOnly = false)
+    {
+        $out = [];
+        foreach ($db->query(self::ITEM_TYPES, $activeOnly ? [['publish', '==', true]] : [], [], 500) as $r) {
+            $t = self::cleanItemType($r['data']);
+            if (!$activeOnly || $t['publish']) {
+                $out[$r['id']] = $t;
+            }
+        }
+        uasort($out, function ($a, $b) { return [$a['order'], mb_strtolower($a['title'])] <=> [$b['order'], mb_strtolower($b['title'])]; });
+        return $out;
+    }
+
+    /** The section's parcel settings with the units and price limits of the item types (the active ones are the allowed ones). */
+    public static function withItemTypes(array $parcel, array $types)
+    {
+        $parcel['units'] = $parcel['priceLimits'] = $parcel['categoryIds'] = [];
+        foreach ($types as $id => $t) {
+            if (!$t['publish']) {
+                continue;
+            }
+            $parcel['categoryIds'][] = (string)$id;
+            $parcel['units'][(string)$id] = ['unit' => $t['unit'], 'bagKg' => $t['bagKg']];
+            foreach ($t['priceLimits'] as $rid => $l) {
+                $parcel['priceLimits'][$rid][(string)$id] = $l;
+            }
+        }
+        return $parcel;
+    }
+
+    /** The regions of the Carpool section(s), where item types get their price limits: [regionId => region with currency]. */
+    public static function carpoolRegions($db)
+    {
+        $ids = [];
+        foreach ($db->query('sections', [['serviceTypeFlag', '==', self::FLAG]]) as $s) {
+            foreach ((array)($s['data']['regionIds'] ?? []) as $rid) {
+                if (is_string($rid) && preg_match(self::ID, $rid)) {
+                    $ids[$rid] = true;
+                }
+            }
+        }
+        return array_intersect_key((new \App\Finance\Regions($db))->all(), $ids);
+    }
+
     /** D22: a ride's parcel offers with their unit and what is booked: [categoryId => ['price', 'quantity', 'booked', 'unit', 'bagKg']]. */
     public static function parcelOffers(array $ride, array $parcel)
     {
