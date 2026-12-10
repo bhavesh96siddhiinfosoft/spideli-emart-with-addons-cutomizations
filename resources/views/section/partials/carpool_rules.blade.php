@@ -112,5 +112,9 @@
             parcel: parcel
         };
     }
-    $(function () { cpRulesFill({}); });
+    // the defaults once the page is loaded: this partial sits in the content, BEFORE the layout loads jQuery, so "$(...)" here
+    // would throw "$ is not defined" (DOMContentLoaded fires after the layout's scripts, jQuery included)
+    if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('DOMContentLoaded', function () { cpRulesFill({}); });
+    }
 </script>
