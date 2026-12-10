@@ -56,6 +56,12 @@
                             <input type="number" class="form-control" id="rs_min_withdrawal" name="minWithdrawal" min="0" step="any" value="{{ old('minWithdrawal', $s['minWithdrawal'] ?? '') }}" {{ $canEdit ? '' : 'disabled' }}>
                             <div class="text-muted small">{{ trans('lang.re_settings_min_withdrawal_help') }}</div>
                         </div>
+                        {{-- RE4 (client, 10 Dec): the admin sets the notice period --}}
+                        <div class="col-md-4 form-group">
+                            <label for="rs_notice_days">{{ trans('lang.re_settings_notice_days') }}</label>
+                            <input type="number" class="form-control" id="rs_notice_days" name="mandateNoticeDays" min="0" max="365" required value="{{ old('mandateNoticeDays', $s['mandateNoticeDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
+                            <div class="text-muted small">{{ trans('lang.re_settings_notice_days_help') }}</div>
+                        </div>
                     </div>
                     <div class="alert alert-info mb-0 small" id="rs_commission_note">{{ trans('lang.re_settings_commission_note') }}</div>
                 </div>

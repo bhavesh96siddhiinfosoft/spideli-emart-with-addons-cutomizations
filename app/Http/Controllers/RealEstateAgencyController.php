@@ -133,6 +133,8 @@ class RealEstateAgencyController extends Controller
             // the admin commission: the section's (global) or the agency's own (client, 8 Dec)
             'commissionMode' => 'nullable|in:section,percentage,fixed',
             'commissionValue' => 'nullable|required_if:commissionMode,percentage,fixed|numeric|min:0|max:100000000',
+            // RE4 (client, 10 Dec, D14): the agency's management fee, % of the rent; set by the agency, the admin can correct it
+            'managementFee' => 'nullable|numeric|min:0|max:100',
         ];
         if (!$old) {
             $rules['loginEmail'] = 'required|email|max:160';
@@ -167,6 +169,7 @@ class RealEstateAgencyController extends Controller
             'sectionId' => $data['sectionId'],
             'regionId' => $data['regionId'],
             'isActive' => $request->boolean('isActive'),
+            'managementFee' => is_numeric($data['managementFee'] ?? null) ? round((float)$data['managementFee'], 2) : null,
             'updatedAt' => Value::serverTimestamp(),
         ];
         if ($mode !== null || !$old) {

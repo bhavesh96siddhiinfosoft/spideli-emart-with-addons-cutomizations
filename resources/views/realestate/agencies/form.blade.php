@@ -141,6 +141,15 @@
                                 <div class="col-7"><input type="number" class="form-control" id="ra_cvalue" name="commissionValue" min="0" step="0.01" value="{{ $cValue }}"></div>
                             </div>
                         </fieldset>
+                        {{-- RE4 (client, 10 Dec, D14): the agency's management fee; the agency sets it in its panel, the admin can correct it --}}
+                        <fieldset>
+                            <legend>{{ trans('lang.re_management_fee') }}</legend>
+                            <div class="form-group row width-100"><div class="col-12 text-muted">{{ trans('lang.re_management_fee_help') }}</div></div>
+                            <div class="form-group row width-50">
+                                <label class="col-3 control-label" for="ra_mfee">{{ trans('lang.re_management_fee') }} (%)</label>
+                                <div class="col-7"><input type="number" class="form-control" id="ra_mfee" name="managementFee" min="0" max="100" step="0.01" value="{{ old('managementFee', $row['managementFee'] ?? '') }}" placeholder="{{ trans('lang.re_not_set') }}"></div>
+                            </div>
+                        </fieldset>
                         <fieldset>
                             <legend>{{ trans('lang.re_agency') }} {{ trans('lang.active_deactive') }}</legend>
                             <div class="form-group row width-50">

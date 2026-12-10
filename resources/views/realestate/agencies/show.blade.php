@@ -32,6 +32,7 @@
                             <li class="d-flex"><label>{{ trans('lang.re_region') }}</label><span>{{ $regionName }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.re_admin_commission') }}</label><span>{{ RealEstate::rateLabel($rate, $currency) }}
                                 <span class="text-muted small">({{ trans('lang.re_commission_source_' . $rate['source']) }})</span></span></li>
+                            <li class="d-flex" id="ra_management_fee"><label>{{ trans('lang.re_management_fee') }}</label><span>{{ App\Helpers\RealEstateMandate::agencyFee($agency) !== null ? rtrim(rtrim(number_format(App\Helpers\RealEstateMandate::agencyFee($agency), 2, '.', ''), '0'), '.') . ' % ' . trans('lang.re_of_the_rent') : trans('lang.re_not_set') }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.email') }}</label><span>{{ $agency['email'] ?? '' }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.phone') }}</label><span>{{ RealEstate::phone($agency['phone'] ?? '') }}</span></li>
                             <li class="d-flex"><label>{{ trans('lang.address') }}</label><span>{{ trim(($agency['address'] ?? '') . (!empty($agency['city']) ? ', ' . $agency['city'] : '')) }}</span></li>

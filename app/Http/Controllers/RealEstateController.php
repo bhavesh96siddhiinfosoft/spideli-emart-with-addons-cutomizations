@@ -129,6 +129,7 @@ class RealEstateController extends Controller
             'requestOverdueDays' => 'required|integer|min:1|max:60',
             'estimateAnswerDays' => 'required|integer|min:1|max:60',
             'minWithdrawal' => 'nullable|numeric|min:0|max:1000000000',
+            'mandateNoticeDays' => 'nullable|integer|min:0|max:365',
             'agencyDocuments' => 'nullable|array|max:20',
             'agencyDocuments.*.name' => 'nullable|string|max:80',
             'agencyDocuments.*.key' => 'nullable|string|max:60',
@@ -149,6 +150,8 @@ class RealEstateController extends Controller
             'estimateAnswerDays' => (int)$data['estimateAnswerDays'],
             // the smallest withdrawal an agency may ask, in the region's currency (user, 9 Dec); empty = no minimum
             'minWithdrawal' => is_numeric($data['minWithdrawal'] ?? null) && (float)$data['minWithdrawal'] > 0 ? RealEstate::num(round((float)$data['minWithdrawal'], 2)) : null,
+            // RE4 (client, 10 Dec): the notice, in days, before a property managed by an agency goes back to its owner
+            'mandateNoticeDays' => isset($data['mandateNoticeDays']) ? (int)$data['mandateNoticeDays'] : RealEstate::settings($db, $data['regionId'])['mandateNoticeDays'],   // not sent: kept
             'agencyDocuments' => self::docRows($request->input('agencyDocuments', [])),
             'ownershipProofs' => array_slice($proofs, 0, 20),
             'updatedAt' => Value::serverTimestamp(),

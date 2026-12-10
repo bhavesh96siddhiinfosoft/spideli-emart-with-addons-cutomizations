@@ -114,7 +114,8 @@
                     <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.re_listed_by') }}</h3></div>
                     <div class="card-body">
                         <ul class="list-unstyled re-info-list mb-0">
-                            <li class="d-flex"><label>{{ trans('lang.re_managed_by') }}</label><span>{{ ($p['managedBy'] ?? '') === 'agency' ? trans('lang.re_agency') : trans('lang.re_owner') }}</span></li>
+                            <li class="d-flex"><label>{{ trans('lang.re_managed_by') }}</label><span>{{ ($p['managedBy'] ?? '') === 'agency' ? trans('lang.re_agency') : trans('lang.re_owner') }}
+                                @if (!empty($p['mandateId']) && preg_match(App\Helpers\RealEstate::ID, (string)$p['mandateId']))<a href="{{ route('re.mandates.show', $p['mandateId']) }}" class="small ml-2" id="re_property_mandate">{{ trans('lang.re_mandate_view') }}</a>@endif</span></li>
                             @if (!empty($p['ownerId']))
                                 <li class="d-flex"><label>{{ trans('lang.re_owner') }}</label><span>
                                     @if ($owner)@php $owSt = RealEstate::ownerApproved($owner) ? 'approved' : 'pending'; @endphp<a href="{{ route('owners.view', $owner['id']) }}">{{ RealEstate::personName($owner) }}</a> <span class="badge {{ RealEstate::badge($owSt) }}">{{ trans('lang.re_review_' . $owSt) }}</span>@if (($owner['active'] ?? true) === false) <span class="badge badge-secondary">{{ trans('lang.re_switched_off') }}</span>@endif

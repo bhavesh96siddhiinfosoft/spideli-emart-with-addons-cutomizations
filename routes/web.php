@@ -945,6 +945,15 @@ Route::middleware(['permission:realestate-properties,re.properties'])->group(fun
     Route::get('/real-estate/properties', [App\Http\Controllers\RealEstatePropertyController::class, 'index'])->name('re.properties');
     Route::get('/real-estate/properties/view/{id}', [App\Http\Controllers\RealEstatePropertyController::class, 'show'])->name('re.properties.show');
 });
+// RE4 (client, 10 Dec): management mandates (an owner hands a property to an agency); with the properties' permission
+Route::middleware(['permission:realestate-properties,re.properties'])->group(function () {
+    Route::get('/real-estate/mandates', [App\Http\Controllers\RealEstateMandateController::class, 'index'])->name('re.mandates');
+    Route::get('/real-estate/mandates/view/{id}', [App\Http\Controllers\RealEstateMandateController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.mandates.show');
+});
+Route::middleware(['permission:realestate-properties,re.properties.edit'])->group(function () {
+    Route::post('/real-estate/mandates/{id}/fee', [App\Http\Controllers\RealEstateMandateController::class, 'fee'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.mandates.fee');
+    Route::post('/real-estate/mandates/{id}/end', [App\Http\Controllers\RealEstateMandateController::class, 'end'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.mandates.end');
+});
 Route::middleware(['permission:realestate-properties,re.properties.edit'])->group(function () {
     Route::post('/real-estate/properties/{id}/review', [App\Http\Controllers\RealEstatePropertyController::class, 'review'])->name('re.properties.review');
     Route::post('/real-estate/properties/toggle/{id}', [App\Http\Controllers\RealEstatePropertyController::class, 'toggle'])->name('re.properties.toggle');
