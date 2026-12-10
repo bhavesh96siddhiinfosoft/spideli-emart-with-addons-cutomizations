@@ -4478,7 +4478,7 @@ return [
     're_lease_rents' => 'Rents',
     're_lease_rules' => 'Each month\'s rent is created automatically; the tenant gets a reminder :before day(s) before the due date and the rent becomes late :after day(s) after it (Real Estate > Settings).',
     're_lease_end' => 'End the lease',
-    're_lease_end_confirm' => 'End this lease? No more rents are created; the unpaid ones stay.',
+    're_lease_end_confirm' => 'End this lease? No more rents are created; the unpaid ones stay. A property rented by it is listed again.',
     're_lease_ended' => 'The lease is ended.',
     're_lease_not_open' => 'This lease is no longer open.',
     're_rent_period' => 'Month',

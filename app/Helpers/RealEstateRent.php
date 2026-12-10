@@ -192,7 +192,7 @@ class RealEstateRent
         return $out;
     }
 
-    /** The admin ends an active or pending lease (no more rents are made; the unpaid ones stay). */
+    /** The admin ends an active or pending lease (no more rents are made; the unpaid ones stay; the property is listed again). */
     public static function endLease($db, $id, $reason, $by)
     {
         return $db->transaction(function ($t) use ($id, $reason, $by) {
@@ -200,8 +200,14 @@ class RealEstateRent
             if (!$doc || !in_array(self::leaseState($doc['data']), ['pending', 'active'], true)) {
                 return false;
             }
+            // a property marked rented by this lease is listed again (as the Store panel's close(); all reads before the writes)
+            $pid = (string)($doc['data']['propertyId'] ?? '');
+            $p = preg_match(RealEstate::ID, $pid) ? $t->get('re_properties/' . $pid) : null;
             $t->update(self::LEASES . '/' . $id, ['status' => self::leaseState($doc['data']) === 'pending' ? 'cancelled' : 'ended',
                 'endedAt' => Value::serverTimestamp(), 'endedBy' => (string)$by, 'endReason' => mb_substr((string)$reason, 0, 300), 'updatedAt' => Value::serverTimestamp()]);
+            if ($p && ($p['data']['status'] ?? '') === 'rented' && (string)($p['data']['leaseId'] ?? '') === (string)$id) {
+                $t->update('re_properties/' . $pid, ['status' => 'published', 'leaseId' => '', 'updatedAt' => Value::serverTimestamp()]);
+            }
             return true;
         });
     }
