@@ -38,10 +38,10 @@
             <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.cp_req_offers') }}</h3></div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-bordered mb-0" id="cp_offers">
+                    <table class="display nowrap table table-hover table-striped table-bordered event-datatable" width="100%" id="cp_offers" data-empty="{{ trans('lang.cp_no_offers') }}">
                         <thead><tr><th>{{ trans('lang.cp_req_traveller') }}</th><th>{{ trans('lang.cp_ride') }}</th><th>{{ trans('lang.cp_price') }}</th><th>{{ trans('lang.cp_req_note') }}</th><th>{{ trans('lang.status') }}</th><th>{{ trans('lang.cp_booked_on') }}</th></tr></thead>
                         <tbody>
-                        @forelse ($offers as $o)
+                        @foreach ($offers as $o)
                             @php $os = array_key_exists($o['status'] ?? '', $oBadge) ? $o['status'] : 'pending'; @endphp
                             <tr id="offer_{{ $o['id'] }}">
                                 <td>{{ Carpool::personName($users[$o['travellerId'] ?? ''] ?? null) }}</td>
@@ -49,11 +49,9 @@
                                 <td>{{ Carpool::amount($o['price'] ?? null, $o['currency'] ?? $cur) }}</td>
                                 <td class="small">{{ mb_substr((string)($o['note'] ?? ''), 0, 300) }}</td>
                                 <td><span class="badge {{ $oBadge[$os] }}">{{ trans('lang.cp_offer_' . $os) }}</span></td>
-                                <td class="small">{{ Carpool::display($o['createdAt'] ?? null) }}</td>
+                                <td class="small" data-order="{{ ($o['createdAt'] ?? null) instanceof DateTimeInterface ? $o['createdAt']->getTimestamp() : 0 }}">{{ Carpool::display($o['createdAt'] ?? null) }}</td>
                             </tr>
-                        @empty
-                            <tr><td colspan="6" class="text-muted">{{ trans('lang.cp_no_offers') }}</td></tr>
-                        @endforelse
+                        @endforeach
                         </tbody>
                     </table>
                 </div>
@@ -61,4 +59,7 @@
         </div>
     </div>
 </div>
+@endsection
+@section('scripts')
+@include('events._datatable')
 @endsection

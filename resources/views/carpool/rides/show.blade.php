@@ -107,4 +107,5 @@
 @endsection
 @section('scripts')
 @include('carpool._js')
+@include('events._datatable')
 @endsection

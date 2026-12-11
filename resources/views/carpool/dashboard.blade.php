@@ -29,19 +29,17 @@
                 <div class="card-header border-0"><h3 class="text-dark-2 mb-2 h4">{{ trans('lang.cp_next_rides') }}</h3></div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-bordered mb-0">
-                            <thead><tr><th>{{ trans('lang.cp_route') }}</th><th>{{ trans('lang.cp_departure') }}</th><th>{{ trans('lang.cp_seats') }}</th><th></th></tr></thead>
+                        <table class="display nowrap table table-hover table-striped table-bordered event-datatable" width="100%" id="cp_upcoming" data-empty="{{ trans('lang.cp_no_upcoming') }}">
+                            <thead><tr><th>{{ trans('lang.cp_route') }}</th><th>{{ trans('lang.cp_departure') }}</th><th>{{ trans('lang.cp_seats') }}</th><th class="no-sort"></th></tr></thead>
                             <tbody>
-                            @forelse ($upcoming as $r)
+                            @foreach ($upcoming as $r)
                                 <tr>
                                     <td>{{ Carpool::place($r['from'] ?? '') }} → {{ Carpool::place($r['to'] ?? '') }}</td>
-                                    <td>{{ Carpool::display($r['departureAt'] ?? null) }}</td>
+                                    <td data-order="{{ ($r['departureAt'] ?? null) instanceof DateTimeInterface ? $r['departureAt']->getTimestamp() : 0 }}">{{ Carpool::display($r['departureAt'] ?? null) }}</td>
                                     <td>{{ (int)($r['bookedSeats'] ?? 0) }} / {{ (int)($r['totalSeats'] ?? 0) }}</td>
                                     <td>@if (in_array('cp.rides', $cpPerms))<a class="btn btn-sm btn-primary" href="{{ route('cp.rides.show', $r['id']) }}">{{ trans('lang.view') }}</a>@endif</td>
                                 </tr>
-                            @empty
-                                <tr><td colspan="4" class="text-muted">{{ trans('lang.cp_no_upcoming') }}</td></tr>
-                            @endforelse
+                            @endforeach
                             </tbody>
                         </table>
                     </div>
@@ -50,4 +48,7 @@
         </div>
     </div>
 </div>
+@endsection
+@section('scripts')
+@include('events._datatable')
 @endsection

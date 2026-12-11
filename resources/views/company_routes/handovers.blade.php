@@ -23,3 +23,6 @@
     </div>
 </div>
 @endsection
+@section('scripts')
+@include('events._datatable')
+@endsection

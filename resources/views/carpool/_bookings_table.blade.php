@@ -4,7 +4,7 @@
     $cpPermsB = json_decode(session('user_permissions') ?? '[]', true) ?: [];
 @endphp
 <div class="table-responsive">
-    <table class="table table-hover table-striped table-bordered mb-0" width="100%">
+    <table class="display nowrap table table-hover table-striped table-bordered event-datatable cp-bookings" width="100%" data-empty="{{ trans('lang.cp_no_bookings') }}">
         <thead><tr>
             <th>{{ trans('lang.cp_passenger') }}</th>
             @if ($showRide)<th>{{ trans('lang.cp_ride') }}</th>@endif
@@ -12,7 +12,6 @@
             <th>{{ trans('lang.status') }}</th><th>{{ trans('lang.cp_payment') }}</th><th>{{ trans('lang.cp_booked_on') }}</th><th class="no-sort"></th>
         </tr></thead>
         <tbody>
-        @if (!$rows)<tr><td colspan="{{ $showRide ? 10 : 9 }}" class="text-muted">{{ trans('lang.cp_no_bookings') }}</td></tr>@endif
         @foreach ($rows as $b)
             @php
                 $bs = in_array($b['status'] ?? '', Carpool::BOOKING_STATUSES, true) ? $b['status'] : 'requested';

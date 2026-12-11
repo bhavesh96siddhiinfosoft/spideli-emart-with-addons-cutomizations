@@ -6,14 +6,14 @@
     $crEdit = in_array('company.routes.edit', $crPerms, true);
 @endphp
 <div class="table-responsive">
-    <table class="table table-bordered mb-0 cr-handovers">
+    <table class="display nowrap table table-hover table-striped table-bordered event-datatable cr-handovers" width="100%" data-empty="{{ trans('lang.cr_no_handovers') }}">
         <thead><tr>
-            <th style="min-width:190px">{{ trans('lang.actions') }}</th><th>{{ trans('lang.cr_order') }}</th><th>{{ trans('lang.cr_from_company') }} → {{ trans('lang.cr_to_company') }}</th>
+            <th style="min-width:190px" class="no-sort">{{ trans('lang.actions') }}</th><th>{{ trans('lang.cr_order') }}</th><th>{{ trans('lang.cr_from_company') }} → {{ trans('lang.cr_to_company') }}</th>
             @if ($showRoute)<th>{{ trans('lang.cr_route') }}</th>@endif
             <th>{{ trans('lang.cr_weight') }}</th><th>{{ trans('lang.cr_price') }}</th><th>{{ trans('lang.cr_commission') }}</th><th>{{ trans('lang.status') }}</th><th>{{ trans('lang.cr_payment') }}</th>
         </tr></thead>
         <tbody>
-        @forelse ($rows as $h)
+        @foreach ($rows as $h)
             @php
                 $st = in_array($h['status'] ?? '', CR::STATUSES, true) ? $h['status'] : 'requested';
                 $ps = in_array($h['paymentStatus'] ?? '', CR::PAYMENT_STATUSES, true) ? $h['paymentStatus'] : 'unpaid';
@@ -43,9 +43,7 @@
                 <td><span class="badge {{ CR::badge($ps) }}">{{ trans('lang.cr_pay_' . $ps) }}</span>
                     @if ($ps === 'settled' && is_numeric($h['ownerEarning'] ?? null))<div class="small text-muted">{{ trans('lang.cr_earning') }}: {{ CR::amount($h['ownerEarning'], $cur) }}</div>@endif</td>
             </tr>
-        @empty
-            <tr><td colspan="{{ $showRoute ? 9 : 8 }}" class="text-muted">{{ trans('lang.cr_no_handovers') }}</td></tr>
-        @endforelse
+        @endforeach
         </tbody>
     </table>
 </div>

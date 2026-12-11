@@ -40,10 +40,10 @@
 
         <h6 class="font-weight-bold">{{ trans('lang.cp_vehicle_plural') }}</h6>
         <div class="table-responsive mb-3">
-            <table class="table table-bordered table-striped mb-0">
+            <table class="display nowrap table table-hover table-striped table-bordered event-datatable" width="100%" id="cp_cust_cars" data-empty="{{ trans('lang.cp_no_vehicles') }}">
                 <thead><tr><th>{{ trans('lang.cp_car') }}</th><th>{{ trans('lang.cp_plate') }}</th><th>{{ trans('lang.cp_color') }}</th><th>{{ trans('lang.cp_year') }}</th><th>{{ trans('lang.cp_seats') }}</th></tr></thead>
                 <tbody>
-                @forelse ($cars as $v)
+                @foreach ($cars as $v)
                     @php $ph = is_array($v['photos'] ?? null) && $v['photos'] ? (string)reset($v['photos']) : ''; @endphp
                     <tr>
                         <td>@if ($ph !== '')<a href="{{ $ph }}" target="_blank" rel="noopener"><img src="{{ $ph }}" alt="" class="mr-2 cp-thumb"></a>@endif{{ trim(($v['makeName'] ?? '') . ' ' . ($v['modelName'] ?? '')) }}</td>
@@ -52,9 +52,7 @@
                         <td>{{ $v['year'] ?? '' }}</td>
                         <td>{{ $v['seats'] ?? '' }}</td>
                     </tr>
-                @empty
-                    <tr><td colspan="5" class="text-muted">{{ trans('lang.cp_no_vehicles') }}</td></tr>
-                @endforelse
+                @endforeach
                 </tbody>
             </table>
         </div>
@@ -62,10 +60,10 @@
         <h6 class="font-weight-bold">{{ trans('lang.cp_rides_published_by') }} <span class="counter ml-1">{{ $ridesTotal }}</span>
             @if ($ridesTotal > count($rides) && in_array('cp.rides', $cpPermsC))<a href="{{ route('cp.rides', ['driver' => $user['id']]) }}" class="small ml-2">{{ trans('lang.cp_see_all') }}</a>@endif</h6>
         <div class="table-responsive mb-3">
-            <table class="table table-bordered table-striped mb-0">
+            <table class="display nowrap table table-hover table-striped table-bordered event-datatable" width="100%" id="cp_cust_rides" data-empty="{{ trans('lang.cp_no_rides') }}">
                 <thead><tr><th>{{ trans('lang.cp_route') }}</th><th>{{ trans('lang.cp_departure') }}</th><th>{{ trans('lang.cp_seats') }}</th><th>{{ trans('lang.cp_price_per_seat') }}</th><th>{{ trans('lang.status') }}</th></tr></thead>
                 <tbody>
-                @forelse ($rides as $r)
+                @foreach ($rides as $r)
                     @php $st = in_array($r['status'] ?? '', Carpool::RIDE_STATUSES, true) ? $r['status'] : 'published'; @endphp
                     <tr>
                         <td><a href="{{ route('cp.rides.show', $r['id']) }}">{{ Carpool::place($r['from'] ?? '') }} → {{ Carpool::place($r['to'] ?? '') }}</a></td>
@@ -74,9 +72,7 @@
                         <td>{{ Carpool::amount($r['pricePerSeat'] ?? null, $r['currency'] ?? '') }}</td>
                         <td><span class="badge {{ Carpool::badge($st) }}">{{ trans('lang.cp_status_' . $st) }}</span></td>
                     </tr>
-                @empty
-                    <tr><td colspan="5" class="text-muted">{{ trans('lang.cp_no_rides') }}</td></tr>
-                @endforelse
+                @endforeach
                 </tbody>
             </table>
         </div>
@@ -88,3 +84,15 @@
         @include('carpool._reviews_table', ['reviews' => $reviews, 'users' => $users, 'showTo' => false])
     </div>
 </div>
+{{-- the card is loaded into the customer page after it is ready (users/view): its tables get DataTables here, as the panel's lists --}}
+<script type="text/javascript">
+    (function () {
+        if (!window.jQuery || !$.fn.DataTable) { return; }
+        $('#cp_customer table.event-datatable').each(function () {
+            if ($.fn.dataTable.isDataTable(this)) { return; }
+            var lang = $.extend(true, {}, typeof datatableLang !== 'undefined' ? datatableLang : {});
+            if ($(this).data('empty')) { lang.emptyTable = $(this).data('empty'); }
+            $(this).DataTable({ order: [], pageLength: 10, responsive: true, language: lang, columnDefs: [{ orderable: false, targets: 'no-sort' }] });
+        });
+    })();
+</script>

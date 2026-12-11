@@ -23,23 +23,21 @@
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-bordered mb-0" id="cp_requests">
+                    <table class="display nowrap table table-hover table-striped table-bordered event-datatable" width="100%" id="cp_requests" data-empty="{{ trans('lang.cp_no_requests') }}">
                         <thead><tr><th>{{ trans('lang.cp_route') }}</th><th>{{ trans('lang.cp_req_dates') }}</th><th>{{ trans('lang.cp_req_sender') }}</th><th>{{ trans('lang.cp_parcel_item_type') }}</th><th>{{ trans('lang.cp_req_budget') }}</th><th>{{ trans('lang.cp_req_offers') }}</th><th>{{ trans('lang.status') }}</th></tr></thead>
                         <tbody>
-                        @forelse ($rows as $r)
+                        @foreach ($rows as $r)
                             @php $st = RC::state($r, $now); $unit = ['unit' => in_array($r['unit'] ?? '', Carpool::PARCEL_UNITS, true) ? $r['unit'] : 'kg', 'bagKg' => $r['bagKg'] ?? null]; @endphp
                             <tr id="req_{{ $r['id'] }}">
                                 <td><a href="{{ route('cp.requests.show', $r['id']) }}">{{ Carpool::place($r['from'] ?? '') }} → {{ Carpool::place($r['to'] ?? '') }}</a></td>
-                                <td class="small">{{ Carpool::display($r['dateFrom'] ?? null) }}<br>{{ Carpool::display($r['dateTo'] ?? null) }}</td>
+                                <td class="small" data-order="{{ ($r['dateFrom'] ?? null) instanceof DateTimeInterface ? $r['dateFrom']->getTimestamp() : 0 }}">{{ Carpool::display($r['dateFrom'] ?? null) }}<br>{{ Carpool::display($r['dateTo'] ?? null) }}</td>
                                 <td>{{ Carpool::personName($users[$r['senderId'] ?? ''] ?? null) }}</td>
                                 <td>{{ $r['categoryTitle'] ?? '' }} · {{ is_numeric($r['quantity'] ?? null) ? Carpool::quantityText($r['quantity'], $unit) : '' }}</td>
                                 <td>{{ Carpool::amount($r['budget'] ?? null, $r['currency'] ?? '') }}</td>
                                 <td>{{ (int)($offerCounts[$r['id']] ?? 0) }}</td>
                                 <td><span class="badge {{ $badge[$st] }}">{{ trans('lang.cp_req_' . $st) }}</span></td>
                             </tr>
-                        @empty
-                            <tr><td colspan="7" class="text-muted">{{ trans('lang.cp_no_requests') }}</td></tr>
-                        @endforelse
+                        @endforeach
                         </tbody>
                     </table>
                 </div>
@@ -47,4 +45,7 @@
         </div>
     </div>
 </div>
+@endsection
+@section('scripts')
+@include('events._datatable')
 @endsection
