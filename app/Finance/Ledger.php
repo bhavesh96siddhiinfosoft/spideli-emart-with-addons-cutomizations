@@ -139,7 +139,7 @@ class Ledger
             'source' => $p['source'],
             'funding' => 'wallet',
             'description' => $p['description'],
-            'createdBy' => 'admin:' . $adminId,
+            'createdBy' => (strpos((string)$adminId, 'partner:') === 0 ? '' : 'admin:') . $adminId,   // F11 phase 2: a partner of the Store panel
             'createdAt' => Value::serverTimestamp(),
         ];
         if ($p['reversalOf']) {

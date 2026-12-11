@@ -116,7 +116,7 @@
                     <form method="POST" action="{{ route('finance.insurance.policies.action', [$id, 'keep']) }}" class="d-flex">@csrf
                         <input type="text" name="reason" class="form-control mr-2" placeholder="{{ __('Note (optional)') }}">
                         <button class="btn btn-outline-primary text-nowrap">{{ __('Keep the policy') }}</button></form>
-                    <p class="finance-help mt-2">{{ __('0 cancels without a refund. A refund is paid from the platform account to the customer\'s Finance wallet.') }}</p>
+                    <p class="finance-help mt-2">{{ !empty($p['partnerId']) ? __('0 cancels without a refund. This insurer works in the Partner Panel: the refund is paid from its wallet (Spideli keeps its commission); the partner usually decides it.') : __('0 cancels without a refund. A refund is paid from the platform account to the customer\'s Finance wallet.') }}</p>
                     @endif
                 </div></div>
             </fieldset>

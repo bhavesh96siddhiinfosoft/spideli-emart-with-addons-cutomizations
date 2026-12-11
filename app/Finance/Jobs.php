@@ -84,6 +84,28 @@ class Jobs
         return $this->log;
     }
 
+    /**
+     * F11 phase 2: the later premiums of Partner Panel policies the customers paid in the app: each partner gets its share
+     * (Insurance::settlePartnerPremium). Hourly, so a partner is paid within the hour of each sale.
+     */
+    public function partnerPremiums()
+    {
+        $ins = new Insurance($this->db);
+        $n = 0;
+        foreach ($this->db->query('insurance_premiums', [['partnerSettled', '==', false]], [], 2000) as $pr) {
+            if (($pr['data']['status'] ?? '') !== 'paid' || !empty($pr['data']['demo'])) {
+                continue;
+            }
+            try {
+                $n += $ins->settlePartnerPremium($pr['id']) ? 1 : 0;
+            } catch (\Throwable $e) {
+                report($e);
+                $this->line('  ' . $pr['id'] . ' failed: ' . $e->getMessage());
+            }
+        }
+        $this->line("  $n partner share(s) credited");
+    }
+
     /** F24: blacklist entries whose debt is now repaid come off. */
     public function tontineBlacklist()
     {
@@ -98,12 +120,14 @@ class Jobs
 
     public function hourly()
     {
-        $this->line('[closeVotes]');
-        try {
-            $this->closeVotes();
-        } catch (\Throwable $e) {
-            report($e);
-            $this->line('  failed: ' . $e->getMessage());
+        foreach (['closeVotes', 'partnerPremiums'] as $job) {   // F11 phase 2: partner premiums every hour
+            $this->line("[$job]");
+            try {
+                $this->$job();
+            } catch (\Throwable $e) {
+                report($e);
+                $this->line('  failed: ' . $e->getMessage());
+            }
         }
         return $this->log;
     }

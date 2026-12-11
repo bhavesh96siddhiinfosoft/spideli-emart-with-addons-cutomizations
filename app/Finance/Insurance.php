@@ -23,6 +23,8 @@ class Insurance
 
     private $db;
     private $ledger;
+    /** F11 phase 2: who acts when not an admin (a partner from the Store panel: "partner:{uid}"). */
+    private $actor = null;
 
     public function __construct(Firestore $db = null)
     {
@@ -32,7 +34,48 @@ class Insurance
 
     private function admin()
     {
-        return 'admin:' . Auth::id();
+        return $this->actor ?: 'admin:' . Auth::id();
+    }
+
+    /** F11 phase 2: the work is done for a partner of the Partner Panel (Store panel) instead of a signed-in admin. */
+    public function actingAs($actor)
+    {
+        $this->actor = $actor;
+        return $this;
+    }
+
+    /** The id written on ledger postings: the admin's id, or "partner:{uid}". */
+    private function actorId()
+    {
+        return $this->actor ?: Auth::id();
+    }
+
+    /**
+     * F11 phase 2: [partnerId, partner] when a policy's product belongs to a company of the Partner Panel (an insurance
+     * partner that signed up, with its own Finance wallet); null for the insurers made in the admin (F8 as before).
+     */
+    public function panelPartner($productId)
+    {
+        $prod = is_string($productId) && $productId !== '' ? $this->db->get('insurance_products/' . $productId) : null;
+        $pid = (string)($prod['data']['partnerId'] ?? '');
+        $partner = $pid !== '' ? $this->db->get('insurance_partners/' . $pid) : null;
+        if (!$partner || empty($partner['data']['authorId']) || Partners::type($partner['data']) !== 'insurance') {
+            return null;
+        }
+        return [$pid, $partner['data']];
+    }
+
+    /** F11 phase 2: the partner's wallet holds too little: a clear message instead of the ledger's. */
+    private function partnerFunds(callable $work)
+    {
+        try {
+            return $work();
+        } catch (FinanceException $e) {
+            if (in_array($e->reason, ['insufficient_funds', 'account_missing'], true) && strpos((string)$e->getMessage(), 'partner_') !== false) {
+                throw new FinanceException('partner_funds', 'The partner\'s wallet holds too little for this payment. It will be possible once its next premiums are credited.');
+            }
+            throw $e;
+        }
     }
 
     private function get(Transaction $t, $path, $what)
@@ -334,6 +377,9 @@ class Insurance
         $isNew = !$id;
         $id = $id ?: Money::random(20);
         foreach ($newDocuments as $i => $d) {
+            if (!isset($d['file']) && isset($d['storagePath'])) {
+                continue;   // F11 phase 2: a file the partner uploaded from the Store panel
+            }
             $newDocuments[$i] = ['name' => $d['name'], 'storagePath' => Storage::upload($d['file'],
                 'financial_resources/insurance_products/' . $id . '/' . (int)floor(microtime(true) * 1000) . '-' . $i . '-' . Storage::safeName($d['fileName'] ?? $d['name']))];
         }
@@ -455,7 +501,9 @@ class Insurance
             throw new FinanceException('invalid', 'Enter the policy number (at most 100 characters).');
         }
         $brokerage = $this->brokerageSetting($policyId);   // F8: read before the transaction
-        return $this->db->transaction(function (Transaction $t) use ($policyId, $policyNumber, $documents, $brokerage) {
+        $pol = $this->db->get('insurance_policies/' . $policyId);
+        $partner = $pol ? $this->panelPartner((string)($pol['data']['productId'] ?? '')) : null;   // F11 phase 2
+        return $this->db->transaction(function (Transaction $t) use ($policyId, $policyNumber, $documents, $brokerage, $partner) {
             $p = $this->get($t, 'insurance_policies/' . $policyId, 'policy');
             self::state($p, ['pending_activation'], 'policy');
             if (!empty($p['demo'])) {
@@ -467,6 +515,11 @@ class Insurance
             }
             // F8: planned (read) before any write of this transaction.
             $pct = isset($p['brokeragePercent']) && is_numeric($p['brokeragePercent']) ? (float)$p['brokeragePercent'] : $brokerage;
+            if ($partner) {
+                // F11 phase 2: the partner's own commission, else the region's brokerage, else none; its share goes to its wallet
+                $pct = isset($partner[1]['commissionPercent']) && is_numeric($partner[1]['commissionPercent']) ? (float)$partner[1]['commissionPercent'] : ($brokerage ?? 0.0);
+                $p['partnerId'] = $partner[0];
+            }
             $share = $pct !== null ? $this->planInsurerShare($t, $p + ['brokeragePercent' => $pct], (int)($first['data']['amount'] ?? 0), $policyId) : null;
             $start = self::date($p['coverStart'] ?? null) ?: self::now();
             $end = self::date($p['coverEnd'] ?? null);
@@ -486,10 +539,14 @@ class Insurance
                 }
                 $t->create('insurance_premiums/' . $policyId . '_' . $n, ['id' => $policyId . '_' . $n, 'userId' => $p['userId'] ?? '', 'policyId' => $policyId,
                     'amount' => $amount, 'currency' => $p['currency'] ?? '', 'dueDate' => $due, 'status' => 'upcoming',
-                    'createdAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()]);
+                    'createdAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()]
+                    + ($partner ? ['partnerId' => $partner[0], 'partnerSettled' => false] : []));   // F11 phase 2: credited hourly once paid
                 $next = $next ?: $due;
             }
-            $changes = ['status' => 'active', 'policyNumber' => $policyNumber, 'coverStart' => $start,
+            if ($partner) {
+                $changes['partnerId'] = $partner[0];
+            }
+            $changes = ($changes ?? []) + ['status' => 'active', 'policyNumber' => $policyNumber, 'coverStart' => $start,
                 'documents' => array_merge(array_values((array)($p['documents'] ?? [])), $documents),
                 'nextPremiumDue' => $next, 'activatedAt' => Value::serverTimestamp(), 'activatedBy' => $this->admin(), 'updatedAt' => Value::serverTimestamp()];
             // F8: the brokerage is fixed on the policy now; the insurer's share of the first premium is set aside.
@@ -517,7 +574,7 @@ class Insurance
             $txId = $first['data']['txId'] ?? '';
             $reversal = [];
             if ($txId !== '') {
-                $reversal = $this->ledger->reverse($t, $txId, Auth::id(), 'Insurance policy refused: ' . $reason);
+                $reversal = $this->ledger->reverse($t, $txId, $this->actorId(), 'Insurance policy refused: ' . $reason);
             }
             $t->update('insurance_policies/' . $policyId, ['status' => 'rejected', 'reason' => $reason, 'updatedAt' => Value::serverTimestamp()]);
             if ($first && $reversal) {
@@ -641,12 +698,16 @@ class Insurance
         if ($state === null) {
             $state = Ledger::newState();
         }
-        $plan = $this->ledger->plan($t, $state, 'insurance_insurer_share', $cur, Ledger::platformId($cur), Ledger::insurancePayableId($cur), $insurer, 0,
+        // F11 phase 2: a Partner Panel insurer is paid into its own wallet (partner_{id}_{CUR}); the others as F8
+        $partnerId = (string)($p['partnerId'] ?? '');
+        $plan = $this->ledger->plan($t, $state, $partnerId !== '' ? 'partner_insurance_share' : 'insurance_insurer_share', $cur, Ledger::platformId($cur),
+            $partnerId !== '' ? Partners::accountId($partnerId, $cur) : Ledger::insurancePayableId($cur), $insurer, 0,
             [$p['userId'] ?? ''], ['kind' => 'insurance_policies', 'id' => $policyId],
-            'Insurer\'s share of the premium (Spideli brokerage ' . (float)$p['brokeragePercent'] . ' %: ' . $brokerage . '): ' . ($p['productName'] ?? ''));
+            'Insurer\'s share of the premium (Spideli ' . ($partnerId !== '' ? 'commission ' : 'brokerage ') . (float)$p['brokeragePercent'] . ' %: ' . $brokerage . '): ' . ($p['productName'] ?? ''));
         $ledger = $this->ledger;
-        return function (Transaction $t) use ($ledger, &$state, $plan) {
-            return $ledger->write($t, $state, $plan, Auth::id() ?: 'job')['txId'];
+        $actor = $this->actorId();
+        return function (Transaction $t) use ($ledger, &$state, $plan, $actor) {
+            return $ledger->write($t, $state, $plan, $actor ?: 'job')['txId'];
         };
     }
 
@@ -684,7 +745,7 @@ class Insurance
                 $plan = $this->ledger->plan($t, $state, 'insurance_premium', $cur, $wallet, Ledger::platformId($cur), $amount, 0,
                     [$uid], ['kind' => 'insurance_policies', 'id' => $policyId], 'Insurance auto-renewal: ' . ($p['productName'] ?? ''));
                 $share = $this->planInsurerShare($t, $p, $amount, $policyId, $state);   // F8
-                $tx = $this->ledger->write($t, $state, $plan, Auth::id() ?: 'job');   // createdBy admin:job when the daily job runs it
+                $tx = $this->ledger->write($t, $state, $plan, $this->actorId() ?: 'job');   // createdBy admin:job when the daily job runs it
                 $changes = self::renewed($p, $amount);
                 if ($share) {
                     $changes['lastInsurerShareTxId'] = $share($t);
@@ -754,9 +815,14 @@ class Insurance
                 $uid = $p['userId'] ?? '';
                 $wallet = $this->ledger->walletIdFor($t, $uid, $cur);
                 $state = Ledger::newState();
-                $plan = $this->ledger->plan($t, $state, 'manual_adjustment', $cur, Ledger::platformId($cur), $wallet, $refund, 0,
-                    [$uid], ['kind' => 'insurance_policies', 'id' => $policyId], 'Insurance cancelled, refund: ' . ($p['productName'] ?? ''));
-                $txId = $this->ledger->write($t, $state, $plan, Auth::id())['txId'];
+                // F11 phase 2: a Partner Panel policy is refunded from the partner's wallet (Spideli keeps its commission)
+                $pid = (string)($p['partnerId'] ?? '');
+                $plan = $this->partnerFunds(function () use ($t, &$state, $pid, $cur, $wallet, $refund, $uid, $policyId, $p) {
+                    return $this->ledger->plan($t, $state, $pid !== '' ? 'partner_insurance_refund' : 'manual_adjustment', $cur,
+                        $pid !== '' ? Partners::accountId($pid, $cur) : Ledger::platformId($cur), $wallet, $refund, 0,
+                        [$uid], ['kind' => 'insurance_policies', 'id' => $policyId], 'Insurance cancelled, refund: ' . ($p['productName'] ?? ''));
+                });
+                $txId = $this->ledger->write($t, $state, $plan, $this->actorId())['txId'];
             }
             $t->update('insurance_policies/' . $policyId, ['status' => 'cancelled', 'cancelledAt' => Value::serverTimestamp(), 'refundAmount' => $refund,
                 'refundTxId' => $txId, 'nextPremiumDue' => null, 'updatedAt' => Value::serverTimestamp()]);
@@ -788,6 +854,9 @@ class Insurance
             if (!empty($c['demo'])) {
                 throw new FinanceException('demo', 'Demo records are never changed.');
             }
+            // F11 phase 2: the claim of a Partner Panel policy is paid from the partner's wallet
+            $pol = $action === 'pay' && !empty($c['policyId']) ? $t->get('insurance_policies/' . $c['policyId']) : null;
+            $claimPartner = (string)($pol['data']['partnerId'] ?? '');
             $cur = $c['currency'] ?? '';
             $uid = $c['userId'] ?? '';
             $changes = ['updatedAt' => Value::serverTimestamp()];
@@ -813,9 +882,12 @@ class Insurance
                     $amount = (int)($c['approvedAmount'] ?? 0);
                     $wallet = $this->ledger->walletIdFor($t, $uid, $cur);
                     $state = Ledger::newState();
-                    $plan = $this->ledger->plan($t, $state, 'insurance_claim_payout', $cur, Ledger::platformId($cur), $wallet, $amount, 0,
-                        [$uid], ['kind' => 'insurance_claims', 'id' => $claimId], 'Insurance claim: ' . ($c['productName'] ?? ''));
-                    $tx = $this->ledger->write($t, $state, $plan, Auth::id());
+                    $plan = $this->partnerFunds(function () use ($t, &$state, $cur, $claimPartner, $wallet, $amount, $uid, $claimId, $c) {
+                        return $this->ledger->plan($t, $state, 'insurance_claim_payout', $cur,
+                            $claimPartner !== '' ? Partners::accountId($claimPartner, $cur) : Ledger::platformId($cur), $wallet, $amount, 0,
+                            [$uid], ['kind' => 'insurance_claims', 'id' => $claimId], 'Insurance claim: ' . ($c['productName'] ?? ''));
+                    });
+                    $tx = $this->ledger->write($t, $state, $plan, $this->actorId());
                     $changes += ['status' => 'paid', 'paidAmount' => $amount, 'paidAt' => Value::serverTimestamp(), 'txId' => $tx['txId'], 'reference' => $tx['reference'],
                         'insurerReference' => trim((string)$text) ?: ($c['insurerReference'] ?? '')];
                     $event += ['type' => 'paid', 'message' => '', 'amount' => $amount];
@@ -830,6 +902,35 @@ class Insurance
             Audit::add($t, 'insurance.claim_' . $action, 'insurance_claims', $claimId, ['status' => $c['status']],
                 array_intersect_key($changes, array_flip(['status', 'approvedAmount', 'paidAmount', 'txId'])), in_array($action, ['info', 'reject'], true) ? $text : '');
             return array_merge($c, $changes);
+        });
+    }
+
+    /* ================================================ F11 phase 2: partner premiums */
+
+    /**
+     * Credits the partner its share of a later premium (_2, _3, ...) the customer paid in the app: platform -> partner_{id}_{CUR}
+     * at the policy's commission; the premium is marked settled. Returns the txId, or null when there is nothing to do (not
+     * paid yet, already settled, the payment not a posted insurance premium).
+     */
+    public function settlePartnerPremium($premiumId)
+    {
+        return $this->db->transaction(function (Transaction $t) use ($premiumId) {
+            $pr = $t->get('insurance_premiums/' . $premiumId);
+            $d = $pr['data'] ?? [];
+            if (!$pr || ($d['partnerSettled'] ?? true) !== false || ($d['status'] ?? '') !== 'paid' || empty($d['txId']) || empty($d['partnerId'])) {
+                return null;
+            }
+            $tx = $t->get('ledger_transactions/' . $d['txId']);
+            if (!$tx || ($tx['data']['type'] ?? '') !== 'insurance_premium' || ($tx['data']['status'] ?? '') !== 'posted') {
+                return null;
+            }
+            $pol = $this->get($t, 'insurance_policies/' . ($d['policyId'] ?? ''), 'policy');
+            $paid = (int)($tx['data']['lines'][0]['amount'] ?? $d['amount'] ?? 0);
+            $share = $this->planInsurerShare($t, $pol + ['partnerId' => $d['partnerId'], 'brokeragePercent' => $pol['brokeragePercent'] ?? 0], $paid, $pol['id']);
+            $txId = $share ? $share($t) : '';
+            $t->update('insurance_premiums/' . $premiumId, ['partnerSettled' => true, 'partnerShareTxId' => $txId, 'updatedAt' => Value::serverTimestamp()]);
+            Audit::add($t, 'job.partner_premium_share', 'insurance_premiums', $premiumId, ['partnerSettled' => false], ['partnerSettled' => true, 'txId' => $txId]);
+            return $txId ?: null;
         });
     }
 }

@@ -12,16 +12,20 @@ use Illuminate\Support\Facades\Auth;
  */
 class Audit
 {
+    /** F11 phase 2: who acts when it is not a signed-in admin (a partner of the Store panel): [id, email, role]. */
+    public static $actor = null;
+
     public static function entry($action, $collection, $docId, $before, $after, $reason = '')
     {
         $user = Auth::user();
         $role = $user ? Role::find($user->role_id) : null;
         $request = request();
+        $other = !$user && is_array(self::$actor) ? self::$actor : null;
 
         return [
-            'adminId' => $user ? (string)$user->id : '',
-            'adminEmail' => $user ? (string)$user->email : '',
-            'role' => $role ? (string)$role->role_name : '',
+            'adminId' => $user ? (string)$user->id : ($other ? (string)$other['id'] : ''),
+            'adminEmail' => $user ? (string)$user->email : ($other ? (string)$other['email'] : ''),
+            'role' => $role ? (string)$role->role_name : ($other ? (string)$other['role'] : ''),
             'action' => $action,
             'collection' => $collection,
             'docId' => (string)$docId,

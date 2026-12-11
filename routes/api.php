@@ -24,3 +24,9 @@ Route::post('/push', [App\Http\Controllers\PushRelayController::class, 'send'])
     ->withoutMiddleware('throttle:api')
     ->middleware('throttle:push-relay')
     ->name('push.relay');
+
+/* F11 phase 2: the Partner Panel (Store panel) asks the Finance engine; signed with the shared service account key. */
+Route::post('/partner-bridge', [App\Http\Controllers\PartnerBridgeController::class, 'handle'])
+    ->withoutMiddleware('throttle:api')
+    ->middleware('throttle:600,1')
+    ->name('partner.bridge');

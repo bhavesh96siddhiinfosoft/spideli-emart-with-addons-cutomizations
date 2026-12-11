@@ -68,6 +68,7 @@
                         <form method="POST" action="{{ route('finance.insurance.claims.action', [$id, 'pay']) }}" class="d-flex mb-3" onsubmit="return confirm('{{ __('Pay the approved amount to the customer\'s Finance wallet?') }}')">@csrf
                             <input type="text" name="reason" class="form-control mr-2" placeholder="{{ __('Insurer payment reference (optional)') }}">
                             <button class="btn btn-success text-nowrap">{{ __('Pay') }} {{ Money::format((int)($c['approvedAmount'] ?? 0), $cur) }} {{ __('to the wallet') }}</button></form>
+                        @if (!empty($policy['partnerId']))<p class="finance-help" id="claim_partner_note">{{ __('This insurer works in the Partner Panel: the payout comes from its wallet and is refused when the wallet holds too little. The partner usually decides the claim.') }}</p>@endif
                     @endif
                     @if ($status !== 'approved')
                         <form method="POST" action="{{ route('finance.insurance.claims.action', [$id, 'reject']) }}" class="d-flex" onsubmit="return confirm('{{ __('Reject this claim?') }}')">@csrf
