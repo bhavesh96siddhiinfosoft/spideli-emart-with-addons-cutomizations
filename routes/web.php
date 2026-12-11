@@ -891,6 +891,10 @@ Route::middleware(['permission:carpool-rides,cp.rides'])->group(function () {
     Route::get('/carpool/parcel-requests/view/{id}', [App\Http\Controllers\CarpoolRequestController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.requests.show');
     // Carpool > Parcel item types (user, 10 Dec): the admin's own item types with icon, unit and price limits per region
     Route::get('/carpool/item-types', [App\Http\Controllers\CarpoolItemTypeController::class, 'index'])->name('cp.items');
+    // Carpool's own vehicle catalogue (user, 11 Dec, D30: as Poolmate; the other sections keep Vehicle Type / Car Make / Car Model)
+    Route::get('/carpool/vehicle-types', [App\Http\Controllers\CarpoolCatalogueController::class, 'index'])->defaults('kind', 'types')->name('cp.vtypes');
+    Route::get('/carpool/vehicle-brands', [App\Http\Controllers\CarpoolCatalogueController::class, 'index'])->defaults('kind', 'brands')->name('cp.brands');
+    Route::get('/carpool/vehicle-models', [App\Http\Controllers\CarpoolCatalogueController::class, 'index'])->defaults('kind', 'models')->name('cp.models');
 });
 Route::middleware(['permission:carpool-rides,cp.rides.edit'])->group(function () {
     Route::post('/carpool/rides/{id}/cancel', [App\Http\Controllers\CarpoolRideController::class, 'cancel'])->name('cp.rides.cancel');
@@ -906,6 +910,30 @@ Route::middleware(['permission:carpool-rides,cp.rides.edit'])->group(function ()
     Route::post('/carpool/item-types/{id}', [App\Http\Controllers\CarpoolItemTypeController::class, 'update'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.items.update');
     Route::post('/carpool/item-types/{id}/toggle', [App\Http\Controllers\CarpoolItemTypeController::class, 'toggle'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.items.toggle');
     Route::post('/carpool/item-types/{id}/delete', [App\Http\Controllers\CarpoolItemTypeController::class, 'destroy'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.items.delete');
+    Route::get('/carpool/vehicle-types/create', [App\Http\Controllers\CarpoolCatalogueController::class, 'create'])->defaults('kind', 'types')->name('cp.vtypes.create');
+    Route::post('/carpool/vehicle-types', [App\Http\Controllers\CarpoolCatalogueController::class, 'store'])->defaults('kind', 'types')->name('cp.vtypes.store');
+    Route::post('/carpool/vehicle-types/copy', [App\Http\Controllers\CarpoolCatalogueController::class, 'copy'])->defaults('kind', 'types')->name('cp.vtypes.copy');
+    Route::post('/carpool/vehicle-types/delete-selected', [App\Http\Controllers\CarpoolCatalogueController::class, 'destroy'])->defaults('kind', 'types')->name('cp.vtypes.deleteMany');
+    Route::get('/carpool/vehicle-types/edit/{id}', [App\Http\Controllers\CarpoolCatalogueController::class, 'edit'])->defaults('kind', 'types')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.vtypes.edit');
+    Route::post('/carpool/vehicle-types/{id}', [App\Http\Controllers\CarpoolCatalogueController::class, 'update'])->defaults('kind', 'types')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.vtypes.update');
+    Route::post('/carpool/vehicle-types/{id}/toggle', [App\Http\Controllers\CarpoolCatalogueController::class, 'toggle'])->defaults('kind', 'types')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.vtypes.toggle');
+    Route::post('/carpool/vehicle-types/{id}/delete', [App\Http\Controllers\CarpoolCatalogueController::class, 'destroy'])->defaults('kind', 'types')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.vtypes.delete');
+    Route::get('/carpool/vehicle-brands/create', [App\Http\Controllers\CarpoolCatalogueController::class, 'create'])->defaults('kind', 'brands')->name('cp.brands.create');
+    Route::post('/carpool/vehicle-brands', [App\Http\Controllers\CarpoolCatalogueController::class, 'store'])->defaults('kind', 'brands')->name('cp.brands.store');
+    Route::post('/carpool/vehicle-brands/copy', [App\Http\Controllers\CarpoolCatalogueController::class, 'copy'])->defaults('kind', 'brands')->name('cp.brands.copy');
+    Route::post('/carpool/vehicle-brands/delete-selected', [App\Http\Controllers\CarpoolCatalogueController::class, 'destroy'])->defaults('kind', 'brands')->name('cp.brands.deleteMany');
+    Route::get('/carpool/vehicle-brands/edit/{id}', [App\Http\Controllers\CarpoolCatalogueController::class, 'edit'])->defaults('kind', 'brands')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.brands.edit');
+    Route::post('/carpool/vehicle-brands/{id}', [App\Http\Controllers\CarpoolCatalogueController::class, 'update'])->defaults('kind', 'brands')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.brands.update');
+    Route::post('/carpool/vehicle-brands/{id}/toggle', [App\Http\Controllers\CarpoolCatalogueController::class, 'toggle'])->defaults('kind', 'brands')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.brands.toggle');
+    Route::post('/carpool/vehicle-brands/{id}/delete', [App\Http\Controllers\CarpoolCatalogueController::class, 'destroy'])->defaults('kind', 'brands')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.brands.delete');
+    Route::get('/carpool/vehicle-models/create', [App\Http\Controllers\CarpoolCatalogueController::class, 'create'])->defaults('kind', 'models')->name('cp.models.create');
+    Route::post('/carpool/vehicle-models', [App\Http\Controllers\CarpoolCatalogueController::class, 'store'])->defaults('kind', 'models')->name('cp.models.store');
+    Route::post('/carpool/vehicle-models/copy', [App\Http\Controllers\CarpoolCatalogueController::class, 'copy'])->defaults('kind', 'models')->name('cp.models.copy');
+    Route::post('/carpool/vehicle-models/delete-selected', [App\Http\Controllers\CarpoolCatalogueController::class, 'destroy'])->defaults('kind', 'models')->name('cp.models.deleteMany');
+    Route::get('/carpool/vehicle-models/edit/{id}', [App\Http\Controllers\CarpoolCatalogueController::class, 'edit'])->defaults('kind', 'models')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.models.edit');
+    Route::post('/carpool/vehicle-models/{id}', [App\Http\Controllers\CarpoolCatalogueController::class, 'update'])->defaults('kind', 'models')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.models.update');
+    Route::post('/carpool/vehicle-models/{id}/toggle', [App\Http\Controllers\CarpoolCatalogueController::class, 'toggle'])->defaults('kind', 'models')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.models.toggle');
+    Route::post('/carpool/vehicle-models/{id}/delete', [App\Http\Controllers\CarpoolCatalogueController::class, 'destroy'])->defaults('kind', 'models')->where('id', '[A-Za-z0-9_-]{1,128}')->name('cp.models.delete');
     Route::post('/carpool/reviews/{id}/remove', [App\Http\Controllers\CarpoolController::class, 'deleteReview'])->name('cp.reviews.delete');
 });
 

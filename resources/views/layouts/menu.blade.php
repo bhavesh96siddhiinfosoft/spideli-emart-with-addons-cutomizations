@@ -214,12 +214,13 @@ $service_type = @$_COOKIE['service_type'];
              Real Estate (user, 8 Dec): a Real Estate section shows these same menus
              too; its owners are these owners with a Real Estate section in their
              Section / Service details, and the lists follow the chosen section. --}}
-        @if (
+        {{-- Carpool (user, 11 Dec, D31): no owners lists in the Carpool section; its Company routes / Handovers (OF3 c) are under
+             CARPOOL MANAGEMENT there, and no longer in this block elsewhere. --}}
+        @if ($service_type != "carpool-service" && (
             in_array('owners', $role_has_permission) ||
             in_array('approve_owners', $role_has_permission) ||
-            in_array('pending_owners', $role_has_permission) ||
-            in_array('company-routes', $role_has_permission)
-            )
+            in_array('pending_owners', $role_has_permission)
+            ))
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.company_owners_management') }}</span></li>
 
             @if (in_array('owners', $role_has_permission))
@@ -243,19 +244,6 @@ $service_type = @$_COOKIE['service_type'];
                 </a>
             </li>
             @endif
-            {{-- Carpool OF3 c (user, 9 Dec): routes between delivery companies, and the orders handed over --}}
-            @if (in_array('company-routes', $role_has_permission))
-            <li><a class="waves-effect waves-dark" href="{!! route('company.routes') !!}" aria-expanded="false">
-                    <i class="ri-route-fill"></i>
-                    <span class="hide-menu">{{ trans('lang.cr_routes') }}</span>
-                </a>
-            </li>
-            <li><a class="waves-effect waves-dark" href="{!! route('company.handovers') !!}" aria-expanded="false">
-                    <i class="ri-exchange-box-fill"></i>
-                    <span class="hide-menu">{{ trans('lang.cr_handovers') }}</span>
-                </a>
-            </li>
-            @endif
 
         @endif
 
@@ -266,9 +254,7 @@ $service_type = @$_COOKIE['service_type'];
         @if($service_type == "carpool-service")
         @if (
             in_array('carpool-rides', $role_has_permission) ||
-            in_array('cab-vehicle-type', $role_has_permission) ||
-            in_array('make', $role_has_permission) ||
-            in_array('model', $role_has_permission) ||
+            in_array('company-routes', $role_has_permission) ||
             in_array('sos-rides', $role_has_permission) ||
             in_array('complaints', $role_has_permission)
         )
@@ -292,24 +278,34 @@ $service_type = @$_COOKIE['service_type'];
             </a>
         </li>
         @endif
-        @if (in_array('cab-vehicle-type', $role_has_permission))
-        <li><a class="waves-effect waves-dark" href="{!! route('vehicleType') !!}" aria-expanded="false">
+        {{-- Carpool's own vehicle catalogue (user, 11 Dec, D30: as Poolmate), not the other sections' Vehicle Type / Make / Model --}}
+        @if (in_array('carpool-rides', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('cp.vtypes') !!}" aria-expanded="false">
                 <i class="ri-caravan-fill"></i>
-                <span class="hide-menu">{{ trans('lang.vehicle_type') }}</span>
+                <span class="hide-menu">{{ trans('lang.cp_vtypes') }}</span>
             </a>
         </li>
-        @endif
-        @if (in_array('make', $role_has_permission))
-        <li><a class="waves-effect waves-dark" href="{!! route('carMake') !!}" aria-expanded="false">
+        <li><a class="waves-effect waves-dark" href="{!! route('cp.brands') !!}" aria-expanded="false">
                 <i class="ri-car-fill"></i>
-                <span class="hide-menu">{{ trans('lang.make') }}</span>
+                <span class="hide-menu">{{ trans('lang.cp_brands') }}</span>
+            </a>
+        </li>
+        <li><a class="waves-effect waves-dark" href="{!! route('cp.models') !!}" aria-expanded="false">
+                <i class="ri-roadster-fill"></i>
+                <span class="hide-menu">{{ trans('lang.cp_models') }}</span>
             </a>
         </li>
         @endif
-        @if (in_array('model', $role_has_permission))
-        <li><a class="waves-effect waves-dark" href="{!! route('carModel') !!}" aria-expanded="false">
-                <i class="ri-roadster-fill"></i>
-                <span class="hide-menu">{{ trans('lang.model') }}</span>
+        {{-- Carpool OF3 c (user, 9 Dec; moved here 11 Dec, D31): routes between delivery companies, and the orders handed over --}}
+        @if (in_array('company-routes', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('company.routes') !!}" aria-expanded="false">
+                <i class="ri-route-fill"></i>
+                <span class="hide-menu">{{ trans('lang.cr_routes') }}</span>
+            </a>
+        </li>
+        <li><a class="waves-effect waves-dark" href="{!! route('company.handovers') !!}" aria-expanded="false">
+                <i class="ri-exchange-box-fill"></i>
+                <span class="hide-menu">{{ trans('lang.cr_handovers') }}</span>
             </a>
         </li>
         @endif

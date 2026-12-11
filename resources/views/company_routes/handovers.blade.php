@@ -7,11 +7,16 @@
 <div class="page-wrapper">
     @include('company_routes._top', ['pageTitle' => trans('lang.cr_handovers'), 'crumbs' => [trans('lang.cr_routes') => route('company.routes')]])
     <div class="container-fluid">
+        {{-- the panel's list frame (user, 11 Dec, D29: as the Vehicle Make page) --}}
+        @include('carpool._frame_head', ['title' => trans('lang.cr_handovers'), 'count' => count($rows), 'ri' => 'ri-exchange-box-fill', 'countId' => 'cr_ho_count'])
+        <div class="table-list">
         <div class="card border">
-            <div class="card-header border-0">
+            <div class="card-header d-flex justify-content-between align-items-start flex-wrap border-0" style="gap:10px">
+                <div class="card-header-title">
                 <h3 class="text-dark-2 mb-2 h4">{{ trans('lang.cr_handovers') }}</h3>
                 <p class="mb-0 text-dark-2">{{ trans('lang.cr_handovers_help') }}</p>
-                <form method="GET" action="{{ route('company.handovers') }}" class="form-inline mt-3" id="cr_ho_filter">
+                </div>
+                <form method="GET" action="{{ route('company.handovers') }}" class="form-inline card-header-right" id="cr_ho_filter">
                     <select name="status" class="form-control mr-2 mb-2" onchange="this.form.submit()">
                         <option value="">{{ trans('lang.status') }}: {{ trans('lang.all') }}</option>
                         @foreach (CR::STATUSES as $s)<option value="{{ $s }}" {{ $status === $s ? 'selected' : '' }}>{{ trans('lang.cr_status_' . $s) }}</option>@endforeach
@@ -19,6 +24,7 @@
                 </form>
             </div>
             <div class="card-body">@include('company_routes._handovers_table', ['rows' => $rows, 'owners' => $owners, 'routes' => $routes, 'showRoute' => true])</div>
+        </div>
         </div>
     </div>
 </div>

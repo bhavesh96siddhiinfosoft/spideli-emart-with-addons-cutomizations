@@ -6,11 +6,16 @@
 <div class="page-wrapper">
     @include('company_routes._top', ['pageTitle' => trans('lang.cr_routes')])
     <div class="container-fluid">
+        {{-- the panel's list frame (user, 11 Dec, D29: as the Vehicle Make page) --}}
+        @include('carpool._frame_head', ['title' => trans('lang.cr_routes'), 'count' => count($rows), 'ri' => 'ri-route-fill', 'countId' => 'cr_routes_count'])
+        <div class="table-list">
         <div class="card border">
-            <div class="card-header border-0">
+            <div class="card-header d-flex justify-content-between align-items-start flex-wrap border-0" style="gap:10px">
+                <div class="card-header-title">
                 <h3 class="text-dark-2 mb-2 h4">{{ trans('lang.cr_routes') }}</h3>
                 <p class="mb-0 text-dark-2">{{ trans('lang.cr_routes_help') }}</p>
-                <form method="GET" action="{{ route('company.routes') }}" class="form-inline mt-3" id="cr_filter">
+                </div>
+                <form method="GET" action="{{ route('company.routes') }}" class="form-inline card-header-right" id="cr_filter">
                     <select name="status" class="form-control mr-2 mb-2" onchange="this.form.submit()">
                         <option value="">{{ trans('lang.status') }}: {{ trans('lang.all') }}</option>
                         @foreach (CR::ROUTE_STATUSES as $s)<option value="{{ $s }}" {{ $status === $s ? 'selected' : '' }}>{{ trans('lang.cr_rstatus_' . $s) }}</option>@endforeach
@@ -19,7 +24,7 @@
                 </form>
             </div>
             <div class="card-body">
-                <div class="table-responsive">
+                <div class="table-responsive m-t-10">
                     <table class="display nowrap table table-hover table-striped table-bordered event-datatable" width="100%" id="cr_routes" data-empty="{{ trans('lang.cr_no_routes') }}">
                         <thead><tr><th>{{ trans('lang.cr_route') }}</th><th>{{ trans('lang.cr_departure') }}</th><th>{{ trans('lang.cr_company') }}</th><th>{{ trans('lang.cr_room') }}</th><th>{{ trans('lang.cr_price_per_kg') }}</th><th>{{ trans('lang.cr_handovers') }}</th><th>{{ trans('lang.status') }}</th></tr></thead>
                         <tbody>
@@ -39,6 +44,7 @@
                     </table>
                 </div>
             </div>
+        </div>
         </div>
     </div>
 </div>
