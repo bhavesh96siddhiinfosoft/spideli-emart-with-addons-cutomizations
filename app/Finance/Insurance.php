@@ -141,7 +141,11 @@ class Insurance
 
     /* ========================================================== partners */
 
-    public function savePartner($id, array $in)
+    /**
+     * F11: the partner list holds the three kinds of partner (Partners::TYPES); $allowedRegions = the finance regions an
+     * admin may choose (id => name), null = do not change the regions.
+     */
+    public function savePartner($id, array $in, array $allowedRegions = null)
     {
         $p = [
             'name' => trim((string)($in['name'] ?? '')),
@@ -152,10 +156,28 @@ class Insurance
         if ($p['name'] === '') {
             throw new FinanceException('invalid', 'The partner needs a name.');
         }
+        $type = (string)($in['type'] ?? 'insurance');
+        if (!in_array($type, Partners::TYPES, true)) {
+            throw new FinanceException('invalid', 'Choose the kind of partner.');
+        }
+        $p['type'] = $type;
+        if ($allowedRegions !== null) {
+            $p['regionIds'] = array_values(array_intersect(array_map('strval', (array)($in['regionIds'] ?? [])), array_keys($allowedRegions)));
+        }
+        $pct = trim(str_replace(',', '.', (string)($in['commissionPercent'] ?? '')));
+        if ($pct !== '' && (!is_numeric($pct) || (float)$pct < 0 || (float)$pct > 100)) {
+            throw new FinanceException('invalid', 'The commission is a percentage from 0 to 100 (blank = the general one).');
+        }
+        $p['commissionPercent'] = $pct === '' ? null : round((float)$pct, 2);
         $isNew = !$id;
         $id = $id ?: Money::random(20);
-        return $this->db->transaction(function (Transaction $t) use ($id, $isNew, $p) {
+        return $this->db->transaction(function (Transaction $t) use ($id, $isNew, $p, $allowedRegions) {
             $before = $isNew ? null : $this->get($t, 'insurance_partners/' . $id, 'partner');
+            if ($allowedRegions !== null && $before) {
+                // F11: the regions this admin cannot see stay as they are
+                $kept = array_diff(array_map('strval', (array)($before['regionIds'] ?? [])), array_keys($allowedRegions));
+                $p['regionIds'] = array_values(array_unique(array_merge($kept, $p['regionIds'])));
+            }
             if ($isNew) {
                 $t->create('insurance_partners/' . $id, $p + ['createdAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp()]);
             } else {

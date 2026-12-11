@@ -1347,9 +1347,13 @@ Route::middleware(['permission:finance-kyc,finance.kyc.decide'])->group(function
 });
 Route::middleware(['permission:finance-payments,finance.payments'])->group(function () {
     Route::get('finance/payments', [App\Http\Controllers\FinanceDeskController::class, 'payments'])->name('finance.payments');
+    // F11: the partners' withdrawal requests (Partner Panel)
+    Route::get('finance/partner-withdrawals', [App\Http\Controllers\FinanceInsuranceController::class, 'partnerWithdrawals'])->name('finance.partner_withdrawals');
     Route::get('finance/payments/{kind}/{id}', [App\Http\Controllers\FinanceDeskController::class, 'paymentShow'])->name('finance.payments.show')->where('kind', 'withdrawals|transfers|bills|receipts');
 });
 Route::middleware(['permission:finance-payments,finance.payments.process'])->group(function () {
+    Route::post('finance/partner-withdrawals/{wid}/{action}', [App\Http\Controllers\FinanceInsuranceController::class, 'partnerWithdrawalAction'])->name('finance.partner_withdrawals.action')
+        ->where(['wid' => '[A-Za-z0-9_-]+', 'action' => 'pay|reject']);   // F11
     Route::post('finance/payments/{kind}/{id}/{action}', [App\Http\Controllers\FinanceDeskController::class, 'paymentAction'])->name('finance.payments.action')->where('kind', 'withdrawals|transfers|bills|receipts');
 });
 
@@ -1399,6 +1403,8 @@ Route::middleware(['permission:finance-investments,finance.investments.manage'])
 Route::middleware(['permission:finance-insurance,finance.insurance'])->group(function () {
     Route::get('finance/insurance', [App\Http\Controllers\FinanceInsuranceController::class, 'index'])->name('finance.insurance');
     Route::get('finance/insurance/partners', [App\Http\Controllers\FinanceInsuranceController::class, 'partners'])->name('finance.insurance.partners');
+    // F11: the Partner Panel's companies (insurance, finance, project management)
+    Route::get('finance/insurance/partners/{id}', [App\Http\Controllers\FinanceInsuranceController::class, 'partner'])->name('finance.insurance.partners.show')->where('id', '[A-Za-z0-9_-]+');
     Route::get('finance/insurance/products', [App\Http\Controllers\FinanceInsuranceController::class, 'products'])->name('finance.insurance.products');
     Route::get('finance/insurance/quotes/{id}', [App\Http\Controllers\FinanceInsuranceController::class, 'quote'])->name('finance.insurance.quotes.show');
     Route::get('finance/insurance/policies/{id}', [App\Http\Controllers\FinanceInsuranceController::class, 'policy'])->name('finance.insurance.policies.show');
@@ -1409,6 +1415,8 @@ Route::middleware(['permission:finance-insurance,finance.insurance'])->group(fun
 });
 Route::middleware(['permission:finance-insurance,finance.insurance.manage'])->group(function () {
     Route::post('finance/insurance/partners', [App\Http\Controllers\FinanceInsuranceController::class, 'partnerSave'])->name('finance.insurance.partners.save');
+    Route::post('finance/insurance/partners/{id}/{action}', [App\Http\Controllers\FinanceInsuranceController::class, 'partnerAction'])->name('finance.insurance.partners.action')
+        ->where(['id' => '[A-Za-z0-9_-]+', 'action' => 'document|verify|active|commission']);   // F11
     Route::get('finance/insurance/products-new', [App\Http\Controllers\FinanceInsuranceController::class, 'productCreate'])->name('finance.insurance.products.create');
     Route::post('finance/insurance/products-new', [App\Http\Controllers\FinanceInsuranceController::class, 'productSave'])->name('finance.insurance.products.store');
     Route::get('finance/insurance/products/{id}/edit', [App\Http\Controllers\FinanceInsuranceController::class, 'productEdit'])->name('finance.insurance.products.edit');

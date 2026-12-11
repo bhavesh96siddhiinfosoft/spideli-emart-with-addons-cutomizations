@@ -16,6 +16,8 @@
                     <li class="nav-item"><a class="nav-link {{ $kind === $k ? 'active' : '' }}" href="{{ route('finance.payments', ['kind' => $k]) }}">{{ $label }}
                         @if (!empty($counts[$k]))<span class="badge badge-warning ml-1">{{ $counts[$k] }}</span>@endif</a></li>
                 @endforeach
+                {{-- F11: the partners' withdrawals (Partner Panel) have their own page --}}
+                <li class="nav-item"><a class="nav-link" href="{{ route('finance.partner_withdrawals') }}">{{ __('Partner withdrawals') }}</a></li>
             </ul>
         </div>
         <div class="card border mb-4">

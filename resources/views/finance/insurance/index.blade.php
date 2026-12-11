@@ -20,7 +20,7 @@
     <div class="container-fluid">
         <div class="d-flex justify-content-end mb-3">
             <a class="btn btn-outline-primary" href="{{ route('finance.insurance.products') }}"><i class="mdi mdi-shield-check mr-1"></i>{{ __('Products') }}</a>
-            <a class="btn btn-outline-primary ml-2" href="{{ route('finance.insurance.partners') }}"><i class="mdi mdi-domain mr-1"></i>{{ __('Insurers (partners)') }}</a>
+            <a class="btn btn-outline-primary ml-2" href="{{ route('finance.insurance.partners') }}"><i class="mdi mdi-domain mr-1"></i>{{ __('Partners') }}</a>
         </div>
         <ul class="nav nav-tabs mb-3">
             @foreach ($tabs as $k => $label)

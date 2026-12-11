@@ -9,6 +9,7 @@ use App\Finance\Insurance;
 use App\Finance\Locks;
 use App\Finance\Money;
 use App\Finance\Notifier;
+use App\Finance\Partners;
 use App\Finance\Regions;
 use App\Finance\Scope;
 use App\Finance\Storage;
@@ -169,26 +170,136 @@ class FinanceInsuranceController extends Controller
 
     /* ========================================================== partners */
 
+    /**
+     * F11: the partners of the three kinds (insurance, finance, project management): the ones made here (no sign-in) and
+     * the companies that signed up in the Store panel (Partner Panel), with their status. Filters: type, status.
+     */
     public function partners(Request $request)
     {
-        $rows = $this->db()->query('insurance_partners', [], [], 500);
+        $db = $this->db();
+        $rows = $db->query('insurance_partners', [], [], 500);
         usort($rows, function ($a, $b) { return strcasecmp($a['data']['name'] ?? '', $b['data']['name'] ?? ''); });
+        $regionNames = [];
+        foreach ((new Regions($db))->all() as $rid => $r) {
+            $regionNames[$rid] = $r['name'] ?? $rid;
+        }
+        $counts = ['pending' => 0];
+        foreach ($rows as $r) {
+            $s = Partners::status($r['data']);
+            $counts[$s] = ($counts[$s] ?? 0) + 1;
+        }
+        $type = (string)$request->input('type', '');
+        $status = (string)$request->input('status', '');
+        $shown = array_values(array_filter($rows, function ($r) use ($type, $status) {
+            return ($type === '' || Partners::type($r['data']) === $type) && ($status === '' || Partners::status($r['data']) === $status);
+        }));
         $edit = null;
         foreach ($rows as $r) {
             if ($r['id'] === $request->input('edit')) {
                 $edit = $r;
             }
         }
-        return view('finance.insurance.partners', ['rows' => $rows, 'edit' => $edit, 'canManage' => $this->can('finance.insurance.manage')]);
+        $financeRegions = array_map(function ($r) { return $r['name'] ?? ''; }, (new Regions($db))->visible(true));
+        return view('finance.insurance.partners', ['rows' => $shown, 'edit' => $edit, 'canManage' => $this->can('finance.insurance.manage'),
+            'regionNames' => $regionNames, 'financeRegions' => $financeRegions, 'counts' => $counts, 'type' => $type, 'status' => $status, 'total' => count($rows)]);
     }
 
     public function partnerSave(Request $request)
     {
         try {
-            (new Insurance($this->db()))->savePartner((string)$request->input('id') ?: null, $request->all());
+            $financeRegions = array_map(function ($r) { return $r['name'] ?? ''; }, (new Regions($this->db()))->visible(true));
+            (new Insurance($this->db()))->savePartner((string)$request->input('id') ?: null, $request->all(), $financeRegions);
             return redirect()->route('finance.insurance.partners')->with('success', __('Partner saved.'));
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', $this->failure($e));
+        }
+    }
+
+    /** F11: one partner: company, owner and staff, documents, approval, commission, balances, withdrawals. */
+    public function partner($id)
+    {
+        $db = $this->db();
+        $partners = new Partners($db);
+        $p = $partners->get($id);
+        abort_unless($p, 404);
+        $regionNames = [];
+        foreach ((new Regions($db))->all() as $rid => $r) {
+            $regionNames[$rid] = $r['name'] ?? $rid;
+        }
+        $accounts = [];
+        foreach ($db->query('users', [['partnerId', '==', $id]], [], 500) as $u) {
+            if (in_array($u['data']['role'] ?? '', ['partner', 'partner_staff'], true)) {
+                $accounts[$u['id']] = $u['data'];
+            }
+        }
+        uasort($accounts, function ($a, $b) { return (($a['role'] ?? '') === 'partner' ? 0 : 1) <=> (($b['role'] ?? '') === 'partner' ? 0 : 1); });
+        return view('finance.insurance.partner', ['p' => $p, 'id' => $id, 'status' => Partners::status($p), 'docs' => Partners::documents($p),
+            'accounts' => $accounts, 'regionNames' => $regionNames, 'balances' => $partners->balances($id),
+            'withdrawals' => $partners->withdrawals(null, $id), 'canManage' => $this->can('finance.insurance.manage')]);
+    }
+
+    /** F11: the partner actions: document (approve|refuse), verify (approve|refuse|reset), active (on|off), commission. */
+    public function partnerAction(Request $request, $id, $action)
+    {
+        $partners = new Partners($this->db());
+        try {
+            switch ($action) {
+                case 'document':
+                    $partners->reviewDocument($id, (string)$request->input('key'), (string)$request->input('decision'), (string)$request->input('reason'));
+                    $msg = __('Document saved.');
+                    break;
+                case 'verify':
+                    $s = $partners->verify($id, (string)$request->input('decision'), (string)$request->input('reason'));
+                    $msg = ['approved' => __('Partner approved: it can now work in the Partner Panel.'), 'refused' => __('Partner refused.'), 'pending' => __('Partner set back to pending.')][$s];
+                    break;
+                case 'active':
+                    $on = $request->input('value') === '1';
+                    $partners->setActive($id, $on);
+                    $msg = $on ? __('Partner switched on.') : __('Partner switched off: its accounts can no longer sign in.');
+                    break;
+                case 'commission':
+                    $v = $partners->setCommission($id, (string)$request->input('commissionPercent'));
+                    $msg = $v === null ? __('Commission: the general percentage applies.') : __('Commission saved.');
+                    break;
+                default:
+                    abort(404);
+            }
+            return redirect()->route('finance.insurance.partners.show', $id)->with('success', $msg);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            return back()->withInput()->with('error', $this->failure($e));
+        }
+    }
+
+    /** F11: the partners' withdrawal requests (pending first): pay (with the reference) or reject. */
+    public function partnerWithdrawals(Request $request)
+    {
+        $db = $this->db();
+        $status = in_array($request->input('status'), ['pending', 'paid', 'rejected'], true) ? $request->input('status') : 'pending';
+        $rows = (new Partners($db))->withdrawals($status);
+        $names = [];
+        foreach ($db->query('insurance_partners', [], [], 500) as $p) {
+            $names[$p['id']] = $p['data']['name'] ?? $p['id'];
+        }
+        return view('finance.insurance.partner_withdrawals', ['rows' => $rows, 'status' => $status, 'names' => $names,
+            'canPay' => $this->can('finance.payments.process'), 'pendingCount' => count($status === 'pending' ? $rows : (new Partners($db))->withdrawals('pending'))]);
+    }
+
+    public function partnerWithdrawalAction(Request $request, $wid, $action)
+    {
+        try {
+            $partners = new Partners($this->db());
+            if ($action === 'pay') {
+                $partners->payWithdrawal($wid, (string)$request->input('reference'));
+                $msg = __('Withdrawal marked paid: the amount left the partner\'s account.');
+            } else {
+                $partners->rejectWithdrawal($wid, (string)$request->input('reason'));
+                $msg = __('Withdrawal rejected.');
+            }
+            return back()->with('success', $msg);
+        } catch (\Throwable $e) {
+            return back()->with('error', $this->failure($e));
         }
     }
 
@@ -222,7 +333,12 @@ class FinanceInsuranceController extends Controller
         sort($currencies);
         $partners = [];
         foreach ($db->query('insurance_partners', [], [], 500) as $p) {
-            $partners[$p['id']] = $p['data'];
+            // F11: the list now holds finance and project management companies too: only insurers (switched on) here,
+            // plus the product's own insurer
+            $own = $product && ($product['partnerId'] ?? '') === $p['id'];
+            if ($own || (Partners::type($p['data']) === 'insurance' && Partners::status($p['data']) !== 'off')) {
+                $partners[$p['id']] = $p['data'];
+            }
         }
         $categories = array_values(array_intersect(Insurance::CATEGORIES, array_keys($categories))) ?: Insurance::CATEGORIES;
         return ['currencies' => $currencies, 'categories' => $categories, 'partners' => $partners, 'symbols' => $regions->currencySymbols(), 'product' => $product, 'id' => $id];

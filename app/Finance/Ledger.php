@@ -45,6 +45,18 @@ class Ledger
         return 'insurance_payable_' . $currency;
     }
 
+    /**
+     * F11: a partner company's account (finance, insurance or project management), one per currency, created by its first
+     * credit: partner_{partnerId}_{CUR}. Returns [partnerId, CUR] or null.
+     */
+    public static function parsePartnerId($id)
+    {
+        if (!preg_match('/^partner_([A-Za-z0-9-]+)_([A-Z]{3})$/', (string)$id, $m)) {
+            return null;
+        }
+        return [$m[1], $m[2]];
+    }
+
     /** [uid, CUR] from wallet_{uid}_{CUR}, or null. */
     public static function parseWalletId($id)
     {
@@ -85,8 +97,8 @@ class Ledger
             $acc = $state['accounts'][$id];
 
             if ($acc === null) {
-                $wallet = self::parseWalletId($id) ?: self::parsePayableId($id);
-                // Only a wallet (or an insurer payable account) may be created, only by a credit, only in its own currency.
+                $wallet = self::parseWalletId($id) ?: self::parsePayableId($id) ?: self::parsePartnerId($id);
+                // Only a wallet (or an insurer payable or a partner account) may be created, only by a credit, only in its own currency.
                 if ($l['direction'] === 'debit' || $wallet === null || $wallet[1] !== $cur) {
                     throw new FinanceException('account_missing', "The account $id does not exist.", ['account' => $id]);
                 }
@@ -139,6 +151,15 @@ class Ledger
             $id = $l['accountId'];
             $delta = $l['direction'] === 'debit' ? -$l['amount'] : $l['amount'];
             if (!empty($state['accounts'][$id]['new']) && empty($state['created'][$id])) {
+                if ($partner = self::parsePartnerId($id)) {   // F11
+                    $t->create('financial_accounts/' . $id, [
+                        'id' => $id, 'kind' => 'partner', 'partnerId' => $partner[0], 'currency' => $partner[1],
+                        'balance' => $delta, 'normalSide' => 'credit', 'status' => 'active', 'lastTxId' => $txId,
+                        'createdAt' => Value::serverTimestamp(), 'updatedAt' => Value::serverTimestamp(),
+                    ]);
+                    $state['created'][$id] = true;
+                    continue;
+                }
                 if ($payable = self::parsePayableId($id)) {
                     $t->create('financial_accounts/' . $id, [
                         'id' => $id, 'kind' => $payable[0], 'currency' => $payable[1],
