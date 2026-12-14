@@ -105,8 +105,10 @@ class FinanceContentController extends Controller
         usort($rows, function ($a, $b) use ($s) {
             return [(int)($a['data']['order'] ?? 0), (string)($a['data'][$s['label']] ?? '')] <=> [(int)($b['data']['order'] ?? 0), (string)($b['data'][$s['label']] ?? '')];
         });
+        $wb = $kind === 'indicators' ? new \App\Finance\WorldBank($this->db()) : null;   // F56
         return view('finance.content.index', ['tab' => $kind, 's' => $s, 'rows' => $rows, 'canManage' => $manage,
-            'regionNames' => $regionNames, 'regionFilter' => $regionFilter ?? [], 'region' => $region]);
+            'regionNames' => $regionNames, 'regionFilter' => $regionFilter ?? [], 'region' => $region,
+            'worldBank' => $wb ? $wb->state() : null, 'wbCountries' => $wb ? $wb->regionCountries() : []]);
     }
 
     public function form($kind, $id = null)
@@ -217,6 +219,25 @@ class FinanceContentController extends Controller
         }
     }
 
+    /** F56: the World Bank feed: save its indicators and on / off, or fetch now. */
+    public function worldBank(Request $request, $action)
+    {
+        try {
+            $wb = new \App\Finance\WorldBank($this->db());
+            $user = auth()->user();
+            $by = $user ? (string)$user->email : 'admin';
+            if ($action === 'run') {
+                $r = $wb->run(true, 'admin:' . $by);
+                return back()->with($r['lastStatus'] === 'failed' ? 'error' : 'success', __('World Bank: :n indicator(s) updated.', ['n' => $r['lastRecords']])
+                    . ($r['lastProblems'] ? ' ' . implode(' ', $r['lastProblems']) : ''));
+            }
+            $wb->configure($request->boolean('enabled'), (string)$request->input('indicators'), $by);
+            return back()->with('success', $request->boolean('enabled') ? __('Saved: the World Bank indicators will be fetched every week.') : __('Saved: the World Bank feed is off.'));
+        } catch (\Throwable $e) {
+            return back()->withInput()->with('error', $this->failure($e));
+        }
+    }
+
     /** F47: the fxapi.app feed: on / off, or fetch the needed rates now. */
     public function rateFeed($action)
     {
@@ -259,7 +280,15 @@ class FinanceContentController extends Controller
             if (!$f || !$f->isValid()) {
                 throw new FinanceException('invalid', 'Choose the CSV file.');
             }
-            if (!in_array(strtolower($f->getClientOriginalExtension()), ['csv', 'txt'], true) || $f->getSize() > 2 * 1024 * 1024) {
+            $ext = strtolower($f->getClientOriginalExtension());
+            // F56: a World Bank file as downloaded (its CSV, or the zip that holds it)
+            if ($what === 'indicators' && in_array($ext, ['csv', 'txt', 'zip'], true) && $f->getSize() <= 10 * 1024 * 1024
+                && ($ext === 'zip' || \App\Finance\WorldBank::isWorldBankCsv((string)file_get_contents($f->getRealPath(), false, null, 0, 4096)))) {
+                $r = (new \App\Finance\WorldBank($this->db()))->importFile($f->getRealPath());
+                return back()->with('success', __('World Bank file imported: :n indicator(s), :c new (unpublished), for :countries.', ['n' => $r['rows'], 'c' => $r['created'],
+                    'countries' => $r['countries'] ? implode(', ', $r['countries']) : __('every country')]));
+            }
+            if (!in_array($ext, ['csv', 'txt'], true) || $f->getSize() > 2 * 1024 * 1024) {
                 throw new FinanceException('invalid', 'A .csv file of at most 2 MB.');
             }
             $r = (new Content($this->db()))->import($what, $f->getRealPath());

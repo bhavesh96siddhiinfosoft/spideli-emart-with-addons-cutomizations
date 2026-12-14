@@ -1468,6 +1468,8 @@ Route::middleware(['permission:finance-content,finance.content.manage'])->group(
     // F47: the fxapi.app feed: turn on / off, fetch now
     Route::post('finance/content/rates-feed/{action}', [App\Http\Controllers\FinanceContentController::class, 'rateFeed'])->name('finance.content.rates.feed')->where('action', 'on|off|run');
     Route::post('finance/content/import/{what}', [App\Http\Controllers\FinanceContentController::class, 'import'])->name('finance.content.import')->where('what', 'indicators|rates|prices');
+    // F56: the World Bank feed of economic indicators: save (indicators, on / off), fetch now
+    Route::post('finance/content/worldbank/{action}', [App\Http\Controllers\FinanceContentController::class, 'worldBank'])->name('finance.content.worldbank')->where('action', 'save|run');
 });
 
 /* Spideli Finance - admin Phase D4: support tickets and reports (docs/FINANCE-ADMIN-PHASE-D.md). */

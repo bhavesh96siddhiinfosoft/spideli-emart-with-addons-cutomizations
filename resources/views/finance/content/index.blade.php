@@ -55,16 +55,41 @@
                 </div>
             </div>
         </div>
+        @if ($tab === 'indicators' && $worldBank !== null)
+        {{-- F56: the World Bank's free API, fetched every week for the Finance regions' countries --}}
+        @php $wbOn = ($worldBank['enabled'] ?? false) === true; $wbStatus = ['ok' => __('all fetched'), 'partial' => __('some not fetched'), 'failed' => __('nothing fetched')]; @endphp
+        <div class="card border mb-4" id="worldbank-feed"><div class="card-body">
+            <h4 class="h5">{{ __('World Bank feed') }}
+                @if ($wbOn)<span class="finance-badge-ok">{{ __('On: every week') }}</span>@else<span class="finance-badge-no">{{ __('Off') }}</span>@endif</h4>
+            <p class="finance-help">{{ __('The World Bank\'s free data service (api.worldbank.org, World Development Indicators). The indicators listed below are fetched every week for the countries of your Finance regions (:countries). New indicators are created unpublished: publish the ones customers should see.',
+                ['countries' => $wbCountries ? implode(', ', $wbCountries) : __('none: set a country code on your Finance regions')]) }}
+                @if (($worldBank['lastRunAt'] ?? null) instanceof \DateTimeInterface)<br>{{ __('Last fetch:') }} <strong>{{ $worldBank['lastRunAt']->format('d M Y H:i') }}</strong>,
+                    {{ $wbStatus[$worldBank['lastStatus'] ?? ''] ?? '' }} ({{ (int)($worldBank['lastRecords'] ?? 0) }} {{ __('indicator(s)') }})@endif</p>
+            @if (!empty($worldBank['lastProblems']))<ul class="text-danger small">@foreach ((array)$worldBank['lastProblems'] as $p)<li>{{ $p }}</li>@endforeach</ul>@endif
+            @if ($canManage)
+            <form method="POST" action="{{ route('finance.content.worldbank', 'save') }}" id="worldbank-form">@csrf
+                <div class="form-group"><label for="wb-codes">{{ __('Indicator codes') }}</label>
+                    <textarea id="wb-codes" name="indicators" class="form-control" rows="3" placeholder="{{ implode(', ', \App\Finance\WorldBank::SUGGESTED) }}">{{ old('indicators', implode(', ', (array)($worldBank['indicators'] ?? []))) }}</textarea>
+                    <div class="form-text text-muted">{{ __('The code shown on each indicator\'s page at data.worldbank.org, e.g. NY.GDP.MKTP.KD.ZG (GDP growth), FP.CPI.TOTL.ZG (inflation), NY.GDP.PCAP.KD.ZG (GDP per capita growth), SL.UEM.TOTL.ZS (unemployment). Separated by commas; at most 30.') }}</div></div>
+                <div class="form-check mb-2"><input type="checkbox" id="wb-on" name="enabled" value="1" {{ old('enabled', $wbOn) ? 'checked' : '' }}> <label class="control-label" for="wb-on">{{ __('Fetch them every week') }}</label></div>
+                <button class="btn btn-primary btn-sm">{{ __('Save') }}</button>
+            </form>
+            <form method="POST" action="{{ route('finance.content.worldbank', 'run') }}" class="mt-2">@csrf
+                <button class="btn btn-outline-primary btn-sm" {{ empty($worldBank['indicators']) ? 'disabled' : '' }}>{{ __('Fetch now') }}</button></form>
+            @endif
+        </div></div>
+        @endif
         @if ($canManage && $import)
         <div class="card border mb-4"><div class="card-body">
             <h4 class="h5">{{ $import === 'prices' ? __('Import prices from a CSV file') : __('Import indicators from a CSV file') }}</h4>
             <p class="finance-help">
                 @if ($import === 'prices'){{ __('Columns: symbol, date (YYYY-MM-DD), close. Each row is kept in the price history; the newest close becomes the security\'s price. The securities must exist.') }}
-                @else{{ __('Columns: country, code, name, value, unit, currency, period, periodEnd, source, sourceUrl. An indicator with the same country and code is updated (its value kept in the history); a new one is created unpublished.') }}@endif
+                @else{{ __('Columns: country, code, name, value, unit, currency, period, periodEnd, source, sourceUrl. An indicator with the same country and code is updated (its value kept in the history); a new one is created unpublished.') }}
+                <br>{{ __('A World Bank file (data.worldbank.org/indicator → Download → CSV) can be imported as downloaded, the .zip or the API_….csv inside it: the countries of your Finance regions are kept, the latest year becomes the value and the last 20 years go in the history.') }}@endif
                 {{ __('Every row is checked first: if one is wrong, nothing is imported and the lines are listed.') }}
                 <a href="{{ route('finance.content.template', $import) }}">{{ __('Download an empty file') }}</a></p>
             <form method="POST" enctype="multipart/form-data" action="{{ route('finance.content.import', $import) }}" class="d-flex">@csrf
-                <input type="file" name="file" accept=".csv,text/csv" class="form-control mr-2" required>
+                <input type="file" name="file" accept="{{ $import === 'indicators' ? '.csv,.zip,text/csv,application/zip' : '.csv,text/csv' }}" class="form-control mr-2" required>
                 <button class="btn btn-outline-primary text-nowrap">{{ __('Import') }}</button></form>
         </div></div>
         @endif

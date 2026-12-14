@@ -72,7 +72,7 @@ class Jobs
     public function daily()
     {
         foreach (['loanSchedules', 'loanGuarantors', 'tontineAutopay', 'tontineReminders', 'tontinePenalties', 'tontineEnded', 'savingsReminders', 'savingsTargets', 'tontineInvitations', 'investmentHoldings',
-            'insuranceQuotes', 'insuranceRenewals', 'insurancePremiums', 'fixedRates', 'tontineBlacklist', 'creditScores'] as $job) {
+            'insuranceQuotes', 'insuranceRenewals', 'insurancePremiums', 'fixedRates', 'tontineBlacklist', 'creditScores', 'worldBankIndicators'] as $job) {
             $this->line("[$job]");
             try {
                 $this->$job();
@@ -104,6 +104,13 @@ class Jobs
             }
         }
         $this->line("  $n partner share(s) credited");
+    }
+
+    /** F56: the World Bank indicators, once a week when the feed is on. */
+    public function worldBankIndicators()
+    {
+        $r = (new WorldBank($this->db))->run(false);
+        $this->line($r === null ? '  not due' : '  ' . $r['lastRecords'] . ' indicator(s) updated' . ($r['lastProblems'] ? ': ' . implode(' ', $r['lastProblems']) : ''));
     }
 
     /** F24: blacklist entries whose debt is now repaid come off. */
