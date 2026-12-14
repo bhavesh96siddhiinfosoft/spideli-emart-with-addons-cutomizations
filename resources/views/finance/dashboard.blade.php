@@ -31,6 +31,57 @@
             <div class="alert alert-info">{{ __('Your role has no Finance queue.') }}</div>
         @endforelse
 
+        @if ($overview)
+            {{-- F59 (client, 14 Dec): wallets and the admin's commissions --}}
+            @php $ov = $overview['sections']; @endphp
+            <div class="d-flex flex-wrap align-items-center mt-2 mb-2" id="finance-overview">
+                <h4 class="h5 text-dark-2 mb-0 mr-3">{{ __('Wallets and commissions') }}</h4>
+                <form method="GET" action="{{ route('finance.dashboard') }}" class="form-inline" id="overview-period">
+                    <select name="period" class="form-control form-control-sm mr-2" onchange="document.getElementById('overview-custom').style.display = this.value === 'custom' ? 'inline-flex' : 'none'">
+                        @foreach (['month' => __('This month'), 'last-month' => __('Last month'), 'year' => __('This year'), 'custom' => __('Chosen dates')] as $k => $label)
+                            <option value="{{ $k }}" {{ $overview['period'] === $k ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <span id="overview-custom" style="display:{{ $overview['period'] === 'custom' ? 'inline-flex' : 'none' }}">
+                        <input type="date" name="from" class="form-control form-control-sm mr-1" value="{{ $overview['from']->format('Y-m-d') }}" aria-label="{{ __('From') }}">
+                        <input type="date" name="to" class="form-control form-control-sm mr-2" value="{{ $overview['to']->format('Y-m-d') }}" aria-label="{{ __('To') }}">
+                    </span>
+                    <button class="btn btn-sm btn-outline-primary">{{ __('Show') }}</button>
+                    <span class="text-muted small ml-2">{{ $overview['from']->format('d M Y') }} – {{ $overview['to']->format('d M Y') }}</span>
+                </form>
+            </div>
+            @if (!empty($overview['truncated']))<div class="alert alert-warning">{{ __('Too many records in this period: the figures are cut short. Choose a shorter period.') }}</div>@endif
+            <div class="row">
+                @foreach (['wallets' => 12, 'commissions' => 6, 'partners' => 6, 'flows' => 12] as $key => $width)
+                    @php $r = $ov[$key]; @endphp
+                    <div class="col-xl-{{ $width }} mb-3">
+                        <div class="card border h-100" id="overview-{{ $key }}"><div class="card-body">
+                            <h5 class="text-dark-2">{{ $r['title'] }}@if (in_array($key, ['commissions', 'flows'], true)) <span class="text-muted small">({{ __('the period') }})</span>@else <span class="text-muted small">({{ __('now') }})</span>@endif</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead><tr>@foreach ($r['columns'] as $c)<th>{{ $c }}</th>@endforeach</tr></thead>
+                                    <tbody>
+                                    @forelse ($r['rows'] as $i => $row)
+                                        <tr class="{{ $key === 'commissions' && $row[0] === __('Total') ? 'font-weight-bold' : '' }}">@foreach ($row as $j => $v)
+                                            <td class="{{ $j > 0 ? 'finance-amount' : '' }}">@if ($key === 'partners' && $j === 0 && $canPartners && !empty($r['ids'][$i]))<a href="{{ route('finance.insurance.partners.show', $r['ids'][$i]) }}">{{ $v }}</a>@else{{ $v === null ? '—' : $v }}@endif</td>
+                                        @endforeach</tr>
+                                    @empty
+                                        <tr><td colspan="{{ max(1, count($r['columns'])) }}" class="text-muted">{{ __('Nothing yet.') }}</td></tr>
+                                    @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                            @if ($key === 'partners' && !empty($r['byKind']))
+                                <div class="mt-2 small" id="overview-partner-kinds">{{ __('Total by kind:') }}
+                                    @foreach ($r['byKind'] as $k)<span class="mr-3">{{ $k[0] }} · {{ $k[1] }}: <strong>{{ $k[2] }}</strong></span>@endforeach</div>
+                            @endif
+                            @if (!empty($r['note']))<p class="finance-help mt-2 mb-0">{{ $r['note'] }}</p>@endif
+                        </div></div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         @if ($figures)
             <h4 class="h5 text-dark-2 mt-2 mb-2">{{ __('Key figures') }}
                 @if ($canReports)<a class="btn btn-sm btn-link" href="{{ route('finance.reports') }}">{{ __('All reports') }} →</a>@endif</h4>

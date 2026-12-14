@@ -44,8 +44,9 @@ class FinanceDashboardController extends Controller
         return count(Scope::filter($this->db(), $this->db()->query($collection, $where, [], 2000), $userField));
     }
 
-    public function index()
+    public function index(\Illuminate\Http\Request $request = null)
     {
+        $request = $request ?: request();
         $p = self::perms();
         abort_unless(array_filter($p, function ($r) { return strpos($r, 'finance.') === 0; }), 403);
         $can = function ($route) use ($p) { return in_array($route, $p, true); };
@@ -139,7 +140,43 @@ class FinanceDashboardController extends Controller
                 return !(($r['observedAt'] ?? null) instanceof \DateTimeInterface) || $r['observedAt'] < $now->modify('-' . $maxAge . ' hours');
             }))];
         }
+        // F59 (client, 14 Dec): the admin wallet, user wallets, partner wallets and the commissions of a period.
+        $overview = null;
+        if ($can('finance.ledger')) {
+            [$period, $from, $to] = self::period($request, $tz);
+            $r = new Reports($this->db(), $from, $to->modify('+1 day'));
+            $overview = ['period' => $period, 'from' => $from, 'to' => $to, 'sections' => []];
+            foreach (['wallets', 'partners', 'commissions', 'flows'] as $section) {
+                try {
+                    $overview['sections'][$section] = $r->build($section);
+                } catch (\Throwable $e) {
+                    report($e);
+                    $overview['sections'][$section] = ['title' => $section, 'columns' => [], 'rows' => [], 'note' => __('Could not be read now.')];
+                }
+            }
+            $overview['truncated'] = $r->truncated;
+        }
         return view('finance.dashboard', ['queues' => $queues, 'figures' => $figures, 'stale' => $stale, 'monthStart' => $monthStart,
-            'canReports' => $can('finance.reports')]);
+            'canReports' => $can('finance.reports'), 'overview' => $overview, 'canPartners' => $can('finance.insurance')]);
+    }
+
+    /** F59: the period chosen on the dashboard: [key, first day, last day] (month, last-month, year, or custom from / to). */
+    public static function period($request, \DateTimeZone $tz)
+    {
+        $key = (string)$request->input('period', 'month');
+        $today = new \DateTimeImmutable('today', $tz);
+        switch ($key) {
+            case 'last-month':
+                $from = $today->modify('first day of last month');
+                return [$key, $from, $from->modify('last day of this month')];
+            case 'year':
+                return [$key, $today->setDate((int)$today->format('Y'), 1, 1), $today];
+            case 'custom':
+                $from = \DateTimeImmutable::createFromFormat('!Y-m-d', (string)$request->input('from'), $tz) ?: $today->modify('first day of this month');
+                $to = \DateTimeImmutable::createFromFormat('!Y-m-d', (string)$request->input('to'), $tz) ?: $today;
+                return $from > $to ? [$key, $to, $from] : [$key, $from, $to];
+            default:
+                return ['month', $today->modify('first day of this month'), $today];
+        }
     }
 }

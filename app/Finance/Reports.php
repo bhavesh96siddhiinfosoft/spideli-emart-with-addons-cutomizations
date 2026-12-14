@@ -15,7 +15,14 @@ namespace App\Finance;
  */
 class Reports
 {
-    public const SECTIONS = ['users', 'money', 'aum', 'contributions', 'activity', 'loans', 'insurance', 'payouts'];
+    public const SECTIONS = ['users', 'money', 'aum', 'contributions', 'activity', 'loans', 'insurance', 'payouts', 'wallets', 'partners', 'commissions', 'flows'];
+    /** F59: postings whose platform credit is Spideli's income, whatever their number of lines. */
+    public const COMMISSION_TYPES = ['investment_commission' => 'Investments: commission on subscriptions and redemptions', 'loan_origination_fee' => 'Loans: origination fee',
+        'loan_interest_commission' => 'Loans: commission on interest', 'loan_insurance_brokerage' => 'Loans: insurance brokerage', 'loan_late_fee_share' => 'Loans: share of late fees',
+        'statement_fee' => 'Statement fees', 'card_fee' => 'Card fees', 'fee' => 'Other fees'];
+    /** F59: postings that carry a fee or commission as an extra line to the platform account. */
+    public const FEE_LINE_TYPES = ['tontine_payout' => 'Tontine payouts', 'savings_withdrawal' => 'Savings payouts', 'transfer' => 'Transfers', 'transfer_out' => 'External transfers',
+        'bill_payment' => 'Bill payments', 'card_funding' => 'Card funding', 'card_withdrawal' => 'Card withdrawals', 'conversion' => 'Currency conversions', 'withdrawal' => 'Withdrawals'];
     private const MAX_ROWS = 20000;
 
     private $db;
@@ -306,5 +313,198 @@ class Reports
         }
         rewind($f);
         return stream_get_contents($f);
+    }
+    /* ================================================ F59: wallets and commissions */
+
+    /** The balances of the accounts of one kind and currency: [sum, number with money]. */
+    private function balances($kind, $cur)
+    {
+        $rows = $this->db->query('financial_accounts', [['kind', '==', $kind], ['currency', '==', $cur]], [], self::MAX_ROWS);
+        if (count($rows) >= self::MAX_ROWS) {
+            $this->truncated[] = 'financial_accounts';
+        }
+        $sum = 0;
+        $with = 0;
+        foreach ($rows as $r) {
+            $b = (int)($r['data']['balance'] ?? 0);
+            $sum += $b;
+            $with += $b > 0 ? 1 : 0;
+        }
+        return [$sum, $with];
+    }
+
+    /** F59: Spideli's own account and the money held for others, and the customers' wallets, per currency (now). */
+    public function wallets()
+    {
+        $rows = [];
+        foreach ($this->currencies() as $cur) {
+            $acc = $this->db->getMany(['financial_accounts/' . Ledger::platformId($cur), 'financial_accounts/' . Ledger::insurancePayableId($cur), 'financial_accounts/loan_insurance_' . $cur]);
+            $bal = function ($id) use ($acc) { $d = $acc['financial_accounts/' . $id] ?? null; return $d ? (int)($d['data']['balance'] ?? 0) : null; };
+            [$wallets, $with] = $this->balances('wallet', $cur);
+            $rows[] = [$cur, ($p = $bal(Ledger::platformId($cur))) === null ? null : self::fmt($p, $cur),
+                ($i = $bal(Ledger::insurancePayableId($cur))) === null ? null : self::fmt($i, $cur), ($l = $bal('loan_insurance_' . $cur)) === null ? null : self::fmt($l, $cur),
+                self::fmt($wallets, $cur), $with, $with ? self::fmt((int)round($wallets / $with), $cur) : null,
+                self::fmt($this->balances('savings_goal', $cur)[0], $cur), self::fmt($this->balances('tontine_pot', $cur)[0], $cur), self::fmt($this->balances('loan', $cur)[0], $cur)];
+        }
+        return ['title' => __('Admin wallet and user wallets'), 'columns' => [__('Currency'), __('Admin (platform) account'), __('Held for insurers'), __('Loan insurance'),
+            __('Customer wallets'), __('Wallets with money'), __('Average'), __('Savings goals'), __('Tontine pots'), __('Member loans')], 'rows' => $rows,
+            'note' => __('Balances now. The admin account is Spideli\'s position: what it received (commissions, payments) minus what it paid out; negative when it has paid out more.')];
+    }
+
+    /** F59: each partner's wallet per currency (now), its pending withdrawals, and a total per kind of partner. */
+    public function partners()
+    {
+        $names = [];
+        foreach ($this->db->query('insurance_partners', [], [], 1000) as $p) {
+            $names[$p['id']] = [(string)($p['data']['name'] ?? $p['id']), Partners::type($p['data'])];
+        }
+        $pending = [];
+        foreach ($this->db->query('partner_withdrawals', [['status', '==', 'pending']], [], 2000) as $w) {
+            $k = ($w['data']['partnerId'] ?? '') . '|' . ($w['data']['currency'] ?? '');
+            $pending[$k] = ($pending[$k] ?? 0) + (int)($w['data']['amountMinor'] ?? 0);
+        }
+        $rows = $totals = [];
+        $kinds = ['insurance' => __('Insurance company'), 'finance' => __('Finance company'), 'project' => __('Project management company')];
+        foreach ($this->db->query('financial_accounts', [['kind', '==', 'partner']], [], 2000) as $a) {
+            $cur = (string)($a['data']['currency'] ?? '');
+            $pid = (string)($a['data']['partnerId'] ?? '');
+            if (!$this->cur($cur)) {
+                continue;
+            }
+            [$name, $type] = $names[$pid] ?? [$pid, 'insurance'];
+            $b = (int)($a['data']['balance'] ?? 0);
+            $w = $pending[$pid . '|' . $cur] ?? 0;
+            $rows[] = [$name, $kinds[$type], $cur, self::fmt($b, $cur), $w ? self::fmt($w, $cur) : null, $pid];
+            $totals[$type . '|' . $cur] = ($totals[$type . '|' . $cur] ?? 0) + $b;
+        }
+        usort($rows, function ($x, $y) { return [$x[1], $x[0], $x[2]] <=> [$y[1], $y[0], $y[2]]; });
+        $ids = array_column($rows, 5);   // the partner of each row (links on the dashboard)
+        $rows = array_map(function ($r) { return array_slice($r, 0, 5); }, $rows);
+        $byKind = [];
+        foreach ($totals as $k => $v) {
+            [$type, $cur] = explode('|', $k);
+            $byKind[] = [$kinds[$type], $cur, self::fmt($v, $cur)];
+        }
+        return ['title' => __('Partner wallets'), 'columns' => [__('Partner'), __('Kind'), __('Currency'), __('Balance'), __('Withdrawals waiting')], 'rows' => $rows, 'ids' => $ids, 'byKind' => $byKind,
+            'note' => __('Balances now: what each partner earned (its share of premiums and fund subscriptions) minus claims, refunds, redemptions and withdrawals paid.')];
+    }
+
+    /** The period's posted ledger transactions of the admin's currencies. */
+    private function postings()
+    {
+        return array_values(array_filter($this->period('ledger_transactions', 'createdAt'), function ($t) { return $this->cur((string)($t['data']['currency'] ?? '')) && empty($t['data']['demo']); }));
+    }
+
+    /** F59: Spideli's income in one posting: [label, amount] or null. */
+    public static function commissionOf(array $tx)
+    {
+        $type = (string)($tx['type'] ?? '');
+        $platform = Ledger::platformId((string)($tx['currency'] ?? ''));
+        $lines = array_values((array)($tx['lines'] ?? []));
+        $toPlatform = function ($from) use ($lines, $platform) { $n = 0; foreach ($lines as $i => $l) { if ($i >= $from && ($l['accountId'] ?? '') === $platform && ($l['direction'] ?? '') === 'credit') { $n += (int)($l['amount'] ?? 0); } } return $n; };
+        if (isset(self::COMMISSION_TYPES[$type])) {
+            return [self::COMMISSION_TYPES[$type], $toPlatform(0)];
+        }
+        if (in_array($type, ['insurance_insurer_share', 'partner_insurance_share'], true)) {
+            // the share's description carries Spideli's brokerage: "(Spideli brokerage|commission X %: N)"
+            if (preg_match('/%: (\d+)\)/', (string)($tx['description'] ?? ''), $m)) {
+                return [$type === 'partner_insurance_share' ? 'Insurance brokerage: partner insurers' : 'Insurance brokerage: insurers in the admin', (int)$m[1]];
+            }
+            return null;
+        }
+        if (count($lines) >= 3) {
+            $fee = $toPlatform(2);
+            return $fee > 0 ? [self::FEE_LINE_TYPES[$type] ?? ucfirst(str_replace('_', ' ', $type)), $fee] : null;
+        }
+        return null;
+    }
+
+    /** F59: Spideli's commissions and fees earned in the period, by kind of transaction and currency (reversals deducted). */
+    public function commissions()
+    {
+        $txs = $this->postings();
+        $sum = [];
+        $originals = [];
+        foreach ($txs as $t) {
+            if (($t['data']['type'] ?? '') === 'reversal' && !empty($t['data']['reversalOf'])) {
+                $originals['ledger_transactions/' . $t['data']['reversalOf']] = true;
+            }
+        }
+        $orig = $originals ? $this->db->getMany(array_keys($originals)) : [];
+        foreach ($txs as $t) {
+            $d = $t['data'];
+            $cur = (string)($d['currency'] ?? '');
+            if (($d['type'] ?? '') === 'reversal') {
+                $o = $orig['ledger_transactions/' . ($d['reversalOf'] ?? '')] ?? null;
+                $c = $o ? self::commissionOf($o['data']) : null;
+                if ($c && $c[1] > 0) {
+                    $sum[$c[0]][$cur] = ($sum[$c[0]][$cur] ?? 0) - $c[1];
+                }
+                continue;
+            }
+            $c = self::commissionOf($d);
+            if ($c && $c[1] > 0) {
+                $sum[$c[0]][$cur] = ($sum[$c[0]][$cur] ?? 0) + $c[1];
+            }
+        }
+        ksort($sum);
+        $rows = $totals = [];
+        foreach ($sum as $label => $byCur) {
+            foreach ($byCur as $cur => $v) {
+                $rows[] = [__($label), $cur, self::fmt($v, $cur)];
+                $totals[$cur] = ($totals[$cur] ?? 0) + $v;
+            }
+        }
+        foreach ($totals as $cur => $v) {
+            $rows[] = [__('Total'), $cur, self::fmt($v, $cur)];
+        }
+        return ['title' => __('Admin commissions earned'), 'columns' => [__('From'), __('Currency'), __('Earned')], 'rows' => $rows,
+            'note' => __('Spideli\'s share in each posting of the period: the commission and fee lines paid to the admin account, and the brokerage kept on insurance premiums. Reversed postings are deducted.')];
+    }
+
+    /** F59: money in and out in the period, and what still waits to be paid. */
+    public function flows()
+    {
+        $groups = ['in' => [__('Money in (top-ups, deposits)'), ['deposit', 'main_wallet_in']], 'out' => [__('Withdrawals'), ['withdrawal', 'main_wallet_out']],
+            'toPartners' => [__('Paid into partners\' wallets'), ['partner_insurance_share', 'partner_investment_share']], 'partnerOut' => [__('Partner withdrawals paid'), ['partner_withdrawal']],
+            'insurers' => [__('Set aside for insurers in the admin'), ['insurance_insurer_share']]];
+        $sum = [];
+        foreach ($this->postings() as $t) {
+            $d = $t['data'];
+            $type = (string)($d['type'] ?? '');
+            $cur = (string)($d['currency'] ?? '');
+            $amount = (int)(array_values((array)($d['lines'] ?? []))[0]['amount'] ?? 0);
+            $first = (string)(array_values((array)($d['lines'] ?? []))[0]['accountId'] ?? '');
+            foreach ($groups as $g => [$label, $types]) {
+                if (in_array($type, $types, true)) {
+                    $sum[$g][$cur] = ($sum[$g][$cur] ?? 0) + $amount;
+                }
+            }
+            if (in_array($type, ['insurance_claim_payout', 'investment_redemption', 'partner_insurance_refund'], true) && strpos($first, 'partner_') === 0) {
+                $sum['fromPartners'][$cur] = ($sum['fromPartners'][$cur] ?? 0) + $amount;
+            }
+        }
+        $groups['fromPartners'] = [__('Paid from partners\' wallets (claims, refunds, redemptions)'), []];
+        $waitC = $waitP = [];
+        foreach ($this->db->query('wallet_operations', [['type', '==', 'withdrawal'], ['status', '==', 'pending']], [], 2000) as $w) {
+            $cur = (string)($w['data']['currency'] ?? '');
+            $waitC[$cur] = ($waitC[$cur] ?? 0) + (int)($w['data']['total'] ?? $w['data']['amount'] ?? 0);
+        }
+        foreach ($this->db->query('partner_withdrawals', [['status', '==', 'pending']], [], 2000) as $w) {
+            $cur = (string)($w['data']['currency'] ?? '');
+            $waitP[$cur] = ($waitP[$cur] ?? 0) + (int)($w['data']['amountMinor'] ?? 0);
+        }
+        $rows = [];
+        foreach ($this->currencies() as $cur) {
+            $line = [$cur];
+            foreach (array_keys($groups) as $g) {
+                $line[] = self::fmt($sum[$g][$cur] ?? 0, $cur);
+            }
+            $line[] = self::fmt($waitC[$cur] ?? 0, $cur);
+            $line[] = self::fmt($waitP[$cur] ?? 0, $cur);
+            $rows[] = $line;
+        }
+        return ['title' => __('Money in and out'), 'columns' => array_merge([__('Currency')], array_column($groups, 0), [__('Customer withdrawals waiting (now)'), __('Partner withdrawals waiting (now)')]),
+            'rows' => $rows, 'note' => __('Postings of the period, except the two last columns: the requests still waiting now.')];
     }
 }
