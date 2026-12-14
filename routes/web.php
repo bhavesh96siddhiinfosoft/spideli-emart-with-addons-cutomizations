@@ -178,6 +178,9 @@ Route::middleware(['permission:section-service,section-service.list'])->group(fu
 });
 Route::middleware(['permission:section-service,section.service.edit'])->group(function () {
     Route::get('/section/edit/{id}', [App\Http\Controllers\SectionController::class, 'edit'])->name('section.edit');
+    // F62: the 13 services' names in English and French
+    Route::get('/section/service-names', [App\Http\Controllers\ServiceNamesController::class, 'index'])->name('section.service-names');
+    Route::post('/section/service-names', [App\Http\Controllers\ServiceNamesController::class, 'save'])->name('section.service-names.save');
 });
 Route::middleware(['permission:section-service,section.service.save'])->group(function () {
     Route::get('/section/create', [App\Http\Controllers\SectionController::class, 'create'])->name('section.create');

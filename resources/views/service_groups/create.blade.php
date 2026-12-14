@@ -29,6 +29,14 @@
                                 <div id="error_name" class="err"></div>
                             </div>
                         </div>
+                        {{-- F62 (client, 14 Dec): the group's name in French too --}}
+                        <div class="form-group row width-50">
+                            <label class="col-3 control-label">{{ trans('lang.f62_name_fr') }}</label>
+                            <div class="col-7">
+                                <input type="text" class="form-control" id="name_fr" maxlength="120">
+                                <div class="form-text text-muted">{{ trans('lang.f62_name_fr_help') }}</div>
+                            </div>
+                        </div>
 
                         <div class="form-group row width-50">
                             <label class="col-3 control-label">{{trans('lang.service_group_order')}}</label>
@@ -64,6 +72,7 @@
         $('.err').html('');
 
         var name = $('#name').val().trim();
+        var nameFr = ($('#name_fr').val() || '').trim();   // F62
         var order = parseInt($('#order').val()) || 0;
         var publish = $('#publish').is(':checked');
 
@@ -93,6 +102,7 @@
         await database.collection('service_groups').doc(id).set({
             'id': id,
             'name': name,
+            'names': { 'en': name, 'fr': nameFr },   // F62
             'order': order,
             'publish': publish,
             'createdAt': firebase.firestore.FieldValue.serverTimestamp()

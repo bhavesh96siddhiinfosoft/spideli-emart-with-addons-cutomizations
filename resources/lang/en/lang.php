@@ -4719,5 +4719,18 @@ return [
     'cp_cat_delete_confirm' => 'Delete it?',
     'cp_cat_deleted_n' => ':n deleted.',
     'cp_cat_brand_has_models' => ':n brand(s) kept: delete their models first.',
+    // F62: names in English and French
+    'f62_name_fr' => 'Name (French)',
+    'f62_name_en' => 'Name (English)',
+    'f62_name_fr_help' => 'Shown to customers using Spideli in French. Blank = the English name.',
+    'f62_english' => 'English',
+    'f62_service_names_btn' => 'Service names (EN / FR)',
+    'f62_service_names' => 'Service names',
+    'f62_intro' => 'The name of each service in English and in French. Customers using Spideli in French see the French name; blank = the English name. The service code is used by the apps and never changes.',
+    'f62_code' => 'Service code',
+    'f62_none' => 'No service yet.',
+    'f62_error' => 'the English name is required (120 characters at most).',
+    'f62_saved' => 'Service names saved.',
+    'f62_nothing' => 'Nothing changed.',
 ];
 ?>

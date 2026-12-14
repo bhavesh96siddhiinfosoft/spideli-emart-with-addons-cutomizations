@@ -40,6 +40,8 @@
                     <div class="card-header-right d-flex align-items-center">
                         <div class="card-header-btn mr-3"> 
                             <a class="btn-primary btn rounded-full" href="{!! route('section.create') !!}"><i class="mdi mdi-plus mr-2"></i>{{trans('lang.section_create')}}</a>
+                            {{-- F62: the services' names in English and French --}}
+                            <a class="btn btn-outline-primary rounded-full ml-2" href="{!! route('section.service-names') !!}" id="service-names-btn"><i class="mdi mdi-translate mr-2"></i>{{ trans('lang.f62_service_names_btn') }}</a>
                         </div>
                     </div>                
                     </div>

@@ -24,7 +24,16 @@
                             <label class="col-3 control-label">{{ trans('lang.section_name') }}</label>
                             <div class="col-7">
                                 <input type="text" class="form-control" id="name">
+                                <div class="form-text text-muted">{{ trans('lang.f62_english') }}</div>
                                 <div class="form-text text-muted">{{ trans('lang.section_name_help') }}</div>
+                            </div>
+                        </div>
+                        {{-- F62 (client, 14 Dec): the name in French too; the name above is the English one --}}
+                        <div class="form-group row width-100">
+                            <label class="col-3 control-label">{{ trans('lang.f62_name_fr') }}</label>
+                            <div class="col-7">
+                                <input type="text" class="form-control" id="name_fr" maxlength="120">
+                                <div class="form-text text-muted">{{ trans('lang.f62_name_fr_help') }}</div>
                             </div>
                         </div>
                         <div class="form-group row width-100">
@@ -406,6 +415,7 @@
                     var section = snapshots.docs[0].data();
                     loadRegionAssignment(section);
                     $("#name").val(section.name);
+                    $("#name_fr").val((section.names && section.names.fr) || '');   // F62
                     $("#color").val(section.color);
                     if (section.isActive) {
                         $("#section_active").prop('checked', true);
@@ -614,6 +624,7 @@
                     const IMG = await storeImageData();
                     let sectionData = {
                         'name': name,
+                        'names': { 'en': name, 'fr': ($('#name_fr').val() || '').trim() },   // F62
                         'color': color,
                         'sectionImage': IMG,
                         'isActive': active,

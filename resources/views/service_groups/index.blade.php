@@ -124,7 +124,8 @@
         var editRoute = '{{ route('service-groups.edit', ':id') }}'.replace(':id', group.id);
         var html = '<tr>';
 
-        html += '<td><a href="' + editRoute + '">' + escapeHtml(group.name) + '</a></td>';
+        var plain = $('<textarea>').html(group.name || '').text();   // F62: "&amp;" stored by the first seeding
+        html += '<td><a href="' + editRoute + '">' + escapeHtml(plain) + '</a>' + (group.names && group.names.fr ? '<div class="small text-muted">FR: ' + escapeHtml(group.names.fr) + '</div>' : '') + '</td>';
         html += '<td><code>' + escapeHtml(group.id) + '</code></td>';
         html += '<td>' + (group.order !== undefined ? group.order : '-') + '</td>';
         html += '<td>' + inUse + '</td>';
@@ -173,11 +174,11 @@
      * those keys, or every service already grouped would lose its label. */
     async function seedDefaults() {
         var defaults = [
-            {id: 'shopping', name: "{{ trans('lang.service_group_shopping') }}", order: 1},
-            {id: 'transport', name: "{{ trans('lang.service_group_transport') }}", order: 2},
-            {id: 'finance', name: "{{ trans('lang.service_group_finance') }}", order: 3},
-            {id: 'on_demand', name: "{{ trans('lang.service_group_on_demand') }}", order: 4},
-            {id: 'others', name: "{{ trans('lang.service_group_others') }}", order: 5}
+            {id: 'shopping', name: {!! json_encode(trans('lang.service_group_shopping')) !!}, order: 1},
+            {id: 'transport', name: {!! json_encode(trans('lang.service_group_transport')) !!}, order: 2},
+            {id: 'finance', name: {!! json_encode(trans('lang.service_group_finance')) !!}, order: 3},
+            {id: 'on_demand', name: {!! json_encode(trans('lang.service_group_on_demand')) !!}, order: 4},
+            {id: 'others', name: {!! json_encode(trans('lang.service_group_others')) !!}, order: 5}
         ];
 
         jQuery("#data-table_processing").show();

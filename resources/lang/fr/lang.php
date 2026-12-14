@@ -4721,5 +4721,18 @@ Format accepté : MP3',
     'cp_cat_delete_confirm' => 'Supprimer ?',
     'cp_cat_deleted_n' => ':n supprimé(s).',
     'cp_cat_brand_has_models' => ':n marque(s) conservée(s) : supprimez d\'abord leurs modèles.',
+    // F62: names in English and French
+    'f62_name_fr' => 'Nom (français)',
+    'f62_name_en' => 'Nom (anglais)',
+    'f62_name_fr_help' => 'Affiché aux clients qui utilisent Spideli en français. Vide = le nom anglais.',
+    'f62_english' => 'Anglais',
+    'f62_service_names_btn' => 'Noms des services (EN / FR)',
+    'f62_service_names' => 'Noms des services',
+    'f62_intro' => 'Le nom de chaque service en anglais et en français. Les clients qui utilisent Spideli en français voient le nom français ; vide = le nom anglais. Le code du service est utilisé par les applications et ne change jamais.',
+    'f62_code' => 'Code du service',
+    'f62_none' => 'Aucun service pour l\'instant.',
+    'f62_error' => 'le nom anglais est obligatoire (120 caractères au plus).',
+    'f62_saved' => 'Noms des services enregistrés.',
+    'f62_nothing' => 'Rien n\'a changé.',
 ];
 ?>
