@@ -613,6 +613,29 @@ class FinanceController extends Controller
      * Manual adjustment in a region: the currency is the region's own, and the
      * customer must belong to that region.
      */
+    /**
+     * F60: marks a form's one-time code as used (admin_request_tokens/{token}, in a transaction); refused when it is
+     * already used, so a double click or a resent form is never posted twice.
+     */
+    public static function useToken(Firestore $db, $token, $what)
+    {
+        $db->transaction(function (\App\Finance\Transaction $t) use ($token, $what) {
+            if ($t->get('admin_request_tokens/' . $token)) {
+                throw new FinanceException('already_posted', __('This was already posted (the button was clicked twice). Check the customer\'s balance before trying again.'));
+            }
+            $t->create('admin_request_tokens/' . $token, ['what' => $what, 'adminId' => (string)optional(auth()->user())->id, 'at' => \App\Finance\Value::serverTimestamp()]);
+        });
+    }
+
+    public static function releaseToken(Firestore $db, $token)
+    {
+        try {
+            $db->batch([$db->write('delete', 'admin_request_tokens/' . $token, [])]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     public function adjustStore(Request $request)
     {
         $reason = trim((string)$request->input('reason'));
@@ -645,12 +668,23 @@ class FinanceController extends Controller
             if ($userRegions && !in_array($regionId, $userRegions, true)) {
                 throw new FinanceException('wrong_region', __('This customer does not belong to the chosen region.'));
             }
+            // F60 (client, 14 Dec): the form's one-time code, used once: a second click or a resend posts nothing more
+            $token = (string)$request->input('requestToken');
+            if (!preg_match('/^[A-Za-z0-9]{32}$/', $token)) {
+                throw new FinanceException('invalid', __('This form has expired. Open Add money again.'));
+            }
+            self::useToken($db, $token, 'adjust');
             if (FourEyes::needsSecondAdmin($cur, $amount, [$regionId])) {
                 FourEyes::request('manual_adjustment', ['userId' => $uid, 'currency' => $cur, 'direction' => $direction,
                     'amount' => $amount, 'regionId' => $regionId], $cur, $amount, $reason, $regionId);
                 return redirect()->route('finance.approvals')->with('success', __('Sent for a second admin\'s approval.'));
             }
-            $written = (new Operations($db))->adjust($uid, $cur, $direction, $amount, $reason, ['regionId' => $regionId]);
+            try {
+                $written = (new Operations($db))->adjust($uid, $cur, $direction, $amount, $reason, ['regionId' => $regionId]);
+            } catch (\Throwable $e) {
+                self::releaseToken($db, $token);   // nothing was posted: the same form may be sent again
+                throw $e;
+            }
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', $this->failure($e));
         }

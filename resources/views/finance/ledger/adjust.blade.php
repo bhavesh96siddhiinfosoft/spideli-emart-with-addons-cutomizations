@@ -8,8 +8,11 @@
                 @if (!$regions)
                     <div class="alert alert-warning">{{ __('No region is enabled for Finance yet. Tick "Finance" on a region in Region Management.') }}</div>
                 @else
-                <form method="POST" action="{{ route('finance.adjust.store') }}" onsubmit="return confirm('{{ __('Post this adjustment?') }}')">
+                {{-- F60: confirmed once, then the button is locked; the one-time code stops a second post on the server --}}
+                <form method="POST" action="{{ route('finance.adjust.store') }}" id="adjust-form"
+                      onsubmit="if (this.dataset.sent) { return false; } if (!confirm('{{ __('Post this adjustment?') }}')) { return false; } this.dataset.sent = '1'; var b = this.querySelector('button[type=submit]'); b.disabled = true; b.innerHTML = '<span class=&quot;spinner-border spinner-border-sm mr-1&quot;></span>{{ __('Posting…') }}'; return true;">
                     @csrf
+                    <input type="hidden" name="requestToken" value="{{ old('requestToken', \Illuminate\Support\Str::random(32)) }}">
                     {{-- Opened from a customer's page (point 93): go back there afterwards. --}}
                     @if (old('from', request('from')) === 'customer')
                         <input type="hidden" name="from" value="customer">

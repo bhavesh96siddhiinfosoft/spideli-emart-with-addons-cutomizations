@@ -1396,7 +1396,31 @@
             return paid_price;
         }
 
+        /* F60 (client, 14 Dec): one credit per click. The Submit button is locked at the first click and shows "Saving...";
+         * it comes back only when the save fails. The balance is added with an atomic increment (two quick clicks can no
+         * longer overwrite each other), and the window closes as soon as the money is credited, before the e-mail. */
+        function spideliWalletBusy($btn, on) {
+            if (on) {
+                $btn.data('busy', true).data('label', $btn.data('label') || $btn.html()).prop('disabled', true)
+                    .html('<span class="spinner-border spinner-border-sm mr-1" role="status" aria-hidden="true"></span>' + {!! json_encode(__('Saving…')) !!});
+            } else {
+                $btn.data('busy', false).prop('disabled', false).html($btn.data('label') || $btn.html());
+            }
+        }
+        function spideliWalletCredited() {
+            $('#addWalletModal').modal('hide');
+            $('#wallet_credited_notice').remove();
+            $('.page-wrapper .container-fluid').first().prepend('<div class="alert alert-success" id="wallet_credited_notice">' + {!! json_encode(__('Amount credited. The page refreshes in a moment.')) !!} + '</div>');
+        }
+        function spideliWalletFailed($btn) {
+            spideliWalletBusy($btn, false);
+            $('#wallet_error').text({!! json_encode(__('The amount could not be saved. Nothing was credited; try again.')) !!});
+        }
         $("#add-wallet-btn").click(function() {
+            var $walletBtn = $(this);   // F60
+            if ($walletBtn.data('busy')) {
+                return false;
+            }
             var date = firebase.firestore.FieldValue.serverTimestamp();
             var amount = $('#amount').val();
             if (amount == '' || amount <= 0) {
@@ -1404,6 +1428,7 @@
                 return false;
             }
             var note = $('#note').val();
+            spideliWalletBusy($walletBtn, true);
             database.collection('users').where('id', '==', vendorOwnerId).get().then(async function(snapshot) {
 
                 if (snapshot.docs.length > 0) {
@@ -1416,7 +1441,7 @@
                      * figure above would not move when an admin adds money. */
                     var newWalletAmount = (await storeWalletAmount(id)) + parseFloat(amount);
 
-                    applyVendorWalletDelta(id, vendorOwnerId, parseFloat(amount)).then(function(result) {
+                    applyVendorWalletDelta(id, vendorOwnerId, parseFloat(amount)).catch(function (err) { spideliWalletFailed($walletBtn); throw err; }).then(function(result) {
                         var tempId = database.collection("tmp").doc().id;
                         database.collection('wallet').doc(tempId).set({
                             'amount': parseFloat(amount),
@@ -1430,7 +1455,8 @@
                             'note': note,
                             'transactionUser': "vendor",
 
-                        }).then(async function(result) {
+                        }).catch(function (err) { spideliWalletFailed($walletBtn); throw err; }).then(async function (result) {
+                            spideliWalletCredited();   // F60
                             if (currencyAtRight) {
                                 amount = parseInt(amount).toFixed(decimal_degits) +
                                     "" + currentCurrency;
@@ -1481,7 +1507,7 @@
                     })
                 } else {
                     $('#user_account_not_found_error').text(
-                        '{{ trans('lang.user_detail_not_found') }}');
+                        '{{ trans('lang.user_detail_not_found') }}'); spideliWalletBusy($walletBtn, false);
                 }
             });
 
