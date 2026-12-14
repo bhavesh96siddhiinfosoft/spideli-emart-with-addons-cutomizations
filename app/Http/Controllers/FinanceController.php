@@ -506,7 +506,7 @@ class FinanceController extends Controller
                 'loan_interest_commission', 'loan_late_fee_share', 'investment_commission', 'insurance_insurer_share', 'investment_subscription',
                 'investment_redemption', 'insurance_premium', 'insurance_claim_payout', 'conversion', 'fee', 'reversal',
                 'manual_adjustment', 'main_wallet_in', 'main_wallet_out', 'pocket_in', 'pocket_out', 'statement_fee',   // F22
-                'partner_insurance_share', 'partner_insurance_refund', 'partner_withdrawal'],   // F11
+                'partner_insurance_share', 'partner_insurance_refund', 'partner_withdrawal', 'partner_investment_share'],   // F11
             'canAdjust' => $this->can('finance.ledger.adjust'),
             'currencyCodes' => (new Regions($db))->currencyCodes(),
             'pending' => FourEyes::pendingCount(),

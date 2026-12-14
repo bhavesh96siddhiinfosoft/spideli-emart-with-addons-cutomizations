@@ -160,6 +160,7 @@
 
             <fieldset>
                 <legend><i class="mr-3 mdi mdi-bank-transfer-in"></i>{{ __('To settle') }} <span class="counter ml-2">{{ count($settling) }}</span></legend>
+                @if (!empty($f['partnerId']))<p class="finance-help" id="fund_partner_note">{{ __('This fund belongs to a partner of the Partner Panel (:name): it received the subscriptions, and its redemptions are paid from its wallet (refused when the wallet holds too little). The partner usually does this work.', ['name' => $f['partnerName'] ?? '']) }}</p>@endif
                 <div class="form-group row width-100"><div class="col-7">
                     @if ($settling)
                         <table class="table table-bordered table-sm mb-2">

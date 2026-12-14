@@ -214,7 +214,7 @@ class Insurance
         $p['commissionPercent'] = $pct === '' ? null : round((float)$pct, 2);
         $isNew = !$id;
         $id = $id ?: Money::random(20);
-        return $this->db->transaction(function (Transaction $t) use ($id, $isNew, $p, $allowedRegions) {
+        $this->db->transaction(function (Transaction $t) use ($id, $isNew, $p, $allowedRegions) {
             $before = $isNew ? null : $this->get($t, 'insurance_partners/' . $id, 'partner');
             if ($allowedRegions !== null && $before) {
                 // F11: the regions this admin cannot see stay as they are
@@ -229,6 +229,8 @@ class Insurance
             Audit::add($t, $isNew ? 'insurance.partner_create' : 'insurance.partner_update', 'insurance_partners', $id, $before ? array_intersect_key($before, $p) : null, $p);
             return $id;
         });
+        (new Partners($this->db))->syncFundCommission($id, $p['commissionPercent']);   // F11 phase 3: its funds carry it
+        return $id;
     }
 
     /* ========================================================== products */

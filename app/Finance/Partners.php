@@ -204,7 +204,26 @@ class Partners
             $this->db->write('update', 'insurance_partners/' . $id, ['commissionPercent' => $value, 'updatedAt' => Value::serverTimestamp()]),
             Audit::write($this->db, 'partner.commission', 'insurance_partners', $id, ['commissionPercent' => $p['commissionPercent'] ?? null], ['commissionPercent' => $value]),
         ]);
+        $this->syncFundCommission($id, $value);   // F11 phase 3
         return $value;
+    }
+
+    /**
+     * F11 phase 3 (user, 14 Dec): a finance partner's funds carry its commission (investment_funds.commission
+     * {subscriptionPercent, redemptionPercent}); the app copies it onto each subscription / redemption. Removed when the
+     * partner has none: the app then copies the region's investment commission as before (F8).
+     */
+    public function syncFundCommission($id, $percent)
+    {
+        $writes = [];
+        foreach ($this->db->query('investment_funds', [['partnerId', '==', $id]], [], 500) as $f) {
+            $writes[] = $this->db->write('update', 'investment_funds/' . $f['id'], ['commission' => $percent === null ? Value::delete()
+                : ['subscriptionPercent' => (float)$percent, 'redemptionPercent' => (float)$percent], 'updatedAt' => Value::serverTimestamp()]);
+        }
+        if ($writes) {
+            $this->db->batch($writes);
+        }
+        return count($writes);
     }
 
     /* ------------------------------------------------------------------ money */

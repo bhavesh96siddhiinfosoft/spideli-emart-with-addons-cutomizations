@@ -24,6 +24,8 @@ class Investments
 
     private $db;
     private $ledger;
+    /** F11 phase 3: who acts when not an admin (a finance partner of the Store panel: "partner:{uid}"). */
+    private $actor = null;
 
     public function __construct(Firestore $db = null)
     {
@@ -33,7 +35,32 @@ class Investments
 
     private function admin()
     {
-        return 'admin:' . Auth::id();
+        return $this->actor ?: 'admin:' . Auth::id();
+    }
+
+    /** F11 phase 3: the work is done for a finance partner of the Partner Panel instead of a signed-in admin. */
+    public function actingAs($actor)
+    {
+        $this->actor = $actor;
+        return $this;
+    }
+
+    private function actorId()
+    {
+        return $this->actor ?: Auth::id();
+    }
+
+    /** F11 phase 3: the partner's wallet holds too little: a clear message instead of the ledger's. */
+    private function partnerFunds(callable $work)
+    {
+        try {
+            return $work();
+        } catch (FinanceException $e) {
+            if (in_array($e->reason, ['insufficient_funds', 'account_missing'], true) && strpos((string)$e->getMessage(), 'partner_') !== false) {
+                throw new FinanceException('partner_funds', 'The partner\'s wallet holds too little for this payment. It will be possible once more subscriptions are credited.');
+            }
+            throw $e;
+        }
     }
 
     private function get(Transaction $t, $path, $what)
@@ -262,6 +289,9 @@ class Investments
         $isNew = $fundId === null || $fundId === '';
         $fundId = $isNew ? Money::random(20) : $fundId;
         foreach ($newDocuments as $i => $d) {
+            if (!isset($d['file']) && isset($d['storagePath'])) {
+                continue;   // F11 phase 3: a file the partner uploaded from the Store panel
+            }
             $newDocuments[$i] = ['name' => $d['name'], 'storagePath' => Storage::upload($d['file'],
                 'investment_funds/' . $fundId . '/' . (int)floor(microtime(true) * 1000) . '-' . $i . '-' . Storage::safeName($d['fileName'] ?? $d['name']))];
         }
@@ -431,6 +461,18 @@ class Investments
             if ($amount <= 0 || $units <= 0) {
                 throw new FinanceException('invalid_amount', 'The amount buys no units at this price.');
             }
+            // F11 phase 3: a Partner Panel fund gets what the customer paid minus Spideli's commission (the fund's fee is the partner's)
+            $share = null;
+            $partnerId = (string)($fund['partnerId'] ?? '');
+            if ($partnerId !== '' && $amount - $commission > 0) {
+                $state = Ledger::newState();
+                $plan = $this->ledger->plan($t, $state, 'partner_investment_share', $cur, Ledger::platformId($cur), Partners::accountId($partnerId, $cur),
+                    $amount - $commission, 0, [$s['userId'] ?? ''], ['kind' => 'investment_subscriptions', 'id' => $subId],
+                    'Fund subscription for the partner (Spideli commission ' . $commission . '): ' . ($fund['name'] ?? ''));
+                $ledger = $this->ledger;
+                $actor = $this->actorId();
+                $share = function (Transaction $t) use ($ledger, &$state, $plan, $actor) { return $ledger->write($t, $state, $plan, $actor ?: 'job')['txId']; };
+            }
             $now = self::now();
             $lockDays = (int)($fund['lockUpDays'] ?? 0);
             $lockedUntil = $h['lockedUntil'] ?? null;
@@ -453,7 +495,7 @@ class Investments
             $t->update('investment_subscriptions/' . $subId, [
                 'status' => 'completed', 'units' => $units, 'navPerUnit' => $nav, 'netAmount' => $net, 'fee' => $fee, 'commission' => $commission,
                 'tradeDate' => $tradeDate, 'processedBy' => $this->admin(), 'updatedAt' => Value::serverTimestamp(),
-            ]);
+            ] + ($share ? ['partnerId' => $partnerId, 'partnerShareTxId' => $share($t)] : []));
             if ($old) {
                 $t->update('investment_holdings/' . $hid, $holding);
             } else {
@@ -488,7 +530,7 @@ class Investments
             if (empty($s['txId'])) {
                 throw new FinanceException('posting_missing', 'This subscription has no posting to give back.');
             }
-            $reversal = $this->ledger->reverse($t, $s['txId'], Auth::id(), 'Investment subscription refused: ' . $reason);
+            $reversal = $this->ledger->reverse($t, $s['txId'], $this->actorId(), 'Investment subscription refused: ' . $reason);
             $t->update('investment_subscriptions/' . $subId, ['status' => 'rejected', 'reason' => $reason, 'processedBy' => $this->admin(), 'updatedAt' => Value::serverTimestamp()]);
             Audit::add($t, 'investment.subscription_refuse', 'investment_subscriptions', $subId, ['status' => $s['status']],
                 ['status' => 'rejected', 'reversal' => array_column($reversal, 'txId')], $reason);
@@ -594,6 +636,10 @@ class Investments
             $cur = $r['currency'] ?? '';
             $uid = $r['userId'] ?? '';
             $txId = '';
+            // F11 phase 3: a Partner Panel fund pays its redemptions from the partner's wallet
+            $fundDoc = !empty($r['fundId']) ? $t->get('investment_funds/' . $r['fundId']) : null;
+            $partnerId = (string)($fundDoc['data']['partnerId'] ?? '');
+            $source = $partnerId !== '' ? Partners::accountId($partnerId, $cur) : Ledger::platformId($cur);
             $commission = (int)($r['commission'] ?? 0);
             $commissionTxId = '';
             if ($net > 0) {
@@ -602,13 +648,15 @@ class Investments
                 $wallet = $this->ledger->walletIdFor($t, $uid, $cur);
                 $state = Ledger::newState();
                 $src = ['kind' => 'investment_redemptions', 'id' => $redId];
-                $plan = $this->ledger->plan($t, $state, 'investment_redemption', $cur, Ledger::platformId($cur), $wallet, $net + $commission, 0,
-                    [$uid], $src, 'Investment redemption: ' . ($r['fundName'] ?? ''));
+                $plan = $this->partnerFunds(function () use ($t, &$state, $cur, $source, $wallet, $net, $commission, $uid, $src, $r) {
+                    return $this->ledger->plan($t, $state, 'investment_redemption', $cur, $source, $wallet, $net + $commission, 0,
+                        [$uid], $src, 'Investment redemption: ' . ($r['fundName'] ?? ''));
+                });
                 $cPlan = $commission > 0 ? $this->ledger->plan($t, $state, 'investment_commission', $cur, $wallet, Ledger::platformId($cur), $commission, 0,
                     [$uid], $src, 'Spideli commission on the redemption (' . ($r['commissionPercent'] ?? 0) . ' %): ' . ($r['fundName'] ?? '')) : null;
-                $txId = $this->ledger->write($t, $state, $plan, Auth::id())['txId'];
+                $txId = $this->ledger->write($t, $state, $plan, $this->actorId())['txId'];
                 if ($cPlan) {
-                    $commissionTxId = $this->ledger->write($t, $state, $cPlan, Auth::id())['txId'];
+                    $commissionTxId = $this->ledger->write($t, $state, $cPlan, $this->actorId())['txId'];
                 }
             }
             $t->update('investment_redemptions/' . $redId, ['status' => 'settled', 'settledAt' => Value::serverTimestamp(), 'txId' => $txId]
@@ -647,7 +695,7 @@ class Investments
     /* ========================================================= reports */
 
     /** Uploads a customer's PDF report to investment_reports/{uid}/… and records it. */
-    public function addReport($uid, $title, $period, $file, $fileName)
+    public function addReport($uid, $title, $period, $file, $fileName, $storagePath = null, array $extra = [])
     {
         $title = trim((string)$title);
         $period = trim((string)$period);
@@ -657,9 +705,10 @@ class Investments
         if (!$this->db->get('users/' . $uid)) {
             throw new FinanceException('missing', 'This customer does not exist.');
         }
-        $path = Storage::upload($file, 'investment_reports/' . $uid . '/' . (int)floor(microtime(true) * 1000) . '-' . Storage::safeName($fileName));
+        // F11 phase 3: a finance partner uploads the PDF itself (investment_reports/{uid}/...)
+        $path = $storagePath ?: Storage::upload($file, 'investment_reports/' . $uid . '/' . (int)floor(microtime(true) * 1000) . '-' . Storage::safeName($fileName));
         $id = Money::random(20);
-        $doc = ['userId' => $uid, 'title' => $title, 'period' => $period, 'storagePath' => $path, 'createdAt' => Value::serverTimestamp(), 'createdBy' => $this->admin()];
+        $doc = ['userId' => $uid, 'title' => $title, 'period' => $period, 'storagePath' => $path, 'createdAt' => Value::serverTimestamp(), 'createdBy' => $this->admin()] + $extra;
         $this->db->batch([
             $this->db->write('create', 'investment_reports/' . $id, $doc),
             Audit::write($this->db, 'investment.report_add', 'investment_reports', $id, null, ['userId' => $uid, 'title' => $title, 'period' => $period, 'storagePath' => $path]),
