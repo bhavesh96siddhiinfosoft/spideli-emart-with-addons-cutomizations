@@ -4732,5 +4732,21 @@ return [
     'f62_error' => 'the English name is required (120 characters at most).',
     'f62_saved' => 'Service names saved.',
     'f62_nothing' => 'Nothing changed.',
+    // F65: Spideli's signature on receipts
+    'f65_title' => 'Receipt signature',
+    'f65_intro' => 'Spideli\'s signature, printed at the bottom of every receipt: the admin, website, store and provider receipts and the apps. Changing it here changes every receipt.',
+    'f65_enabled' => 'Show the signature on receipts',
+    'f65_name' => 'Name',
+    'f65_name_help' => 'Printed under the signature, e.g. the company\'s name.',
+    'f65_signer_title' => 'Title',
+    'f65_signer_title_ph' => 'e.g. Management',
+    'f65_image' => 'Signature or stamp image',
+    'f65_image_help' => 'PNG or JPEG, 150 KB at most. A transparent PNG looks best.',
+    'f65_remove_image' => 'Remove the image',
+    'f65_preview' => 'Preview',
+    'f65_image_too_big' => 'The image must be 150 KB at most.',
+    'f65_image_type' => 'The image must be a PNG or JPEG of 150 KB at most.',
+    'f65_empty' => 'Add an image or a name before switching the signature on.',
+    'f65_saved' => 'Receipt signature saved.',
 ];
 ?>

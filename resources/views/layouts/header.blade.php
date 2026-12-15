@@ -91,6 +91,7 @@ $service_type = @$_COOKIE['service_type'];
                 <ul class="sidebarnav">
                     @if (in_array('global-setting', $role_has_permission))
                     <li><a class="nav-link"href="{!! route('settings.app.globals') !!}"><i class="mdi mdi-web"></i> {{ trans('lang.app_setting_globals') }}</a></li>
+                    <li><a class="nav-link"href="{!! route('settings.app.receiptSignature') !!}"><i class="mdi mdi-pen"></i> {{ trans('lang.f65_title') }}</a></li>{{-- F65 --}}
                     @endif
                     @if (in_array('region', $role_has_permission))
                     <li><a class="nav-link"href="{!! route('region') !!}"><i class="mdi mdi-earth"></i> {{ trans('lang.region') }}</a></li>

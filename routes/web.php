@@ -337,6 +337,9 @@ Route::prefix('settings')->group(function () {
     });
     Route::middleware(['permission:global-setting,settings.app.globals'])->group(function () {
         Route::get('app/globals', [App\Http\Controllers\SettingsController::class, 'globals'])->name('settings.app.globals');
+        // F65: Spideli's signature on every receipt (same permission as Global Settings)
+        Route::get('app/receiptSignature', [App\Http\Controllers\ReceiptSignatureController::class, 'edit'])->name('settings.app.receiptSignature');
+        Route::post('app/receiptSignature', [App\Http\Controllers\ReceiptSignatureController::class, 'save'])->name('settings.app.receiptSignature.save');
     });
     Route::middleware(['permission:app-banners-setting,settings.app.banners'])->group(function () {
         Route::get('app/banners', [App\Http\Controllers\SettingsController::class, 'banners'])->name('settings.app.banners');

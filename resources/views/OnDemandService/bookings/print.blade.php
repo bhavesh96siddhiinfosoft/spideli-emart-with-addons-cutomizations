@@ -115,6 +115,7 @@
                         </table>
                     </div>             
                 </div>
+                 <div class="spideli-receipt-signature"></div>{{-- F65: Spideli's signature --}}
                  <div class="clearfix" style="text-align:center;width: 100%;display:table">
                         <span><hr style="border-top: 2px dashed;"></span>
                         <h5 class="text-center pt-3" style="font-size: 18px;font-weight: bold">{{trans('lang.thank_you')}}</h5>
@@ -497,4 +498,5 @@
 
     </script>
 
+    @include('partials.receipt_signature')   {{-- F65 --}}
     @endsection
