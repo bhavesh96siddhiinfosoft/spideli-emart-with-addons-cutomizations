@@ -4748,5 +4748,14 @@ return [
     'f65_image_type' => 'The image must be a PNG or JPEG of 150 KB at most.',
     'f65_empty' => 'Add an image or a name before switching the signature on.',
     'f65_saved' => 'Receipt signature saved.',
+    // F66: tasks on the booking receipt
+    'f66_tasks' => 'Tasks',
+    'f66_task' => 'Task',
+    'f66_worker' => 'Worker',
+    'f66_payment' => 'Payment',
+    'f66_tasks_total' => 'Tasks total',
+    'f66_tasks_paid' => 'Tasks paid',
+    'f66_tasks_due' => 'Tasks still to pay',
+    'f66_progress' => ':done of :count done',
 ];
 ?>

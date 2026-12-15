@@ -84,6 +84,7 @@
                             <td class="total_price"></td>
                         </tbody>
                     </table>
+                    <div id="booking_tasks_receipt"></div>{{-- F66: the booking's tasks --}}
                     
                 <span><hr style="border-top: 2px dashed;"></span>
                 <div class="row justify-content-md-end mb-5" style="width: 100%;">
@@ -196,6 +197,14 @@
 
             jQuery("#data-table_processing").show();
             var order = snapshots.docs[0].data();
+            /* F66: the tasks on the receipt (after the currency, so their amounts read like the rest) */
+            if (order.hasTasks === true || (parseInt(order.tasksCount, 10) || 0) > 0) {
+                refCurrency.get().then(function (cs) {
+                    var c = cs.docs[0] ? cs.docs[0].data() : null;   // the same currency the page sets, read here so the order cannot race
+                    if (c) { currentCurrency = c.symbol; currencyAtRight = c.symbolAtRight; if (c.decimal_degits) { decimal_degits = c.decimal_degits; } }
+                    spideliBookingTasksReceipt(id);
+                }, function () { spideliBookingTasksReceipt(id); });
+            }
 
             $(".customerName").text(order.author.firstName + " " + order.author.lastName);
             var billingAddressstring = '';
@@ -499,4 +508,5 @@
     </script>
 
     @include('partials.receipt_signature')   {{-- F65 --}}
+    @include('partials.booking_tasks_receipt')   {{-- F66 --}}
     @endsection

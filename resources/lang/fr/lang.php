@@ -4750,5 +4750,14 @@ Format accepté : MP3',
     'f65_image_type' => 'L\'image doit être un PNG ou un JPEG de 150 Ko au plus.',
     'f65_empty' => 'Ajoutez une image ou un nom avant d\'activer la signature.',
     'f65_saved' => 'Signature des reçus enregistrée.',
+    // F66: tasks on the booking receipt
+    'f66_tasks' => 'Tâches',
+    'f66_task' => 'Tâche',
+    'f66_worker' => 'Intervenant',
+    'f66_payment' => 'Paiement',
+    'f66_tasks_total' => 'Total des tâches',
+    'f66_tasks_paid' => 'Tâches payées',
+    'f66_tasks_due' => 'Tâches restant à payer',
+    'f66_progress' => ':done sur :count terminées',
 ];
 ?>
