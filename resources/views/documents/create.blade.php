@@ -41,6 +41,8 @@
                                 <option value="vehicle">{{trans('lang.document_vehicle')}}</option>
                                 {{-- Carpool (second client document): customers who publish or book carpool rides --}}
                                 <option value="carpool">{{trans('lang.document_carpool')}}</option>
+                                {{-- Commodities (client's answer 1, 16 Dec): customers who post or answer offers and needs --}}
+                                <option value="commodities">{{trans('lang.document_commodities')}}</option>
                             </select>
                             <div class="form-text text-muted">{{ trans("lang.select_document_for") }}
                             </div>
@@ -159,6 +161,10 @@
          * point 111). A new required document puts the approved ones back to pending. */
         if (type == 'carpool') {
             return {collection: 'users', query: database.collection('users').where('carpoolDocumentVerify', '==', true), activates: false, field: 'carpoolDocumentVerify'};
+        }
+        /* Commodities: the same, with commoditiesDocumentVerify (C1: a customer posts once approved). */
+        if (type == 'commodities') {
+            return {collection: 'users', query: database.collection('users').where('commoditiesDocumentVerify', '==', true), activates: false, field: 'commoditiesDocumentVerify'};
         }
         if (type == 'worker') {
             return {collection: 'providers_workers', query: database.collection('providers_workers'), activates: false};

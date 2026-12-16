@@ -1173,6 +1173,48 @@
                                                 </tr>
                                                 <tr>
                                                     <td>
+                                                        <strong>{{ trans('lang.com_items') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="com-items" value="com.items" name="commodities-items[]" class="permission">
+                                                        <label class="contol-label2" for="com-items">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="com-items-edit" value="com.items.edit" name="commodities-items[]" class="permission">
+                                                        <label class="contol-label2" for="com-items-edit">{{ trans('lang.edit') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.com_products') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="com-products" value="com.products" name="commodities-products[]" class="permission">
+                                                        <label class="contol-label2" for="com-products">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="com-products-edit" value="com.products.edit" name="commodities-products[]" class="permission">
+                                                        <label class="contol-label2" for="com-products-edit">{{ trans('lang.edit') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.com_settings') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="com-settings" value="com.settings" name="commodities-settings[]" class="permission">
+                                                        <label class="contol-label2" for="com-settings">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="com-settings-edit" value="com.settings.edit" name="commodities-settings[]" class="permission">
+                                                        <label class="contol-label2" for="com-settings-edit">{{ trans('lang.edit') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.com_reports') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="com-reports" value="com.reports" name="commodities-reports[]" class="permission">
+                                                        <label class="contol-label2" for="com-reports">{{ trans('lang.list') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
                                                         <strong>{{ trans('lang.subscription_history') }}</strong>
                                                     </td>
                                                     <td>

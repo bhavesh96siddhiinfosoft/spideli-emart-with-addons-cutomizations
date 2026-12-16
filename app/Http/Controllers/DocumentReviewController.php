@@ -49,6 +49,16 @@ class DocumentReviewController extends Controller
             'back_key'     => 'user_plural',
             'verify_field' => 'carpoolDocumentVerify',
         ],
+        /* Commodities (client's answer 1, 16 Dec, C1): any customer who posts an offer or a need; approval is
+         * commoditiesDocumentVerify, as carpool's. */
+        'commodities' => [
+            'collection'   => 'users',
+            'activates'    => false,
+            'title_key'    => 'com_user_documents',
+            'back_route'   => 'dashboard',
+            'back_key'     => 'dashboard',
+            'verify_field' => 'commoditiesDocumentVerify',
+        ],
         'worker' => [
             'collection' => 'providers_workers',
             'activates'  => false,

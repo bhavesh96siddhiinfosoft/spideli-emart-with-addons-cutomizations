@@ -130,7 +130,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('approve_drivers', $role_has_permission) || 
             in_array('pending_drivers', $role_has_permission)
             )
-            @if($service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service")
+            @if($service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service")
             <li class="nav-subtitle"><span class="nav-subtitle-span">
                 @if($service_type == "delivery-service")
                     {{ trans('lang.store_and_driver_management') }}
@@ -159,7 +159,7 @@ $service_type = @$_COOKIE['service_type'];
             @endif
             @endif
                 
-            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service")
+            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service")
             @if (in_array('drivers', $role_has_permission) || in_array('approve_drivers', $role_has_permission) || in_array('pending_drivers', $role_has_permission))
 
                 @if (in_array('drivers', $role_has_permission))
@@ -216,7 +216,7 @@ $service_type = @$_COOKIE['service_type'];
              Section / Service details, and the lists follow the chosen section. --}}
         {{-- Carpool (user, 11 Dec, D31): no owners lists in the Carpool section; its Company routes / Handovers (OF3 c) are under
              CARPOOL MANAGEMENT there, and no longer in this block elsewhere. --}}
-        @if ($service_type != "carpool-service" && (
+        @if ($service_type != "carpool-service" && $service_type != "commodities-service" && (
             in_array('owners', $role_has_permission) ||
             in_array('approve_owners', $role_has_permission) ||
             in_array('pending_owners', $role_has_permission)
@@ -326,11 +326,50 @@ $service_type = @$_COOKIE['service_type'];
         @endif
         @endif
 
+        {{-- Commodities (second client document, Part 2; client's answers 16 Dec): shown only while a Commodities section is
+             chosen in the header. Items = the operator's screen (offers and needs, interests, deals); Products = the admin's list
+             of raw materials with their units; Settings = the fee and validity per region; Reports (C13). The customers'
+             documents are Document Management (type Commodities). --}}
+        @if($service_type == "commodities-service")
+        @if (in_array('commodities-items', $role_has_permission) || in_array('commodities-products', $role_has_permission) ||
+            in_array('commodities-settings', $role_has_permission) || in_array('commodities-reports', $role_has_permission))
+        <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.com_management_menu') }}</span></li>
+        @endif
+        @if (in_array('commodities-items', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('com.items') !!}" aria-expanded="false">
+                <i class="ri-store-3-fill"></i>
+                <span class="hide-menu">{{ trans('lang.com_items') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('commodities-products', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('com.products') !!}" aria-expanded="false">
+                <i class="ri-plant-fill"></i>
+                <span class="hide-menu">{{ trans('lang.com_products') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('commodities-settings', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('com.settings') !!}" aria-expanded="false">
+                <i class="ri-settings-4-fill"></i>
+                <span class="hide-menu">{{ trans('lang.com_settings') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('commodities-reports', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('com.reports') !!}" aria-expanded="false">
+                <i class="ri-file-chart-fill"></i>
+                <span class="hide-menu">{{ trans('lang.com_reports') }}</span>
+            </a>
+        </li>
+        @endif
+        @endif
+
         {{-- FLEET DRIVERS - its own section with its own heading now, since the
              owners above no longer share one with it. Also ungated, so the
              heading does not appear in some sections and not others; hidden only
              in a Real Estate section, as the company owners above. --}}
-        @if ($service_type != "real-estate-service" && $service_type != "carpool-service" && in_array('fleet-drivers', $role_has_permission))
+        @if ($service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && in_array('fleet-drivers', $role_has_permission))
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.fleet_driver_management') }}</span></li>
             <li>
                 <a class="waves-effect waves-dark" href="{!! route('fleet.drivers') !!}" aria-expanded="false">
@@ -442,7 +481,7 @@ $service_type = @$_COOKIE['service_type'];
         @endif
 
         @php
-        $blockedServices = ['cab-service', 'parcel_delivery', 'rental-service', 'event-service', 'real-estate-service', 'carpool-service'];
+        $blockedServices = ['cab-service', 'parcel_delivery', 'rental-service', 'event-service', 'real-estate-service', 'carpool-service', 'commodities-service'];
         @endphp
         @if(!in_array($service_type, $blockedServices))
         @if (in_array('subscription-plans', $role_has_permission) || in_array('subscription-history', $role_has_permission))
@@ -629,7 +668,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('rental-package', $role_has_permission)
             ) 
             && 
-            $service_type != "delivery-service" && $service_type != "ecommerce-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service"
+            $service_type != "delivery-service" && $service_type != "ecommerce-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service"
         )
         <li class="nav-subtitle">
             <span class="nav-subtitle-span">
@@ -1040,7 +1079,7 @@ $service_type = @$_COOKIE['service_type'];
         @endif
         @endif
 
-        @if ($service_type != "real-estate-service" && $service_type != "carpool-service" && (
+        @if ($service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && (
         in_array('payout-request-vendor', $role_has_permission) ||
         in_array('drivers-payout', $role_has_permission) ||
         in_array('payout-request-provider', $role_has_permission) ||
@@ -1068,7 +1107,7 @@ $service_type = @$_COOKIE['service_type'];
             @endif
             @endif
 
-            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service")
+            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service")
             @if (in_array('drivers-payout', $role_has_permission))
             <li><a class="waves-effect waves-dark" href="{!! route('payoutRequests.driver.disbursement') !!}" aria-expanded="false">
                     <i class="ri-store-2-fill"></i>

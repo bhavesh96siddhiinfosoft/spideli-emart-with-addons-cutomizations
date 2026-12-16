@@ -943,6 +943,38 @@ Route::middleware(['permission:carpool-rides,cp.rides.edit'])->group(function ()
     Route::post('/carpool/reviews/{id}/remove', [App\Http\Controllers\CarpoolController::class, 'deleteReview'])->name('cp.reviews.delete');
 });
 
+// Spideli Commodities (second client document, Part 2; client's answers 16 Dec, docs/COMMODITIES-PLAN.md), service type commodities-service.
+Route::middleware(['permission:commodities-items,com.items'])->group(function () {
+    Route::get('/commodities/items', [App\Http\Controllers\CommoditiesController::class, 'index'])->name('com.items');
+    Route::get('/commodities/items/view/{id}', [App\Http\Controllers\CommoditiesController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.items.show');
+});
+Route::middleware(['permission:commodities-items,com.items.edit'])->group(function () {
+    Route::post('/commodities/items/{id}/deal', [App\Http\Controllers\CommoditiesController::class, 'deal'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.items.deal');
+    Route::post('/commodities/items/{id}/{action}', [App\Http\Controllers\CommoditiesController::class, 'act'])->where('id', '[A-Za-z0-9_-]{1,128}')->where('action', 'approve|refuse|progress|reopen|cancel|extend|fee')->name('com.items.act');
+    Route::post('/commodities/deals/{id}/{action}', [App\Http\Controllers\CommoditiesController::class, 'dealAct'])->where('id', '[A-Za-z0-9_-]{1,128}')->where('action', 'settle|cancel|fee-received')->name('com.deals.act');
+});
+Route::middleware(['permission:commodities-products,com.products'])->group(function () {
+    Route::get('/commodities/products', [App\Http\Controllers\CommodityProductController::class, 'index'])->name('com.products');
+});
+Route::middleware(['permission:commodities-products,com.products.edit'])->group(function () {
+    Route::get('/commodities/{kind}/create', [App\Http\Controllers\CommodityProductController::class, 'form'])->where('kind', 'categories|products')->name('com.products.create');
+    Route::post('/commodities/{kind}', [App\Http\Controllers\CommodityProductController::class, 'save'])->where('kind', 'categories|products')->name('com.products.store');
+    Route::get('/commodities/{kind}/edit/{id}', [App\Http\Controllers\CommodityProductController::class, 'form'])->where('kind', 'categories|products')->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.products.edit');
+    Route::post('/commodities/{kind}/{id}', [App\Http\Controllers\CommodityProductController::class, 'save'])->where('kind', 'categories|products')->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.products.update');
+    Route::post('/commodities/{kind}/{id}/toggle', [App\Http\Controllers\CommodityProductController::class, 'toggle'])->where('kind', 'categories|products')->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.products.toggle');
+    Route::post('/commodities/{kind}/{id}/delete', [App\Http\Controllers\CommodityProductController::class, 'destroy'])->where('kind', 'categories|products')->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.products.delete');
+});
+Route::middleware(['permission:commodities-settings,com.settings'])->group(function () {
+    Route::get('/commodities/settings', [App\Http\Controllers\CommoditiesController::class, 'settings'])->name('com.settings');
+});
+Route::middleware(['permission:commodities-settings,com.settings.edit'])->group(function () {
+    Route::post('/commodities/settings', [App\Http\Controllers\CommoditiesController::class, 'settingsSave'])->name('com.settings.save');
+});
+Route::middleware(['permission:commodities-reports,com.reports'])->group(function () {
+    Route::get('/commodities/reports', [App\Http\Controllers\CommoditiesController::class, 'reports'])->name('com.reports');
+    Route::get('/commodities/reports/export/{format}', [App\Http\Controllers\CommoditiesController::class, 'reportsExport'])->where('format', 'csv|xlsx')->name('com.reports.export');
+});
+
 // Spideli Real Estate (second client document, RE1-RE9; docs/REAL-ESTATE-SPEC.txt), its own service type real-estate-service.
 Route::middleware(['permission:realestate-types,re.types'])->group(function () {
     Route::get('/real-estate/property-types', [App\Http\Controllers\RealEstateTypeController::class, 'index'])->name('re.types');

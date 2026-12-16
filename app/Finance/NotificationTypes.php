@@ -120,6 +120,12 @@ class NotificationTypes
         // Real Estate RE5 (client, 10 Dec, D12; user D24: push + e-mail): the tenant's rent
         're_rent_reminder' => ['payments', false, true],
         're_rent_late' => ['payments', false, true],
+        // Commodities (client's answers 16 Dec): the owner of an item, the buyer of a deal through Spideli, the seller paid
+        'com_item_published' => [null, false, true],
+        'com_item_refused' => [null, false, true],
+        'com_item_status' => [null, false, true],
+        'com_deal_to_pay' => ['payments', false, true],
+        'com_deal_paid' => ['payments', false, true],
     ];
 
     /**
@@ -152,6 +158,12 @@ class NotificationTypes
         // Real Estate RE5
         're_rent_reminder' => ['Rent due soon', 'Your rent of {amount} for {property} is due on {dueDate}. You can pay it on spideli.com or in the app.'],
         're_rent_late' => ['Rent late', 'Your rent of {amount} for {property} was due on {dueDate} and is not paid yet ({days} days late). Please pay it or contact your agency or owner.'],
+        // Commodities
+        'com_item_published' => ['Your post is published', 'Your post {code} "{title}" was checked by Spideli and is now published.'],
+        'com_item_refused' => ['Your post was not published', 'Your post {code} "{title}" was not published: {reason}'],
+        'com_item_status' => ['Your post changed', 'Your post {code} "{title}" is now: {status}.'],
+        'com_deal_to_pay' => ['Payment to make', 'Spideli agreed a deal for {code}: please pay {amount} on spideli.com or in the app. The money is held by Spideli until the deal is done.'],
+        'com_deal_paid' => ['Payment received', 'The deal for {code} is done: {amount} was added to your Spideli wallet.'],
     ];
 
     /** ['subject' => ..., 'message' => ...], or null. */

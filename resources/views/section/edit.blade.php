@@ -71,6 +71,10 @@
                         <div class="form-group row width-100" id="cp_service_note" style="display:none">
                             <div class="col-12"><div class="alert alert-info mb-0">{{ trans('lang.cp_section_note') }}</div></div>
                         </div>
+                        {{-- Commodities (second client document): offers and needs of raw materials and services --}}
+                        <div class="form-group row width-100" id="com_service_note" style="display:none">
+                            <div class="col-12"><div class="alert alert-info mb-0">{{ trans('lang.com_section_note') }}</div></div>
+                        </div>
                         @include('section.partials.carpool_rules')
                         <div class="form-group row width-100 marker-icon-div" style="display:none">
                             <label class="col-3 control-label">{{trans('lang.marker_icon')}}</label>
@@ -406,6 +410,14 @@
                         .attr("data-id", "")
                         .text("Carpool Service"));
                 }
+                /* Commodities (second client document): offered before its services document exists, as the Event Service. */
+                if (!$('#service_type option[flag="commodities-service"]').length) {
+                    $('#service_type').append($("<option></option>")
+                        .attr("value", "Commodities Service")
+                        .attr("flag", "commodities-service")
+                        .attr("data-id", "")
+                        .text("Commodities Service"));
+                }
                 if ($('#service_type').val()) {
                     $('#service_type').trigger('change');
                 }
@@ -676,6 +688,7 @@
                     await ensureEventServiceType();   // F5
                     await ensureRealEstateServiceType();   // Real Estate
                     await ensureCarpoolServiceType();   // Carpool
+                    await ensureCommoditiesServiceType();   // Commodities
                     if (service_type_flag === "carpool-service") {
                         sectionData.carpoolSettings = cpRulesRead();
                     }
@@ -797,12 +810,24 @@
                 await database.collection('services').doc(sid).set({ 'id': sid, 'name': 'Carpool Service', 'flag': 'carpool-service' });
             }
         }
+        /* Commodities: the services list has no Commodities Service until the first Commodities section is saved. */
+        async function ensureCommoditiesServiceType() {
+            if ($('#service_type option:selected').attr('flag') !== 'commodities-service' || $('#service_type option:selected').attr('data-id')) {
+                return;
+            }
+            var existing = await database.collection('services').where('flag', '==', 'commodities-service').limit(1).get();
+            if (existing.empty) {
+                var sid = database.collection('services').doc().id;
+                await database.collection('services').doc(sid).set({ 'id': sid, 'name': 'Commodities Service', 'flag': 'commodities-service' });
+            }
+        }
         $('.service_type').change(function() {
             var serviceType = $(this).val();
             var serviceTypeFlag = $('#service_type option:selected').attr('flag');
             $('#event_service_note').hide();
             $('#re_service_note').hide();
             $('#cp_service_note').hide();
+            $('#com_service_note').hide();
             $('#cp_rules_div').hide();
             var serviceTypeId = $('#service_type option:selected').attr('data-id');
 
@@ -889,6 +914,16 @@
                 $('.marker-icon-div').hide();
                 $('#cp_service_note').show();
                 $('#cp_rules_div').show();
+            } else if (serviceTypeFlag === "commodities-service") {   // Commodities
+                $('.diliverychargeDiv').hide();
+                $('.packingChargeDiv').hide();
+                $('.htmlTemplateDiv').hide();
+                $('#div_ride_type').hide();
+                $('#food_delivery_set').hide();
+                $('#radios_set').hide();
+                $('#homepage_theme').addClass('d-none');
+                $('.marker-icon-div').hide();
+                $('#com_service_note').show();
             } else if (serviceTypeFlag === "real-estate-service") {   // Real Estate
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();

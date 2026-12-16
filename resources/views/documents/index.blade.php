@@ -243,7 +243,8 @@
             'provider': "{{trans('lang.document_provider')}}",
             'worker': "{{trans('lang.document_worker')}}",
             'vehicle': "{{trans('lang.document_vehicle')}}",
-            'carpool': "{{trans('lang.document_carpool')}}"
+            'carpool': "{{trans('lang.document_carpool')}}",
+            'commodities': "{{trans('lang.document_commodities')}}"
         };
 
         html.push(documentForLabels[val.type] || val.type || '-');
