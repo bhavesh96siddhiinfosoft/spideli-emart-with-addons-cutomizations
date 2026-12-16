@@ -4741,5 +4741,17 @@ return [
     'com_err_category' => 'اختر فئة.',
     'com_err_units' => 'أدخل من 1 إلى 12 وحدة.',
     'com_err_category_used' => 'لا تزال هذه الفئة تحتوي على منتجات.',
+    // Commodities (user, 16 Dec: Categories menu, the report under Report and Analytics, the date range picker)
+    'com_categories' => 'الفئات',
+    'com_report_menu' => 'تقرير السلع',
+    'com_rep_period' => 'من :from إلى :to',
+    'com_date_range' => 'الفترة',
+    'com_apply' => 'تطبيق',
+    'com_clear' => 'مسح',
+    'com_custom_range' => 'فترة مخصصة',
+    'com_last_7_days' => 'آخر 7 أيام',
+    'com_this_month' => 'هذا الشهر',
+    'com_last_month' => 'الشهر الماضي',
+    'com_this_year' => 'هذه السنة',
 ];
 ?>

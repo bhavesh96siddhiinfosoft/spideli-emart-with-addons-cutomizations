@@ -1,5 +1,5 @@
 {{-- Commodities: the page title and breadcrumb (as the other panel pages), then the messages.
-     Needs $pageTitle; optional $crumbs = [label => url] between "Commodities Management" and the title. --}}
+     Needs $pageTitle; optional $area (the menu heading, default Commodities Management), $crumbs = [label => url] between "Commodities Management" and the title. --}}
 <div class="row page-titles">
     <div class="col-md-5 align-self-center">
         <h3 class="text-themecolor">{{ $pageTitle }}</h3>
@@ -7,7 +7,7 @@
     <div class="col-md-7 align-self-center">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">{{ trans('lang.dashboard') }}</a></li>
-            <li class="breadcrumb-item">{{ trans('lang.com_management') }}</li>
+            <li class="breadcrumb-item">{{ $area ?? trans('lang.com_management') }}</li>
             @foreach (($crumbs ?? []) as $label => $url)
                 <li class="breadcrumb-item"><a href="{{ $url }}">{{ $label }}</a></li>
             @endforeach

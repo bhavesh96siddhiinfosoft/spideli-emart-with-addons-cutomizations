@@ -1,12 +1,13 @@
 @extends('layouts.app')
-{{-- Commodities > Products > add / edit a category (name, order, active) or a product (name, category, units, active). --}}
+{{-- Commodities > Categories / Products > add / edit a category (name, order, active) or a product (name, category, units, active). --}}
 @section('content')
 @php
     $v = function ($f, $d = null) use ($row) { return old($f, $row[$f] ?? $d); };
     $title = trans('lang.com_' . ($id ? 'edit_' : 'add_') . $kind);
+    $listUrl = route($kind === 'categories' ? 'com.categories' : 'com.products');
 @endphp
 <div class="page-wrapper">
-    @include('commodities._top', ['pageTitle' => $title, 'crumbs' => [trans('lang.com_products') => route('com.products')]])
+    @include('commodities._top', ['pageTitle' => $title, 'crumbs' => [trans('lang.com_' . $kind) => $listUrl]])
     <div class="container-fluid">
         <form method="POST" action="{{ $id ? route('com.products.update', [$kind, $id]) : route('com.products.store', $kind) }}" class="card border" id="com_product_form">
             @csrf
@@ -39,7 +40,7 @@
             </div>
             <div class="form-group col-12 text-center btm-btn">
                 <button type="submit" class="btn btn-primary" id="com_save"><i class="fa fa-save"></i> {{ trans('lang.save') }}</button>
-                <a href="{{ route('com.products') }}" class="btn btn-default"><i class="fa fa-undo"></i> {{ trans('lang.cancel') }}</a>
+                <a href="{{ $listUrl }}" class="btn btn-default"><i class="fa fa-undo"></i> {{ trans('lang.cancel') }}</a>
             </div>
         </form>
     </div>

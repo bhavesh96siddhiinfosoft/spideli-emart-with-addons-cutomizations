@@ -4931,5 +4931,17 @@ return [
     'com_err_category' => 'Choose a category.',
     'com_err_units' => 'Enter 1 to 12 units.',
     'com_err_category_used' => 'This category still has products.',
+    // Commodities (user, 16 Dec: Categories menu, the report under Report and Analytics, the date range picker)
+    'com_categories' => 'Categories',
+    'com_report_menu' => 'Commodities Report',
+    'com_rep_period' => ':from to :to',
+    'com_date_range' => 'Date range',
+    'com_apply' => 'Apply',
+    'com_clear' => 'Clear',
+    'com_custom_range' => 'Custom range',
+    'com_last_7_days' => 'Last 7 days',
+    'com_this_month' => 'This month',
+    'com_last_month' => 'Last month',
+    'com_this_year' => 'This year',
 ];
 ?>

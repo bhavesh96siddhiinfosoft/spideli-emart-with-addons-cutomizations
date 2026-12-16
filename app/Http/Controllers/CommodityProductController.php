@@ -8,9 +8,9 @@ use App\Helpers\Commodities as C;
 use Illuminate\Http\Request;
 
 /**
- * Commodities > Products (client's answer 3, 16 Dec: the admin's list of raw materials in categories, each with the units it
- * can be sold in). Two lists on one page, in the panel's list frame: the categories (name, order, active) and the products
- * (name, category, units, active). A category with products cannot be deleted.
+ * Commodities > Categories and Products (client's answer 3, 16 Dec: the admin's list of raw materials in categories, each with
+ * the units it can be sold in). Each on its own page and menu (user, 16 Dec), in the panel's list frame: the categories (name,
+ * order, active) and the products (name, category, units, active). A category with products cannot be deleted.
  */
 class CommodityProductController extends Controller
 {
@@ -38,8 +38,10 @@ class CommodityProductController extends Controller
         return [$cats, $prods];
     }
 
-    public function index()
+    /** The list of one kind (route defaults: com.products = products, com.categories = categories). */
+    public function index($kind = 'products')
     {
+        abort_unless(isset(self::KINDS[$kind]), 404);
         $error = null;
         try {
             [$cats, $prods] = self::lists(app(Firestore::class));
@@ -47,7 +49,12 @@ class CommodityProductController extends Controller
             report($e);
             [$cats, $prods, $error] = [[], [], trans('lang.com_read_error')];
         }
-        return view('commodities.products.index', compact('cats', 'prods', 'error'));
+        return view('commodities.products.index', ['kind' => $kind, 'list' => $kind === 'categories' ? $cats : $prods, 'cats' => $cats, 'error' => $error]);
+    }
+
+    private static function back($kind)
+    {
+        return route($kind === 'categories' ? 'com.categories' : 'com.products');
     }
 
     public function form($kind, $id = null)
@@ -57,7 +64,7 @@ class CommodityProductController extends Controller
         [$cats, $prods] = self::lists($db);
         $row = $id === null ? ['name' => '', 'order' => 0, 'active' => true, 'categoryId' => '', 'units' => []] : (($kind === 'categories' ? $cats : $prods)[$id] ?? null);
         if ($row === null) {
-            return redirect()->route('com.products')->with('com_error', trans('lang.com_not_found'));
+            return redirect(self::back($kind))->with('com_error', trans('lang.com_not_found'));
         }
         return view('commodities.products.form', compact('kind', 'id', 'row', 'cats'));
     }
@@ -69,7 +76,7 @@ class CommodityProductController extends Controller
         [$cats, $prods] = self::lists($db);
         $list = $kind === 'categories' ? $cats : $prods;
         if ($id !== null && !isset($list[$id])) {
-            return redirect()->route('com.products')->with('com_error', trans('lang.com_not_found'));
+            return redirect(self::back($kind))->with('com_error', trans('lang.com_not_found'));
         }
         $e = [];
         $name = mb_substr(trim((string)$request->input('name', '')), 0, 80);
@@ -107,7 +114,7 @@ class CommodityProductController extends Controller
         } else {
             $db->batch([$db->write('update', self::KINDS[$kind] . '/' . $id, $data)]);
         }
-        return redirect()->route('com.products')->with('com_ok', trans('lang.com_saved'));
+        return redirect(self::back($kind))->with('com_ok', trans('lang.com_saved'));
     }
 
     public function toggle(Request $request, $kind, $id)
@@ -127,12 +134,12 @@ class CommodityProductController extends Controller
         $db = app(Firestore::class);
         [, $prods] = self::lists($db);
         if (!preg_match(C::ID, (string)$id) || !$db->get(self::KINDS[$kind] . '/' . $id)) {
-            return redirect()->route('com.products')->with('com_error', trans('lang.com_not_found'));
+            return redirect(self::back($kind))->with('com_error', trans('lang.com_not_found'));
         }
         if ($kind === 'categories' && array_filter($prods, function ($p) use ($id) { return $p['categoryId'] === $id; })) {
-            return redirect()->route('com.products')->with('com_error', trans('lang.com_err_category_used'));
+            return redirect(self::back($kind))->with('com_error', trans('lang.com_err_category_used'));
         }
         $db->batch([$db->write('delete', self::KINDS[$kind] . '/' . $id, [])]);
-        return redirect()->route('com.products')->with('com_ok', trans('lang.com_deleted'));
+        return redirect(self::back($kind))->with('com_ok', trans('lang.com_deleted'));
     }
 }

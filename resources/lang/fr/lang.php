@@ -4933,5 +4933,17 @@ Format accepté : MP3',
     'com_err_category' => 'Choisissez une catégorie.',
     'com_err_units' => 'Saisissez de 1 à 12 unités.',
     'com_err_category_used' => 'Cette catégorie contient encore des produits.',
+    // Commodities (user, 16 Dec: Categories menu, the report under Report and Analytics, the date range picker)
+    'com_categories' => 'Catégories',
+    'com_report_menu' => 'Rapport matières premières',
+    'com_rep_period' => 'du :from au :to',
+    'com_date_range' => 'Période',
+    'com_apply' => 'Appliquer',
+    'com_clear' => 'Effacer',
+    'com_custom_range' => 'Période personnalisée',
+    'com_last_7_days' => '7 derniers jours',
+    'com_this_month' => 'Ce mois-ci',
+    'com_last_month' => 'Le mois dernier',
+    'com_this_year' => 'Cette année',
 ];
 ?>

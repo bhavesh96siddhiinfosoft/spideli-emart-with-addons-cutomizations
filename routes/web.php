@@ -954,7 +954,8 @@ Route::middleware(['permission:commodities-items,com.items.edit'])->group(functi
     Route::post('/commodities/deals/{id}/{action}', [App\Http\Controllers\CommoditiesController::class, 'dealAct'])->where('id', '[A-Za-z0-9_-]{1,128}')->where('action', 'settle|cancel|fee-received')->name('com.deals.act');
 });
 Route::middleware(['permission:commodities-products,com.products'])->group(function () {
-    Route::get('/commodities/products', [App\Http\Controllers\CommodityProductController::class, 'index'])->name('com.products');
+    Route::get('/commodities/products', [App\Http\Controllers\CommodityProductController::class, 'index'])->defaults('kind', 'products')->name('com.products');
+    Route::get('/commodities/categories', [App\Http\Controllers\CommodityProductController::class, 'index'])->defaults('kind', 'categories')->name('com.categories');   // own menu (user, 16 Dec)
 });
 Route::middleware(['permission:commodities-products,com.products.edit'])->group(function () {
     Route::get('/commodities/{kind}/create', [App\Http\Controllers\CommodityProductController::class, 'form'])->where('kind', 'categories|products')->name('com.products.create');

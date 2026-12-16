@@ -101,12 +101,16 @@ class CommoditiesController extends Controller
         $f = ['status' => in_array($request->query('status'), C::STATUSES, true) ? $request->query('status') : '',
             'section' => in_array($request->query('section'), C::SECTIONS, true) ? $request->query('section') : '',
             'kind' => in_array($request->query('kind'), C::KINDS, true) ? $request->query('kind') : ''];
+        // the date range picker (user, 16 Dec): the day the post was sent, in the panel's time zone; both ends or none
+        [$from, $to] = self::dayRange((string)$request->query('from', ''), (string)$request->query('to', ''));
+        $f += ['from' => $from ? $from->format('Y-m-d') : '', 'to' => $to ? $to->format('Y-m-d') : ''];
         try {
             [$sec, $allowed, $regions] = $this->scope($db);
             foreach ($db->query(C::ITEMS, [], [], 5000) as $r) {
                 $d = $r['data'];
                 if (!C::visible($d, $sec, $allowed) || ($f['status'] !== '' && C::state($d) !== $f['status'])
-                    || ($f['section'] !== '' && ($d['section'] ?? '') !== $f['section']) || ($f['kind'] !== '' && ($d['kind'] ?? '') !== $f['kind'])) {
+                    || ($f['section'] !== '' && ($d['section'] ?? '') !== $f['section']) || ($f['kind'] !== '' && ($d['kind'] ?? '') !== $f['kind'])
+                    || ($from && (!(($d['createdAt'] ?? null) instanceof \DateTimeInterface) || $d['createdAt'] < $from || $d['createdAt'] > $to))) {
                     continue;
                 }
                 $rows[$r['id']] = $d + ['id' => $r['id']];
@@ -395,6 +399,21 @@ class CommoditiesController extends Controller
     }
 
     /* ------------------------------------------------------------------ helpers */
+
+    /** Y-m-d .. Y-m-d (either order) as [start of the first day, end of the last day] in the panel's time zone; [null, null] if not both valid. */
+    public static function dayRange($from, $to)
+    {
+        $tz = new \DateTimeZone(config('app.timezone'));
+        $a = \DateTimeImmutable::createFromFormat('!Y-m-d', $from, $tz);
+        $b = \DateTimeImmutable::createFromFormat('!Y-m-d', $to, $tz);
+        if (!$a || !$b || $a->format('Y-m-d') !== $from || $b->format('Y-m-d') !== $to) {
+            return [null, null];
+        }
+        if ($a > $b) {
+            [$a, $b] = [$b, $a];
+        }
+        return [$a, $b->setTime(23, 59, 59)];
+    }
 
     private function products($db)
     {

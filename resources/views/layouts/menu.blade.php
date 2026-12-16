@@ -328,7 +328,8 @@ $service_type = @$_COOKIE['service_type'];
 
         {{-- Commodities (second client document, Part 2; client's answers 16 Dec): shown only while a Commodities section is
              chosen in the header. Items = the operator's screen (offers and needs, interests, deals); Products = the admin's list
-             of raw materials with their units; Settings = the fee and validity per region; Reports (C13). The customers'
+             of raw materials with their units; Settings = the fee and validity per region; the report (C13) is under REPORT AND
+             ANALYTICS (user, 16 Dec). The customers'
              documents are Document Management (type Commodities). --}}
         @if($service_type == "commodities-service")
         @if (in_array('commodities-items', $role_has_permission) || in_array('commodities-products', $role_has_permission) ||
@@ -343,6 +344,12 @@ $service_type = @$_COOKIE['service_type'];
         </li>
         @endif
         @if (in_array('commodities-products', $role_has_permission))
+        {{-- Categories and Products on their own pages (user, 16 Dec) --}}
+        <li><a class="waves-effect waves-dark" href="{!! route('com.categories') !!}" aria-expanded="false">
+                <i class="ri-price-tag-3-fill"></i>
+                <span class="hide-menu">{{ trans('lang.com_categories') }}</span>
+            </a>
+        </li>
         <li><a class="waves-effect waves-dark" href="{!! route('com.products') !!}" aria-expanded="false">
                 <i class="ri-plant-fill"></i>
                 <span class="hide-menu">{{ trans('lang.com_products') }}</span>
@@ -353,13 +360,6 @@ $service_type = @$_COOKIE['service_type'];
         <li><a class="waves-effect waves-dark" href="{!! route('com.settings') !!}" aria-expanded="false">
                 <i class="ri-settings-4-fill"></i>
                 <span class="hide-menu">{{ trans('lang.com_settings') }}</span>
-            </a>
-        </li>
-        @endif
-        @if (in_array('commodities-reports', $role_has_permission))
-        <li><a class="waves-effect waves-dark" href="{!! route('com.reports') !!}" aria-expanded="false">
-                <i class="ri-file-chart-fill"></i>
-                <span class="hide-menu">{{ trans('lang.com_reports') }}</span>
             </a>
         </li>
         @endif
@@ -466,8 +466,10 @@ $service_type = @$_COOKIE['service_type'];
         
         {{-- Reports (user, 8 Dec): their own heading; without one they showed under whatever heading came before them
              (Company Owners in a Real Estate section, Fleet Drivers or Brands elsewhere). --}}
-        @if (in_array('report', $role_has_permission))
+        @if (in_array('report', $role_has_permission) || in_array('commodities-reports', $role_has_permission))
         <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.report_and_analytics') }}</span></li>
+        @endif
+        @if (in_array('report', $role_has_permission))
         <li><a class="waves-effect waves-dark" href="{!! url('/report/sales') !!}" aria-expanded="false">
                 <i class="mdi mdi-calendar-check"></i>
                 <span class="hide-menu">{{ trans('lang.reports_sale') }}</span>
@@ -476,6 +478,14 @@ $service_type = @$_COOKIE['service_type'];
         <li><a class="waves-effect waves-dark" href="{!! url('/report/tax') !!}" aria-expanded="false">
                 <i class="mdi mdi-calendar-clock"></i>
                 <span class="hide-menu">{{ trans('lang.reports_tax') }}</span>
+            </a>
+        </li>
+        @endif
+        {{-- Commodities (user, 16 Dec): generate and download the Commodities report from REPORT AND ANALYTICS --}}
+        @if (in_array('commodities-reports', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('com.reports') !!}" aria-expanded="false">
+                <i class="ri-file-chart-fill"></i>
+                <span class="hide-menu">{{ trans('lang.com_report_menu') }}</span>
             </a>
         </li>
         @endif

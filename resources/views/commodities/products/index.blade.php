@@ -1,17 +1,17 @@
 @extends('layouts.app')
-{{-- Commodities > Products (client's answer 3): the categories and the raw materials customers choose from, each with the units
-     it can be sold in, in the panel's list frame (search, sort, pages, status switch). --}}
+{{-- Commodities > Categories, or Commodities > Products (client's answer 3; each on its own page and menu, user 16 Dec): the
+     categories (name, order, status) or the raw materials customers choose from (name, category, units, status), in the panel's
+     list frame (search, sort, pages, status switch). Needs $kind (categories | products), $list, $cats. --}}
 @section('content')
 @php
     $perms = json_decode(session('user_permissions') ?? '[]', true) ?: [];
     $canEdit = in_array('com.products.edit', $perms, true);
 @endphp
 <div class="page-wrapper">
-    @include('commodities._top', ['pageTitle' => trans('lang.com_products')])
+    @include('commodities._top', ['pageTitle' => trans('lang.com_' . $kind)])
     <div class="container-fluid">
-        @include('carpool._frame_head', ['title' => trans('lang.com_products'), 'count' => count($prods), 'ri' => 'ri-plant-fill', 'countId' => 'com_prod_count'])
+        @include('carpool._frame_head', ['title' => trans('lang.com_' . $kind), 'count' => count($list), 'ri' => $kind === 'categories' ? 'ri-price-tag-3-fill' : 'ri-plant-fill', 'countId' => 'com_' . $kind . '_count'])
         <div class="table-list">
-            @foreach (['products' => $prods, 'categories' => $cats] as $kind => $list)
             <div class="card border">
                 <div class="card-header d-flex justify-content-between align-items-center border-0">
                     <div class="card-header-title">
@@ -25,6 +25,7 @@
                     @endif
                 </div>
                 <div class="card-body">
+                    @if ($kind === 'products' && !$cats)<div class="alert alert-info" id="com_cats_first">{{ trans('lang.com_categories_first') }} <a href="{{ route('com.categories') }}">{{ trans('lang.com_categories') }}</a></div>@endif
                     <div class="table-responsive m-t-10">
                         <table class="display nowrap table table-hover table-striped table-bordered event-datatable" width="100%" id="com_{{ $kind }}" data-empty="{{ trans('lang.com_none_yet') }}">
                             <thead><tr><th>{{ trans('lang.name') }}</th>
@@ -47,7 +48,6 @@
                     </div>
                 </div>
             </div>
-            @endforeach
         </div>
     </div>
 </div>

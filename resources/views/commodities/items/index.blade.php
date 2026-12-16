@@ -1,36 +1,47 @@
 @extends('layouts.app')
 {{-- Commodities > Items (the operator's screen, C8): every offer ("Available") and need ("Needs"), product or service, with its
-     code, owner, status and interests; filters by status, section and kind. Open one to check it, see the interests, make a deal. --}}
+     code, owner, status and interests; filters by status, section, kind and the date posted (the date range picker, user 16 Dec). Open one to check it, see the interests, make a deal. --}}
 @section('content')
 @php
     use App\Helpers\Commodities as C;
-    $q = function ($k, $v) use ($f) { return route('com.items', array_filter(array_merge($f, [$k => $v]), 'strlen')); };
 @endphp
 <div class="page-wrapper">
     @include('commodities._top', ['pageTitle' => trans('lang.com_items')])
     <div class="container-fluid">
-        @include('carpool._frame_head', ['title' => trans('lang.com_items'), 'count' => count($rows), 'ri' => 'ri-store-3-fill', 'countId' => 'com_items_count'])
+        {{-- the list frame with the filters on the right, as the Drivers list (user, 16 Dec: the date range picker) --}}
+        <form method="GET" action="{{ route('com.items') }}" id="com_filter" class="admin-top-section">
+            <div class="row"><div class="col-12">
+                <div class="d-flex top-title-section pb-4 justify-content-between flex-wrap" style="gap:10px">
+                    <div class="d-flex top-title-left align-self-center">
+                        <span class="icon mr-3"><i class="ri-store-3-fill" style="font-size:26px;color:var(--admin-panel-color, #ff683a)"></i></span>
+                        <h3 class="mb-0">{{ trans('lang.com_items') }}</h3>
+                        <span class="counter ml-3 total_count" id="com_items_count">{{ count($rows) }}</span>
+                    </div>
+                    <div class="d-flex top-title-right align-self-center flex-wrap" style="gap:6px">
+                        <div class="select-box pl-3"><select name="status" class="form-control" onchange="this.form.submit()" aria-label="{{ trans('lang.status') }}">
+                            <option value="">{{ trans('lang.status') }}: {{ trans('lang.all') }}</option>
+                            @foreach (C::STATUSES as $s)<option value="{{ $s }}" {{ $f['status'] === $s ? 'selected' : '' }}>{{ trans('lang.com_status_' . $s) }}</option>@endforeach
+                        </select></div>
+                        <div class="select-box pl-3"><select name="section" class="form-control" onchange="this.form.submit()" aria-label="{{ trans('lang.com_section') }}">
+                            <option value="">{{ trans('lang.com_section') }}: {{ trans('lang.all') }}</option>
+                            @foreach (C::SECTIONS as $s)<option value="{{ $s }}" {{ $f['section'] === $s ? 'selected' : '' }}>{{ trans('lang.com_section_' . $s) }}</option>@endforeach
+                        </select></div>
+                        <div class="select-box pl-3"><select name="kind" class="form-control" onchange="this.form.submit()" aria-label="{{ trans('lang.com_kind') }}">
+                            <option value="">{{ trans('lang.com_kind') }}: {{ trans('lang.all') }}</option>
+                            @foreach (C::KINDS as $k)<option value="{{ $k }}" {{ $f['kind'] === $k ? 'selected' : '' }}>{{ trans('lang.com_kind_' . $k) }}</option>@endforeach
+                        </select></div>
+                        @include('commodities._daterange', ['form' => 'com_filter', 'from' => $f['from'], 'to' => $f['to'], 'clearable' => true])
+                    </div>
+                </div>
+            </div></div>
+        </form>
         <div class="table-list">
         <div class="card border">
             <div class="card-header d-flex justify-content-between align-items-start flex-wrap border-0" style="gap:10px">
                 <div class="card-header-title">
                     <h3 class="text-dark-2 mb-2 h4">{{ trans('lang.com_items') }}</h3>
-                    <p class="mb-0 text-dark-2">{{ trans('lang.com_items_help') }}</p>
+                    <p class="mb-0 text-dark-2">{{ trans('lang.com_items_help') }}@if ($f['from'] !== '') <span class="badge badge-light ml-1" id="com_range_note">{{ trans('lang.com_posted') }}: {{ $f['from'] === $f['to'] ? $f['from'] : trans('lang.com_rep_period', ['from' => $f['from'], 'to' => $f['to']]) }}</span>@endif</p>
                 </div>
-                <form method="GET" action="{{ route('com.items') }}" class="form-inline card-header-right" id="com_filter">
-                    <select name="status" class="form-control mr-2 mb-2" onchange="this.form.submit()" aria-label="{{ trans('lang.status') }}">
-                        <option value="">{{ trans('lang.status') }}: {{ trans('lang.all') }}</option>
-                        @foreach (C::STATUSES as $s)<option value="{{ $s }}" {{ $f['status'] === $s ? 'selected' : '' }}>{{ trans('lang.com_status_' . $s) }}</option>@endforeach
-                    </select>
-                    <select name="section" class="form-control mr-2 mb-2" onchange="this.form.submit()" aria-label="{{ trans('lang.com_section') }}">
-                        <option value="">{{ trans('lang.com_section') }}: {{ trans('lang.all') }}</option>
-                        @foreach (C::SECTIONS as $s)<option value="{{ $s }}" {{ $f['section'] === $s ? 'selected' : '' }}>{{ trans('lang.com_section_' . $s) }}</option>@endforeach
-                    </select>
-                    <select name="kind" class="form-control mb-2" onchange="this.form.submit()" aria-label="{{ trans('lang.com_kind') }}">
-                        <option value="">{{ trans('lang.com_kind') }}: {{ trans('lang.all') }}</option>
-                        @foreach (C::KINDS as $k)<option value="{{ $k }}" {{ $f['kind'] === $k ? 'selected' : '' }}>{{ trans('lang.com_kind_' . $k) }}</option>@endforeach
-                    </select>
-                </form>
             </div>
             <div class="card-body">
                 <div class="table-responsive m-t-10">
@@ -64,4 +75,5 @@
 @endsection
 @section('scripts')
 @include('events._datatable')
+@stack('com_scripts')
 @endsection
