@@ -55,8 +55,8 @@ class DocumentReviewController extends Controller
             'collection'   => 'users',
             'activates'    => false,
             'title_key'    => 'com_user_documents',
-            'back_route'   => 'dashboard',
-            'back_key'     => 'dashboard',
+            'back_route'   => 'com.verification',   // Commodities > Document Verification (user, 16 Dec)
+            'back_key'     => 'com_doc_verification',
             'verify_field' => 'commoditiesDocumentVerify',
         ],
         'worker' => [

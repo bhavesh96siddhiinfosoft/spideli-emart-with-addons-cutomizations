@@ -118,11 +118,11 @@
                             <form method="POST" action="{{ route('com.items.deal', $item['id']) }}" class="border rounded p-3 mt-3" id="com_deal_form">@csrf
                                 <h5 class="mb-2">{{ trans('lang.com_make_deal') }}</h5>
                                 <div class="form-row">
-                                    <div class="col-md-6 mb-2"><label class="small">{{ trans('lang.com_interest') }}</label>
-                                        <select name="interestId" class="form-control" required>@foreach ($interests as $iid => $in)@if (($in['status'] ?? 'new') !== 'declined')<option value="{{ $iid }}">{{ $who($in['userId'] ?? '') }}@if (is_numeric($in['price'] ?? null)) - {{ C::amount($in['price'], $cur) }}@endif</option>@endif @endforeach</select></div>
+                                    <div class="col-md-6 mb-2 com-select2"><label class="small">{{ trans('lang.com_interest') }}</label>
+                                        <select name="interestId" id="com_deal_interest" class="form-control" required>@foreach ($interests as $iid => $in)@if (($in['status'] ?? 'new') !== 'declined')<option value="{{ $iid }}">{{ $who($in['userId'] ?? '') }}@if (is_numeric($in['price'] ?? null)) - {{ C::amount($in['price'], $cur) }}@endif</option>@endif @endforeach</select></div>
                                     <div class="col-md-6 mb-2"><label class="small">{{ trans('lang.com_agreed_amount') }} ({{ $cur }})</label><input type="number" name="amount" class="form-control" min="0" step="0.01" required value="{{ old('amount') }}"></div>
-                                    <div class="col-12 mb-2"><label class="small d-block">{{ trans('lang.com_payment') }}</label>
-                                        <select name="payment" class="form-control" required><option value="spideli">{{ trans('lang.com_pay_spideli') }}</option><option value="outside">{{ trans('lang.com_pay_outside') }}</option></select></div>
+                                    <div class="col-12 mb-2 com-select2"><label class="small d-block">{{ trans('lang.com_payment') }}</label>
+                                        <select name="payment" id="com_deal_payment" class="form-control" required><option value="spideli">{{ trans('lang.com_pay_spideli') }}</option><option value="outside">{{ trans('lang.com_pay_outside') }}</option></select></div>
                                 </div>
                                 <p class="small text-muted mb-2">{{ trans('lang.com_deal_help') }}</p>
                                 <button type="submit" class="btn btn-primary" id="com_make_deal">{{ trans('lang.com_make_deal') }}</button>
@@ -164,4 +164,7 @@
 @endsection
 @section('scripts')
 @include('events._datatable')
+<script>
+    $(function () { if ($.fn.select2) { $('#com_deal_interest, #com_deal_payment').select2({ width: '100%', minimumResultsForSearch: 6 }); } });
+</script>
 @endsection

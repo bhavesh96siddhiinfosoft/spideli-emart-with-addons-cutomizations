@@ -91,6 +91,58 @@ class CommoditiesController extends Controller
         return view('commodities.dashboard', ['c' => $c, 'waiting' => array_slice($latest, 0, 10, true), 'pending' => array_slice($pending, 0, 50, true), 'error' => $error]);
     }
 
+    /* ------------------------------------------------------------------ Document Verification (C1; user, 16 Dec) */
+
+    /**
+     * The customers who sent their Commodities documents: waiting for the check (commoditiesDocumentVerify false) and approved
+     * (true), with what each Commodities document is at (sent / approved / refused); "Verify" opens the document review page.
+     */
+    public function verification(Request $request)
+    {
+        $db = app(Firestore::class);
+        $rows = [];
+        $types = [];
+        $error = null;
+        $f = in_array($request->query('state'), ['pending', 'approved'], true) ? $request->query('state') : '';
+        try {
+            foreach ($db->query('documents', [['type', '==', 'commodities']], [], 100) as $r) {
+                if (($r['data']['enable'] ?? false) === true) {
+                    $types[$r['id']] = (string)($r['data']['title'] ?? $r['id']);
+                }
+            }
+            foreach (['pending' => false, 'approved' => true] as $state => $flag) {
+                if ($f !== '' && $f !== $state) {
+                    continue;
+                }
+                foreach ($db->query('users', [['commoditiesDocumentVerify', '==', $flag]], [], 2000) as $r) {
+                    $rows[$r['id']] = $r['data'] + ['id' => $r['id'], 'state' => $state];
+                }
+            }
+            $files = $rows ? $db->getMany(array_map(function ($uid) { return 'documents_verify/' . $uid; }, array_keys($rows))) : [];
+            foreach ($rows as $uid => &$u) {
+                $docs = (array)(($files['documents_verify/' . $uid]['data'] ?? [])['documents'] ?? []);
+                $u['docs'] = ['uploaded' => 0, 'approved' => 0, 'rejected' => 0];
+                foreach ($docs as $d) {
+                    if (is_array($d) && isset($types[$d['documentId'] ?? ''])) {
+                        $st = in_array($d['status'] ?? '', ['approved', 'rejected'], true) ? $d['status'] : 'uploaded';
+                        $u['docs'][$st]++;
+                    }
+                }
+                if ($u['state'] === 'pending' && $u['docs']['rejected'] > 0) {
+                    $u['state'] = 'refused';   // a document refused: waiting for the customer to send it again
+                }
+            }
+            unset($u);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = trans('lang.com_read_error');
+        }
+        uasort($rows, function ($a, $b) {
+            return [['pending' => 0, 'refused' => 1, 'approved' => 2][$a['state']], C::personName($a)] <=> [['pending' => 0, 'refused' => 1, 'approved' => 2][$b['state']], C::personName($b)];
+        });
+        return view('commodities.verification', ['rows' => $rows, 'types' => $types, 'f' => $f, 'error' => $error]);
+    }
+
     /* ------------------------------------------------------------------ Items (the operator's screen) */
 
     public function index(Request $request)
@@ -161,6 +213,45 @@ class CommoditiesController extends Controller
         $this->tell($db, $id, $action === 'approve' ? 'com_item_published' : ($action === 'refuse' ? 'com_item_refused' : (in_array($action, ['cancel'], true) ? 'com_item_status' : null)), $st,
             ['reason' => (string)$request->input('reason', '')]);
         return back()->with('com_ok', trans('lang.com_saved'));
+    }
+
+    /**
+     * Deletes one post (route id) or the ticked ones (ids[]) with their interests (user, 16 Dec). A post that has a deal (any
+     * status: money and the reports depend on it) is kept: cancel it instead.
+     */
+    public function destroy(Request $request, $id = null)
+    {
+        $db = app(Firestore::class);
+        $ids = $id !== null ? [(string)$id] : array_values(array_unique(array_filter((array)$request->input('ids', []), 'is_string')));
+        [$sec, $allowed] = $this->scope($db);
+        $writes = [];
+        $done = $kept = 0;
+        foreach ($ids as $x) {
+            $doc = preg_match(C::ID, $x) ? $db->get(C::ITEMS . '/' . $x) : null;
+            if (!$doc || !C::visible($doc['data'], $sec, $allowed)) {
+                continue;
+            }
+            if ($db->query(C::DEALS, [['itemId', '==', $x]], [], 1)) {
+                $kept++;
+                continue;
+            }
+            $writes[] = $db->write('delete', C::ITEMS . '/' . $x, []);
+            foreach ($db->query(C::INTERESTS, [['itemId', '==', $x]], [], 500) as $r) {
+                $writes[] = $db->write('delete', C::INTERESTS . '/' . $r['id'], []);
+            }
+            $done++;
+        }
+        foreach (array_chunk($writes, 400) as $chunk) {
+            $db->batch($chunk);
+        }
+        $r = redirect()->route('com.items');
+        if (!$done && !$kept) {
+            return $r->with('com_error', $id !== null ? trans('lang.com_not_found') : trans('lang.com_select_first'));
+        }
+        if ($kept) {
+            $r = $r->with('com_error', trans('lang.com_err_has_deal', ['n' => $kept]));
+        }
+        return $done ? $r->with('com_ok', trans('lang.com_deleted_n', ['n' => $done])) : $r;
     }
 
     /** A deal from one interest (C10). */

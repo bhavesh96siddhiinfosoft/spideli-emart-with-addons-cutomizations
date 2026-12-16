@@ -540,3 +540,73 @@ ul.rating {
     max-width: none !important;
 }
 
+/* ---- Commodities select2 (user, 16 Dec) ----
+   Same theme rules as the Assign Driver modal and the Service Group above: the
+   global .select2.select2-container pulls any select2 out of flow and the
+   __rendered max-width truncates its label. Undone for every Commodities select2
+   (wrapped in .com-select2): the product's category, its units as tags (chips
+   with an x), the item page's deal form. Match .select2.select2-container, never
+   the bare .select2-container (that is also the dropdown wrapper). */
+.com-select2 .select2.select2-container {
+    position: relative !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: auto !important;
+    width: 100% !important;
+}
+.com-select2 .select2.select2-container .select2-selection--single {
+    height: 38px;
+    border: 1px solid #b1b8bb;
+    border-radius: 4px;
+}
+.com-select2 .select2-container--default .select2-selection--single .select2-selection__rendered {
+    max-width: none !important;
+    line-height: 36px;
+    padding-left: 10px;
+}
+.com-select2 .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 36px;
+}
+.com-select2 .select2.select2-container .select2-selection--multiple {
+    min-height: 42px;
+    border: 1px solid #b1b8bb;
+    border-radius: 6px;
+    padding: 3px 6px;
+}
+.com-select2 .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    max-width: none !important;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+}
+.com-select2 .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 !important;
+    padding: 4px 6px 4px 12px;
+    background: #e5e7eb;
+    border: 0;
+    border-radius: 20px;
+    color: #1f2937;
+    font-size: 14px;
+}
+.com-select2 .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    position: static;
+    width: 18px;
+    height: 18px;
+    line-height: 16px;
+    border: 0;
+    border-radius: 50%;
+    background: #4b5563;
+    color: #fff;
+    text-align: center;
+    margin: 0;
+    font-size: 13px;
+}
+.com-select2 .select2-container--default .select2-selection--multiple .select2-search--inline .select2-search__field {
+    margin-top: 4px;
+    min-width: 160px;
+}

@@ -28,18 +28,21 @@
                     @if ($kind === 'products' && !$cats)<div class="alert alert-info" id="com_cats_first">{{ trans('lang.com_categories_first') }} <a href="{{ route('com.categories') }}">{{ trans('lang.com_categories') }}</a></div>@endif
                     <div class="table-responsive m-t-10">
                         <table class="display nowrap table table-hover table-striped table-bordered event-datatable" width="100%" id="com_{{ $kind }}" data-empty="{{ trans('lang.com_none_yet') }}">
-                            <thead><tr><th>{{ trans('lang.name') }}</th>
+                            <thead><tr>
+                                @if ($canEdit)<th class="delete-all no-sort"><input type="checkbox" id="is_active"><label class="col-3 control-label" for="is_active"><a id="deleteAll" class="do_not_delete" href="javascript:void(0)"><i class="fa fa-trash"></i> {{ trans('lang.all') }}</a></label></th>@endif
+                                <th>{{ trans('lang.name') }}</th>
                                 @if ($kind === 'products')<th>{{ trans('lang.com_category') }}</th><th>{{ trans('lang.com_units') }}</th>@else<th>{{ trans('lang.com_order') }}</th>@endif
                                 <th>{{ trans('lang.status') }}</th>@if ($canEdit)<th class="no-sort">{{ trans('lang.actions') }}</th>@endif</tr></thead>
                             <tbody>
                             @foreach ($list as $id => $r)
                                 <tr id="{{ $kind }}_{{ $id }}">
+                                    @if ($canEdit)<td class="delete-all"><input type="checkbox" id="is_open_{{ $id }}" class="is_open" dataId="{{ $id }}"><label class="col-3 control-label" for="is_open_{{ $id }}"></label></td>@endif
                                     <td>@if ($canEdit)<a href="{{ route('com.products.edit', [$kind, $id]) }}">{{ $r['name'] }}</a>@else{{ $r['name'] }}@endif</td>
                                     @if ($kind === 'products')<td>{{ $cats[$r['categoryId']]['name'] ?? '' }}</td><td style="white-space:normal">{{ implode(', ', $r['units']) }}</td>@else<td data-order="{{ $r['order'] }}">{{ $r['order'] }}</td>@endif
                                     <td data-order="{{ $r['active'] ? 1 : 0 }}"><label class="switch"><input type="checkbox" class="com-switch" data-url="{{ route('com.products.toggle', [$kind, $id]) }}" {{ $r['active'] ? 'checked' : '' }} {{ $canEdit ? '' : 'disabled' }}><span class="slider round"></span></label></td>
                                     @if ($canEdit)<td><span class="action-btn">
                                         <a href="{{ route('com.products.edit', [$kind, $id]) }}" title="{{ trans('lang.edit') }}"><i class="mdi mdi-lead-pencil"></i></a>
-                                        <form method="POST" action="{{ route('com.products.delete', [$kind, $id]) }}" class="d-inline" onsubmit="return confirm({{ json_encode(trans('lang.com_delete_confirm')) }})">@csrf<button type="submit" class="btn btn-link p-0 delete-btn" title="{{ trans('lang.delete') }}"><i class="mdi mdi-delete"></i></button></form>
+                                        <a href="javascript:void(0)" class="delete-btn com-delete" data-url="{{ route('com.products.delete', [$kind, $id]) }}" title="{{ trans('lang.delete') }}"><i class="mdi mdi-delete"></i></a>
                                     </span></td>@endif
                                 </tr>
                             @endforeach
@@ -49,6 +52,8 @@
                 </div>
             </div>
         </div>
+        <form method="POST" action="" id="com_delete_one" class="d-none">@csrf</form>
+        <form method="POST" action="{{ route('com.products.deleteMany', $kind) }}" id="com_delete_many" class="d-none">@csrf</form>
     </div>
 </div>
 @endsection
@@ -58,7 +63,21 @@
     $(document).on('change', '.com-switch', function () {
         var box = this, on = box.checked;
         $.ajax({ url: $(box).data('url'), method: 'POST', dataType: 'json', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }, data: { active: on ? 1 : 0 } })
-            .fail(function () { box.checked = !on; alert({!! json_encode(trans('lang.com_read_error')) !!}); });
+            .done(function (r) { if (r && r.message) { alert(r.message); } })   /* a category switched off: its products too */
+            .fail(function (x) { box.checked = !on; alert((x.responseJSON && x.responseJSON.message) || {!! json_encode(trans('lang.com_read_error')) !!}); });
+    });
+    $(document).on('click', '.com-delete', function () {
+        if (confirm({!! json_encode(trans('lang.com_delete_confirm')) !!})) { $('#com_delete_one').attr('action', $(this).data('url')).trigger('submit'); }
+    });
+    $(document).on('click', '#is_active', function () { $('#com_{{ $kind }} .is_open').prop('checked', $(this).prop('checked')); });
+    $(document).on('click', '#deleteAll', function (e) {
+        e.preventDefault();
+        var ticked = $('#com_{{ $kind }} .is_open:checked');
+        if (!ticked.length) { alert({!! json_encode(trans('lang.select_delete_alert')) !!}); return; }
+        if (!confirm({!! json_encode(trans('lang.selected_delete_alert')) !!})) { return; }
+        var form = $('#com_delete_many');
+        ticked.each(function () { $('<input type="hidden" name="ids[]">').val($(this).attr('dataId')).appendTo(form); });
+        form.trigger('submit');
     });
 </script>
 @endsection

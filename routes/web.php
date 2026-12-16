@@ -946,9 +946,12 @@ Route::middleware(['permission:carpool-rides,cp.rides.edit'])->group(function ()
 // Spideli Commodities (second client document, Part 2; client's answers 16 Dec, docs/COMMODITIES-PLAN.md), service type commodities-service.
 Route::middleware(['permission:commodities-items,com.items'])->group(function () {
     Route::get('/commodities/items', [App\Http\Controllers\CommoditiesController::class, 'index'])->name('com.items');
+    Route::get('/commodities/document-verification', [App\Http\Controllers\CommoditiesController::class, 'verification'])->name('com.verification');   // C1 (user, 16 Dec)
     Route::get('/commodities/items/view/{id}', [App\Http\Controllers\CommoditiesController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.items.show');
 });
 Route::middleware(['permission:commodities-items,com.items.edit'])->group(function () {
+    Route::post('/commodities/items/delete-selected', [App\Http\Controllers\CommoditiesController::class, 'destroy'])->name('com.items.deleteMany');   // user, 16 Dec
+    Route::post('/commodities/items/{id}/delete', [App\Http\Controllers\CommoditiesController::class, 'destroy'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.items.delete');
     Route::post('/commodities/items/{id}/deal', [App\Http\Controllers\CommoditiesController::class, 'deal'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.items.deal');
     Route::post('/commodities/items/{id}/{action}', [App\Http\Controllers\CommoditiesController::class, 'act'])->where('id', '[A-Za-z0-9_-]{1,128}')->where('action', 'approve|refuse|progress|reopen|cancel|extend|fee')->name('com.items.act');
     Route::post('/commodities/deals/{id}/{action}', [App\Http\Controllers\CommoditiesController::class, 'dealAct'])->where('id', '[A-Za-z0-9_-]{1,128}')->where('action', 'settle|cancel|fee-received')->name('com.deals.act');
@@ -961,6 +964,7 @@ Route::middleware(['permission:commodities-products,com.products.edit'])->group(
     Route::get('/commodities/{kind}/create', [App\Http\Controllers\CommodityProductController::class, 'form'])->where('kind', 'categories|products')->name('com.products.create');
     Route::post('/commodities/{kind}', [App\Http\Controllers\CommodityProductController::class, 'save'])->where('kind', 'categories|products')->name('com.products.store');
     Route::get('/commodities/{kind}/edit/{id}', [App\Http\Controllers\CommodityProductController::class, 'form'])->where('kind', 'categories|products')->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.products.edit');
+    Route::post('/commodities/{kind}/delete-selected', [App\Http\Controllers\CommodityProductController::class, 'destroy'])->where('kind', 'categories|products')->name('com.products.deleteMany');   // before {id} (user, 16 Dec)
     Route::post('/commodities/{kind}/{id}', [App\Http\Controllers\CommodityProductController::class, 'save'])->where('kind', 'categories|products')->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.products.update');
     Route::post('/commodities/{kind}/{id}/toggle', [App\Http\Controllers\CommodityProductController::class, 'toggle'])->where('kind', 'categories|products')->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.products.toggle');
     Route::post('/commodities/{kind}/{id}/delete', [App\Http\Controllers\CommodityProductController::class, 'destroy'])->where('kind', 'categories|products')->where('id', '[A-Za-z0-9_-]{1,128}')->name('com.products.delete');

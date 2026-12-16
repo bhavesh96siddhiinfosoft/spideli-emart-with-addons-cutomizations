@@ -342,6 +342,12 @@ $service_type = @$_COOKIE['service_type'];
                 <span class="hide-menu">{{ trans('lang.com_items') }}</span>
             </a>
         </li>
+        {{-- the customers' Commodities documents to verify (user, 16 Dec) --}}
+        <li><a class="waves-effect waves-dark" href="{!! route('com.verification') !!}" aria-expanded="false">
+                <i class="ri-shield-user-fill"></i>
+                <span class="hide-menu">{{ trans('lang.com_doc_verification') }}</span>
+            </a>
+        </li>
         @endif
         @if (in_array('commodities-products', $role_has_permission))
         {{-- Categories and Products on their own pages (user, 16 Dec) --}}
