@@ -87,7 +87,23 @@
         <div class="card border">
             <div class="card-header"><h3 class="text-dark-2 mb-1 h4">{{ trans('lang.tr_documents') }}</h3><p class="mb-0 text-muted">{{ trans('lang.tr_documents_help') }}</p></div>
             <div class="card-body">
-                @include('realestate._docs', ['asked' => $settings['companyDocuments'], 'docs' => $company['documents'] ?? [], 'route' => 'tr.companies.document', 'id' => $company['id'], 'canEdit' => $canEdit])
+                {{-- Document Management, "Document for" = Transport company (user, 22 Dec); checked on the shared review page --}}
+                @if (!$docState['asked'])
+                    <p class="text-muted mb-0" id="tr_no_docs_asked">{{ trans('lang.tr_no_docs_asked') }} @if (in_array('documents.create', $perms ?? [], true))<a href="{{ route('documents.create') }}">{{ trans('lang.tr_create_document') }}</a>@endif</p>
+                @else
+                    <table class="table table-bordered mb-2" id="tr_docs">
+                        <thead><tr><th>{{ trans('lang.tr_document') }}</th><th>{{ trans('lang.status') }}</th></tr></thead>
+                        <tbody>
+                        @foreach ($docState['rows'] as $d)
+                            @php $dst = ['missing' => 'missing', 'uploaded' => 'pending', 'approved' => 'approved', 'rejected' => 'refused'][$d['status']]; @endphp
+                            <tr><td>{{ $d['title'] }} <span class="text-danger">*</span></td><td><span class="badge {{ Travel::badge($dst) }}">{{ trans('lang.tr_doc_' . $d['status']) }}</span></td></tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                @endif
+                @if (!empty($company['authorId']) && in_array('documents.list', $perms ?? [], true))
+                    <a href="{{ route('documents.review', ['travel', $company['authorId']]) }}" class="btn btn-primary" id="tr_verify_docs"><i class="mdi mdi-file-check"></i> {{ trans('lang.tr_verify_documents') }}</a>
+                @endif
             </div>
         </div>
 

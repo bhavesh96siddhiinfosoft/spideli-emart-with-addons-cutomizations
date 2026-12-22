@@ -44,6 +44,10 @@ class Travel
     const BOOKING_STATUSES = ['booked', 'boarded', 'open', 'expired', 'refunded'];
     const CHANNELS = ['app', 'website', 'counter'];
     const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+    /** Document Management type of the companies' documents (user, 22 Dec: made in Documents, as Commodities and carpool); the
+     *  uploads are in documents_verify/{owner uid} and checked on the shared review page; all approved = users.travelDocumentVerify. */
+    const DOC_TYPE = 'travel';
+    const VERIFY_FIELD = 'travelDocumentVerify';
 
     /* ------------------------------------------------------------------ sections, scope */
 
@@ -265,6 +269,62 @@ class Travel
             $db->batch($chunk);
         }
         return ['created' => $created, 'departed' => $departed];
+    }
+
+    /* ------------------------------------------------------------------ documents (Document Management, type "travel") */
+
+    /**
+     * Where a company's documents stand: the enabled Document Management documents of type "travel" against what its owner
+     * sent (documents_verify/{authorId}). ['rows' => [[id, title, status missing|uploaded|approved|rejected]], 'complete' (every one
+     * approved; none asked = complete), 'missing' [titles], 'pending', 'refused', 'asked'].
+     */
+    public static function docState($db, array $company)
+    {
+        return self::docStates($db, [($company['id'] ?? '_') => $company])[($company['id'] ?? '_')];
+    }
+
+    /** docState() for many companies at once (one query of the documents asked, one read of all the owners' uploads). */
+    public static function docStates($db, array $companies)
+    {
+        $asked = [];
+        foreach ($db->query('documents', [['type', '==', self::DOC_TYPE], ['enable', '==', true]], [], 100) as $r) {
+            $asked[$r['id']] = trim((string)($r['data']['title'] ?? $r['id']));
+        }
+        asort($asked, SORT_NATURAL | SORT_FLAG_CASE);
+        $paths = [];
+        foreach ($companies as $c) {
+            if (preg_match(self::ID, (string)($c['authorId'] ?? ''))) {
+                $paths[] = 'documents_verify/' . $c['authorId'];
+            }
+        }
+        $uploads = $paths ? $db->getMany(array_values(array_unique($paths))) : [];
+        $out = [];
+        foreach ($companies as $key => $c) {
+            $sent = [];
+            $v = $uploads['documents_verify/' . ($c['authorId'] ?? '')] ?? null;
+            foreach ((array)($v['data']['documents'] ?? []) as $d) {
+                if (is_array($d) && isset($d['documentId'])) {
+                    $sent[(string)$d['documentId']] = $d;
+                }
+            }
+            $rows = $missing = [];
+            $pending = $refused = $approved = 0;
+            foreach ($asked as $id => $title) {
+                $d = $sent[$id] ?? null;
+                $has = $d && ((string)($d['frontImage'] ?? '') !== '' || (string)($d['backImage'] ?? '') !== '');
+                $st = $has ? (in_array($d['status'] ?? '', ['approved', 'rejected', 'uploaded'], true) ? $d['status'] : 'uploaded') : 'missing';
+                $rows[] = ['id' => $id, 'title' => $title, 'status' => $st];
+                if ($st === 'missing') {
+                    $missing[] = $title;
+                }
+                $pending += $st === 'uploaded' ? 1 : 0;
+                $refused += $st === 'rejected' ? 1 : 0;
+                $approved += $st === 'approved' ? 1 : 0;
+            }
+            $out[$key] = ['rows' => $rows, 'complete' => !$missing && !$pending && !$refused, 'missing' => $missing, 'pending' => $pending,
+                'refused' => $refused, 'approved' => $approved, 'asked' => count($asked)];
+        }
+        return $out;
     }
 
     /* ------------------------------------------------------------------ display */

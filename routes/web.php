@@ -995,7 +995,6 @@ Route::middleware(['permission:travel-companies,tr.companies.edit'])->group(func
     Route::get('/travel/companies/edit/{id}', [App\Http\Controllers\TravelCompanyController::class, 'edit'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.edit');
     Route::post('/travel/companies/edit/{id}', [App\Http\Controllers\TravelCompanyController::class, 'update'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.update');
     Route::post('/travel/companies/toggle/{id}', [App\Http\Controllers\TravelCompanyController::class, 'toggle'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.toggle');
-    Route::post('/travel/companies/{id}/documents/{key}', [App\Http\Controllers\TravelCompanyController::class, 'document'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.document');
     Route::post('/travel/companies/{id}/verify', [App\Http\Controllers\TravelCompanyController::class, 'verify'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.verify');
 });
 Route::middleware(['permission:travel-bookings,tr.bookings'])->group(function () {

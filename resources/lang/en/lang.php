@@ -5033,7 +5033,7 @@ return [
     'tr_refuse' => 'Refuse',
     'tr_back_to_pending' => 'Back to "to check"',
     'tr_documents' => 'Documents',
-    'tr_documents_help' => 'The documents asked in the region\'s Travel settings. All the required ones must be approved before the company can be approved.',
+    'tr_documents_help' => 'The documents of Document Management ("Document for" = Transport company). Check each one with "Verify documents"; the company can be approved once every one is approved.',
     'tr_document' => 'Document',
     'tr_doc_saved' => 'The document was saved.',
     'tr_docs_all_approved' => 'All the required documents are approved.',
@@ -5181,5 +5181,19 @@ return [
     'wa_api_version' => 'Graph API version',
     'wa_api_version_help' => 'Leave blank for v21.0.',
     'wa_saved' => 'The WhatsApp settings were saved.',
+    // Travel: the companies' documents in Document Management (user, 22 Dec)
+    'document_travel' => 'Transport company (Travel)',
+    'tr_company_documents' => 'Transport company documents',
+    'tr_verify_documents' => 'Verify documents',
+    'tr_no_docs_asked' => 'No document is asked of transport companies yet: create them in Document Management ("Document for" = Transport company).',
+    'tr_create_document' => 'Create a document',
+    'tr_doc_missing' => 'Not sent',
+    'tr_doc_uploaded' => 'To check',
+    'tr_doc_approved' => 'Approved',
+    'tr_doc_rejected' => 'Refused',
+    'tr_docs_count' => ':approved / :asked approved',
+    'tr_docs_to_check' => ':n to check',
+    'tr_settings_docs_moved' => 'The documents asked from the transport companies are made in Document Management, with "Document for" = Transport company (Travel), as for the other services.',
+    'tr_open_documents' => 'Open Document Management',
 ];
 ?>

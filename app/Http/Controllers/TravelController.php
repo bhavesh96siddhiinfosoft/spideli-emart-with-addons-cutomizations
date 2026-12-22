@@ -216,9 +216,6 @@ class TravelController extends Controller
             'departuresAheadDays' => 'required|integer|min:1|max:180',
             'minWithdrawal' => 'nullable|numeric|min:0|max:100000000',
             'timezone' => 'nullable|string|max:64',
-            'companyDocuments' => 'nullable|array|max:20',
-            'companyDocuments.*.name' => 'nullable|string|max:80',
-            'companyDocuments.*.key' => 'nullable|string|max:60',
         ]);
         if ($data['commissionType'] === 'percentage' && (float)$data['commissionValue'] > 100) {
             throw \Illuminate\Validation\ValidationException::withMessages(['commissionValue' => trans('lang.tr_percent_max')]);
@@ -238,32 +235,10 @@ class TravelController extends Controller
             'departuresAheadDays' => (int)$data['departuresAheadDays'],
             'minWithdrawal' => is_numeric($data['minWithdrawal'] ?? null) && (float)$data['minWithdrawal'] > 0 ? RealEstate::num($data['minWithdrawal']) : null,
             'timezone' => $tz,
-            'companyDocuments' => self::docRows($request->input('companyDocuments', [])),
             'updatedAt' => Value::serverTimestamp(),
             'updatedBy' => (string)optional(auth()->user())->email,
         ])]);
         return redirect()->route('tr.settings', ['region' => $data['regionId']])->with('tr_ok', trans('lang.tr_settings_saved'));
-    }
-
-    /** The document rows of the form (as the Real Estate settings): a key from the name, an existing row keeps its key. */
-    private static function docRows($rows)
-    {
-        $out = [];
-        $seen = [];
-        foreach (array_values((array)$rows) as $row) {
-            $name = is_array($row) ? trim((string)($row['name'] ?? '')) : '';
-            if ($name === '') {
-                continue;
-            }
-            $key = preg_match('/^[a-z0-9_]{1,60}$/', (string)($row['key'] ?? '')) ? $row['key'] : RealEstate::key($name);
-            $base = $key;
-            for ($i = 2; isset($seen[$key]); $i++) {
-                $key = $base . '_' . $i;
-            }
-            $seen[$key] = true;
-            $out[] = ['key' => $key, 'name' => mb_substr($name, 0, 80), 'required' => !empty($row['required'])];
-        }
-        return $out;
     }
 
     /* ------------------------------------------------------------------ withdrawals (T2) */

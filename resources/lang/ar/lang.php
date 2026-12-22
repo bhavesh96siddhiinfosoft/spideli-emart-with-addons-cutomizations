@@ -4843,7 +4843,7 @@ return [
     'tr_refuse' => 'رفض',
     'tr_back_to_pending' => 'إعادة إلى "قيد التحقق"',
     'tr_documents' => 'المستندات',
-    'tr_documents_help' => 'المستندات المطلوبة في إعدادات السفر للمنطقة. يجب الموافقة على جميع المستندات الإلزامية قبل الموافقة على الشركة.',
+    'tr_documents_help' => 'مستندات إدارة المستندات ("المستند لـ" = شركة نقل). تحقق من كل منها عبر "التحقق من المستندات"؛ يمكن الموافقة على الشركة بعد الموافقة على جميعها.',
     'tr_document' => 'المستند',
     'tr_doc_saved' => 'تم حفظ المستند.',
     'tr_docs_all_approved' => 'تمت الموافقة على جميع المستندات الإلزامية.',
@@ -4991,5 +4991,19 @@ return [
     'wa_api_version' => 'إصدار Graph API',
     'wa_api_version_help' => 'اتركه فارغاً لاستخدام v21.0.',
     'wa_saved' => 'تم حفظ إعدادات واتساب.',
+    // Travel: the companies' documents in Document Management (user, 22 Dec)
+    'document_travel' => 'شركة نقل (السفر)',
+    'tr_company_documents' => 'مستندات شركة النقل',
+    'tr_verify_documents' => 'التحقق من المستندات',
+    'tr_no_docs_asked' => 'لا توجد مستندات مطلوبة من شركات النقل بعد: أنشئها في إدارة المستندات ("المستند لـ" = شركة نقل).',
+    'tr_create_document' => 'إنشاء مستند',
+    'tr_doc_missing' => 'لم يُرسل',
+    'tr_doc_uploaded' => 'قيد التحقق',
+    'tr_doc_approved' => 'موافق عليه',
+    'tr_doc_rejected' => 'مرفوض',
+    'tr_docs_count' => ':approved / :asked موافق عليها',
+    'tr_docs_to_check' => ':n قيد التحقق',
+    'tr_settings_docs_moved' => 'تُنشأ المستندات المطلوبة من شركات النقل في إدارة المستندات، مع "المستند لـ" = شركة نقل (السفر)، كما في الخدمات الأخرى.',
+    'tr_open_documents' => 'فتح إدارة المستندات',
 ];
 ?>

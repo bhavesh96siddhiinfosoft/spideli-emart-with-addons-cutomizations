@@ -30,7 +30,7 @@ class TravelCompanyController extends Controller
     {
         $db = app(Firestore::class);
         $error = null;
-        $rows = $routes = $bookings = [];
+        $rows = $routes = $bookings = $docs = [];
         $regions = [];
         try {
             $sectionId = Travel::currentSection(Travel::sections($db));
@@ -41,6 +41,7 @@ class TravelCompanyController extends Controller
                     $rows[] = $r['data'] + ['id' => $r['id']];
                 }
             }
+            $docs = Travel::docStates($db, array_column($rows, null, 'id'));   // the documents of each company (user, 22 Dec)
             foreach ($db->query(Travel::ROUTES, [], [], 5000) as $p) {
                 $c = (string)($p['data']['companyId'] ?? '');
                 $routes[$c] = ($routes[$c] ?? 0) + 1;
@@ -63,7 +64,7 @@ class TravelCompanyController extends Controller
             $rows = array_values(array_filter($rows, function ($r) use ($status) { return Travel::verification($r) === $status; }));
         }
         usort($rows, function ($a, $b) { return strcasecmp($a['name'] ?? '', $b['name'] ?? ''); });
-        return view('travel.companies.index', compact('rows', 'routes', 'bookings', 'regions', 'status', 'counts', 'total', 'error'));
+        return view('travel.companies.index', compact('rows', 'routes', 'bookings', 'docs', 'regions', 'status', 'counts', 'total', 'error'));
     }
 
     public function create()
@@ -265,34 +266,14 @@ class TravelCompanyController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-        $docState = RealEstate::docState($settings['companyDocuments'], $company['documents'] ?? []);
+        $docState = ['rows' => [], 'complete' => false, 'missing' => [], 'pending' => 0, 'refused' => 0, 'approved' => 0, 'asked' => 0];
+        try {
+            $docState = Travel::docState($db, $company);   // Document Management, type "travel" (user, 22 Dec)
+        } catch (\Throwable $e) {
+            report($e);
+        }
         $rate = Travel::rate($company, $settings);
         return view('travel.companies.show', compact('company', 'settings', 'routes', 'withdrawals', 'account', 'regionName', 'currency', 'docState', 'rate', 'sold'));
-    }
-
-    /** One document: approve, refuse with a reason, or upload one for the company (the Real Estate rules). */
-    public function document(Request $request, $id, $key)
-    {
-        $company = $this->find($id);
-        if (!$company || !preg_match('/^[a-z0-9_]{1,60}$/', (string)$key)) {
-            return redirect()->route('tr.companies')->with('tr_error', trans('lang.tr_not_found'));
-        }
-        $db = app(Firestore::class);
-        $settings = Travel::settings($db, (string)($company['regionId'] ?? ''));
-        $by = (string)optional(auth()->user())->email;
-        $upd = RealEstate::docUpdate($settings['companyDocuments'], (array)($company['documents'] ?? []), $key,
-            (string)$request->input('action'), (string)$request->input('url'), (string)$request->input('reason'), $by);
-        if (is_string($upd)) {
-            return redirect()->route('tr.companies.show', $id)->with('tr_error', $upd);
-        }
-        $upd['updatedAt'] = Value::serverTimestamp();
-        // a refused or new document takes back an approval given before
-        if ($request->input('action') !== 'approve' && Travel::verification($company) === 'approved') {
-            $upd['verification'] = ['status' => 'pending', 'reason' => '', 'at' => Value::serverTimestamp(), 'by' => $by];
-            $upd['isDocumentVerify'] = false;
-        }
-        $db->batch([$db->write('update', Travel::COMPANIES . '/' . $id, $upd)]);
-        return redirect()->route('tr.companies.show', $id)->with('tr_ok', trans('lang.tr_doc_saved'));
     }
 
     /** Approve the company (every required document approved), refuse it with a reason, or set it back to pending. */
@@ -305,8 +286,7 @@ class TravelCompanyController extends Controller
         $db = app(Firestore::class);
         $action = (string)$request->input('action');
         $reason = trim((string)$request->input('reason'));
-        $settings = Travel::settings($db, (string)($company['regionId'] ?? ''));
-        if ($action === 'approve' && !RealEstate::docState($settings['companyDocuments'], $company['documents'] ?? [])['complete']) {
+        if ($action === 'approve' && !Travel::docState($db, $company)['complete']) {
             return redirect()->route('tr.companies.show', $id)->with('tr_error', trans('lang.tr_docs_incomplete'));
         }
         if ($action === 'refuse' && $reason === '') {

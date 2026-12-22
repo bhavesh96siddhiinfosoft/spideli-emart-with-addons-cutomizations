@@ -43,6 +43,7 @@
                                 <option value="carpool">{{trans('lang.document_carpool')}}</option>
                                 {{-- Commodities (client's answer 1, 16 Dec): customers who post or answer offers and needs --}}
                                 <option value="commodities">{{trans('lang.document_commodities')}}</option>
+                                <option value="travel">{{trans('lang.document_travel')}}</option>
                             </select>
                             <div class="form-text text-muted">{{ trans("lang.select_document_for") }}
                             </div>
@@ -224,6 +225,11 @@
         /* Commodities: the same, with commoditiesDocumentVerify (C1: a customer posts once approved). */
         if (type == 'commodities') {
             return {collection: 'users', query: database.collection('users').where('commoditiesDocumentVerify', '==', true), activates: false, field: 'commoditiesDocumentVerify'};
+        }
+        /* Travel (user, 22 Dec): a transport company's owner (its login); all approved = travelDocumentVerify. The company itself
+         * is approved by Spideli on its page (Travel > Transport companies), once every one is approved. */
+        if (type == 'travel') {
+            return {collection: 'users', query: database.collection('users').where('travelDocumentVerify', '==', true), activates: false, field: 'travelDocumentVerify'};
         }
         if (type == 'worker') {
             return {collection: 'providers_workers', query: database.collection('providers_workers'), activates: false};

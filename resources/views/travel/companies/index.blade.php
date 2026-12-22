@@ -33,7 +33,7 @@
                         <table id="trCompanyTable" class="display nowrap table table-hover table-striped table-bordered table event-datatable" cellspacing="0" width="100%" data-empty="{{ trans('lang.tr_company_none') }}">
                             <thead><tr>
                                 <th class="no-sort">{{ trans('lang.actions') }}</th><th>{{ trans('lang.tr_company') }}</th><th>{{ trans('lang.tr_contact') }}</th><th>{{ trans('lang.tr_region') }}</th>
-                                <th>{{ trans('lang.tr_verification') }}</th><th>{{ trans('lang.tr_route_plural') }}</th><th>{{ trans('lang.tr_booking_plural') }}</th><th>{{ trans('lang.active') }}</th>
+                                <th>{{ trans('lang.tr_verification') }}</th><th>{{ trans('lang.tr_documents') }}</th><th>{{ trans('lang.tr_route_plural') }}</th><th>{{ trans('lang.tr_booking_plural') }}</th><th>{{ trans('lang.active') }}</th>
                             </tr></thead>
                             <tbody>
                             @foreach ($rows as $r)
@@ -42,6 +42,8 @@
                                     <td><span class="action-btn">
                                         <a href="{{ route('tr.companies.show', $r['id']) }}" data-toggle="tooltip" title="{{ trans('lang.view') }}"><i class="mdi mdi-eye"></i></a>
                                         @if (in_array('tr.companies.edit', $perms))<a href="{{ route('tr.companies.edit', $r['id']) }}" data-toggle="tooltip" title="{{ trans('lang.edit') }}"><i class="mdi mdi-lead-pencil"></i></a>@endif
+                                        {{-- the company's documents on the shared review page (Document Management, user 22 Dec) --}}
+                                        @if (!empty($r['authorId']) && in_array('documents.list', $perms))<a href="{{ route('documents.review', ['travel', $r['authorId']]) }}" class="tr-verify-docs" data-toggle="tooltip" title="{{ trans('lang.tr_verify_documents') }}"><i class="mdi mdi-file-check"></i></a>@endif
                                     </span></td>
                                     <td><div class="d-flex align-items-center">
                                         @if (!empty($r['logo']))<img src="{{ $r['logo'] }}" alt="" class="mr-2 tr-thumb">@else<span class="mr-2 tr-thumb d-inline-flex align-items-center justify-content-center bg-light"><i class="mdi mdi-bus"></i></span>@endif
@@ -52,6 +54,8 @@
                                     <td>{{ $r['email'] ?? '' }}<div class="text-muted small">{{ App\Helpers\RealEstate::phone($r['phone'] ?? '') }}</div></td>
                                     <td>{{ $regions[$r['regionId'] ?? '']['name'] ?? ($r['regionId'] ?? '') }}</td>
                                     <td data-order="{{ $vs }}"><span class="badge {{ Travel::badge($vs) }}">{{ trans('lang.tr_review_' . $vs) }}</span></td>
+                                    @php $ds = $docs[$r['id']] ?? null; @endphp
+                                    <td data-order="{{ $ds ? $ds['approved'] : 0 }}">@if ($ds && $ds['asked'])<span class="badge {{ $ds['complete'] ? 'badge-success' : ($ds['pending'] ? 'badge-warning' : 'badge-light') }}">{{ trans('lang.tr_docs_count', ['approved' => $ds['approved'], 'asked' => $ds['asked']]) }}</span>@if ($ds['pending'])<div class="small text-warning">{{ trans('lang.tr_docs_to_check', ['n' => $ds['pending']]) }}</div>@endif @else<span class="text-muted small">-</span>@endif</td>
                                     <td>{{ $routes[$r['id']] ?? 0 }}</td>
                                     <td>{{ $bookings[$r['id']] ?? 0 }}</td>
                                     <td data-order="{{ $on ? 1 : 0 }}">@if (in_array('tr.companies.edit', $perms))<label class="switch"><input type="checkbox" class="event-switch" data-url="{{ route('tr.companies.toggle', $r['id']) }}" data-field="isActive" {{ $on ? 'checked' : '' }}><span class="slider round"></span></label>@else<span class="badge {{ $on ? 'badge-success' : 'badge-secondary' }}">{{ $on ? trans('lang.yes') : trans('lang.no') }}</span>@endif</td>

@@ -59,6 +59,16 @@ class DocumentReviewController extends Controller
             'back_key'     => 'com_doc_verification',
             'verify_field' => 'commoditiesDocumentVerify',
         ],
+        /* Travel (user, 22 Dec): a transport company's owner (users, role transport_company); all approved =
+         * travelDocumentVerify. The company is then approved on its page (Travel > Transport companies). */
+        'travel' => [
+            'collection'   => 'users',
+            'activates'    => false,
+            'title_key'    => 'tr_company_documents',
+            'back_route'   => 'tr.companies',
+            'back_key'     => 'tr_company_plural',
+            'verify_field' => 'travelDocumentVerify',
+        ],
         'worker' => [
             'collection' => 'providers_workers',
             'activates'  => false,

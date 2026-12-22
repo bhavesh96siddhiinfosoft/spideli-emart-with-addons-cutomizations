@@ -1,14 +1,13 @@
 @extends('layouts.app')
 {{-- Travel > Settings, per region (tr_settings/{regionId}): Spideli's commission per ticket (T9: a percentage or a fixed amount;
      a company may have its own), the tickets' validity when a company has not set it (T10), how many days of departures are made
-     ahead (T5), the zone of the routes' times (default: the region's country), the minimum withdrawal (T2), the documents asked
-     from the companies (T1). --}}
+     ahead (T5), the zone of the routes' times (default: the region's country), the minimum withdrawal (T2). The documents asked
+     from the companies are made in Document Management (user, 22 Dec). --}}
 @section('content')
 @php
     use App\Helpers\Travel;
     $perms = json_decode(session('user_permissions') ?? '[]', true) ?: [];
     $canEdit = in_array('tr.settings.edit', $perms);
-    $docs = old('companyDocuments', $s['companyDocuments']);
     $dis = $canEdit ? '' : 'disabled';
 @endphp
 <div class="page-wrapper">
@@ -73,24 +72,9 @@
                     </div>
                 </div>
             </div>
-            <div class="container-fluid">
-                <div class="card border">
-                    <div class="card-header"><h3 class="text-dark-2 mb-1 h4">{{ trans('lang.tr_settings_docs') }}</h3><p class="mb-0 text-muted">{{ trans('lang.tr_settings_docs_help') }}</p></div>
-                    <div class="card-body">
-                        <table class="table table-bordered mb-2 re-doc-rows" data-field="companyDocuments">
-                            <thead><tr><th>{{ trans('lang.tr_document') }}</th><th style="width:140px">{{ trans('lang.tr_required') }}</th>@if ($canEdit)<th style="width:60px"></th>@endif</tr></thead>
-                            <tbody>
-                            @foreach (array_values((array)$docs) as $i => $d)
-                                <tr><td><input type="hidden" name="companyDocuments[{{ $i }}][key]" value="{{ $d['key'] ?? '' }}"><input type="text" class="form-control" name="companyDocuments[{{ $i }}][name]" maxlength="80" value="{{ $d['name'] ?? '' }}" {{ $dis }}></td>
-                                    <td><input type="checkbox" id="companyDocuments_req_{{ $i }}" name="companyDocuments[{{ $i }}][required]" value="1" {{ !empty($d['required']) ? 'checked' : '' }} {{ $dis }}><label for="companyDocuments_req_{{ $i }}">{{ trans('lang.tr_required') }}</label></td>
-                                    @if ($canEdit)<td><a href="javascript:void(0)" class="re-row-remove text-danger" title="{{ trans('lang.delete') }}"><i class="mdi mdi-delete"></i></a></td>@endif</tr>
-                            @endforeach
-                            </tbody>
-                        </table>
-                        @if ($canEdit)<button type="button" class="btn btn-sm btn-outline-primary re-row-add" data-field="companyDocuments"><i class="mdi mdi-plus"></i> {{ trans('lang.tr_add_document') }}</button>@endif
-                    </div>
-                </div>
-            </div>
+            {{-- the documents asked from the companies are made in Document Management, "Document for" = Transport company (user, 22 Dec) --}}
+            <div class="container-fluid"><div class="alert alert-info" id="ts_docs_note">{{ trans('lang.tr_settings_docs_moved') }}
+                @if (in_array('documents.list', $perms))<a href="{{ route('documents') }}">{{ trans('lang.tr_open_documents') }}</a>@endif</div></div>
             @if ($canEdit)
             <div class="form-group col-12 text-center btm-btn">
                 <button type="submit" class="btn btn-primary save-form-btn" id="ts_save"><i class="fa fa-save"></i> {{ trans('lang.save') }}</button>
@@ -100,18 +84,4 @@
         @endif
     </div>
 </div>
-@endsection
-@section('scripts')
-<script>
-    $(function () {
-        $(document).on('click', '.re-row-add', function () {
-            var field = $(this).data('field'), $body = $('table.re-doc-rows[data-field="' + field + '"] tbody'), i = Date.now();
-            $body.append('<tr><td><input type="hidden" name="' + field + '[' + i + '][key]" value=""><input type="text" class="form-control" name="' + field + '[' + i + '][name]" maxlength="80"></td>'
-                + '<td><input type="checkbox" id="' + field + '_req_' + i + '" name="' + field + '[' + i + '][required]" value="1" checked><label for="' + field + '_req_' + i + '">' + {!! json_encode(trans('lang.tr_required')) !!} + '</label></td>'
-                + '<td><a href="javascript:void(0)" class="re-row-remove text-danger"><i class="mdi mdi-delete"></i></a></td></tr>');
-            $body.find('tr:last input[type=text]').focus();
-        });
-        $(document).on('click', '.re-row-remove', function () { $(this).closest('tr').remove(); });
-    });
-</script>
 @endsection
