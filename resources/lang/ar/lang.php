@@ -4910,7 +4910,7 @@ return [
     'tr_traveller' => 'العميل',
     'tr_counter_customer' => 'عميل الشباك (بدون حساب Spideli)',
     'tr_booked_on' => 'تاريخ الحجز',
-    'tr_valid_until' => 'صالحة حتى',
+    'tr_valid_until' => 'التعديل أو إعادة الحجز حتى',
     'tr_boarded_at' => 'وقت الصعود',
     'tr_money' => 'المال',
     'tr_amount_paid' => 'المدفوع',

@@ -5100,7 +5100,7 @@ return [
     'tr_traveller' => 'Customer',
     'tr_counter_customer' => 'Counter customer (no Spideli account)',
     'tr_booked_on' => 'Booked on',
-    'tr_valid_until' => 'Valid until',
+    'tr_valid_until' => 'Changes and rebooking until',
     'tr_boarded_at' => 'Boarded at',
     'tr_money' => 'Money',
     'tr_amount_paid' => 'Paid',
