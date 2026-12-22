@@ -32,6 +32,7 @@ class TravelCompanyController extends Controller
         $error = null;
         $rows = $routes = $bookings = $docs = [];
         $regions = [];
+        $placeholder = '';
         try {
             $sectionId = Travel::currentSection(Travel::sections($db));
             $allowed = Regions::allowedIds();
@@ -42,6 +43,10 @@ class TravelCompanyController extends Controller
                 }
             }
             $docs = Travel::docStates($db, array_column($rows, null, 'id'));   // the documents of each company (user, 22 Dec)
+            foreach ($rows as $i => $r) {   // approved documents = verified (user, 22 Dec, as the stores)
+                $rows[$i] = Travel::syncVerification($db, $r, $docs[$r['id']]);
+            }
+            $placeholder = Travel::placeholder($db);
             foreach ($db->query(Travel::ROUTES, [], [], 5000) as $p) {
                 $c = (string)($p['data']['companyId'] ?? '');
                 $routes[$c] = ($routes[$c] ?? 0) + 1;
@@ -64,7 +69,7 @@ class TravelCompanyController extends Controller
             $rows = array_values(array_filter($rows, function ($r) use ($status) { return Travel::verification($r) === $status; }));
         }
         usort($rows, function ($a, $b) { return strcasecmp($a['name'] ?? '', $b['name'] ?? ''); });
-        return view('travel.companies.index', compact('rows', 'routes', 'bookings', 'docs', 'regions', 'status', 'counts', 'total', 'error'));
+        return view('travel.companies.index', compact('rows', 'routes', 'bookings', 'docs', 'regions', 'status', 'counts', 'total', 'placeholder', 'error'));
     }
 
     public function create()
@@ -269,11 +274,38 @@ class TravelCompanyController extends Controller
         $docState = ['rows' => [], 'complete' => false, 'missing' => [], 'pending' => 0, 'refused' => 0, 'approved' => 0, 'asked' => 0];
         try {
             $docState = Travel::docState($db, $company);   // Document Management, type "travel" (user, 22 Dec)
+            $company = Travel::syncVerification($db, $company, $docState);
         } catch (\Throwable $e) {
             report($e);
         }
         $rate = Travel::rate($company, $settings);
-        return view('travel.companies.show', compact('company', 'settings', 'routes', 'withdrawals', 'account', 'regionName', 'currency', 'docState', 'rate', 'sold'));
+        $placeholder = '';
+        try {
+            $placeholder = Travel::placeholder($db);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        return view('travel.companies.show', compact('company', 'settings', 'routes', 'withdrawals', 'account', 'regionName', 'currency', 'docState', 'rate', 'sold', 'placeholder'));
+    }
+
+    /**
+     * Called by the shared document review page (Document Management, "travel") after each Approve / Refuse: the owner's company
+     * follows its documents at once (Travel::syncVerification). JSON {ok, status}.
+     */
+    public function documentSync(Request $request)
+    {
+        $uid = (string)$request->input('uid');
+        if (!preg_match(Travel::ID, $uid)) {
+            return response()->json(['ok' => false], 422);
+        }
+        $db = app(Firestore::class);
+        $rows = $db->query(Travel::COMPANIES, [['authorId', '==', $uid]], [], 5);
+        if (!$rows) {
+            return response()->json(['ok' => false], 404);
+        }
+        $company = $rows[0]['data'] + ['id' => $rows[0]['id']];
+        $company = Travel::syncVerification($db, $company, Travel::docState($db, $company));
+        return response()->json(['ok' => true, 'status' => Travel::verification($company)]);
     }
 
     /** Approve the company (every required document approved), refuse it with a reason, or set it back to pending. */

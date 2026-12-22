@@ -22,12 +22,13 @@
                 <div class="card border">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h3 class="text-dark-2 mb-0 h4">{{ $company['name'] ?? '' }}
-                            @if (!empty($company['isDocumentVerify']))<i class="mdi mdi-check-decagram" style="color:#0FBF00" title="{{ trans('lang.tr_verified') }}"></i>@endif
+                            @php $verified = Travel::verification($company) === 'approved' && ($company['isDocumentVerify'] ?? false) === true; $badge = $verified ? trans('lang.verified') : trans('lang.not_verified'); @endphp
+                            <i class="mdi mdi-verified {{ $verified ? 'spideli-verified-badge' : 'spideli-unverified-badge' }}" id="tr_badge" data-toggle="tooltip" title="{{ $badge }}" data-bs-original-title="{{ $badge }}"></i>
                             @if (($company['isActive'] ?? true) === false)<span class="badge badge-secondary" id="tr_suspended">{{ trans('lang.tr_suspended') }}</span>@endif</h3>
                         @if ($canEdit)<a class="btn btn-sm btn-primary" href="{{ route('tr.companies.edit', $company['id']) }}"><i class="mdi mdi-lead-pencil"></i> {{ trans('lang.edit') }}</a>@endif
                     </div>
                     <div class="card-body">
-                        @if (!empty($company['logo']))<img src="{{ $company['logo'] }}" alt="" class="mb-3 rounded" style="max-width:120px">@endif
+                        @if (!empty($company['logo']) || $placeholder !== '')<img src="{{ !empty($company['logo']) ? $company['logo'] : $placeholder }}" alt="" class="mb-3 rounded" style="max-width:120px" @if ($placeholder !== '') onerror="this.onerror=null;this.src='{{ $placeholder }}'" @endif>@endif
                         <ul class="list-unstyled tr-info-list" id="tr_company_info">
                             <li class="d-flex mb-2"><label>{{ trans('lang.tr_legal_name') }}</label><span>{{ $company['legalName'] ?? '' }}</span></li>
                             <li class="d-flex mb-2"><label>{{ trans('lang.tr_registration_number') }}</label><span>{{ $company['registrationNumber'] ?? '' }}</span></li>

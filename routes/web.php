@@ -1241,6 +1241,8 @@ Route::middleware(['permission:zone,zone.edit'])->group(function () {
  * no document review screen at all. */
 Route::middleware(['permission:documents,documents.list'])->group(function () {
     Route::get('documents/review/{role}/{id}', [App\Http\Controllers\DocumentReviewController::class, 'index'])->name('documents.review');
+    // Travel (user, 22 Dec): after a decision on a transport company's document, its company follows (approved documents = verified)
+    Route::post('documents/review/travel-sync', [App\Http\Controllers\TravelCompanyController::class, 'documentSync'])->middleware('throttle:60,1')->name('tr.companies.docsync');
 });
 Route::middleware(['permission:documents,documents.list'])->group(function () {
     Route::get('documents', [App\Http\Controllers\DocumentController::class, 'index'])->name('documents');

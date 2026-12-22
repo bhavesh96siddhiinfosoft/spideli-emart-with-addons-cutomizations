@@ -327,6 +327,44 @@ class Travel
         return $out;
     }
 
+    /**
+     * The company's approval follows its documents (user, 22 Dec: as the stores, approved documents = verified): every enabled
+     * "travel" document approved -> approved + isDocumentVerify (its login told once); otherwise an approved company goes back to
+     * "to check". Untouched: a company refused by hand, and a company when no document is asked at all (then the admin approves
+     * it on its page). Returns the company as it is now.
+     */
+    public static function syncVerification($db, array $company, array $docState)
+    {
+        $vs = self::verification($company);
+        if ($vs === 'refused' || empty($company['id']) || !$docState['asked']) {
+            return $company;
+        }
+        $ok = $docState['complete'];
+        $isOk = $vs === 'approved' && ($company['isDocumentVerify'] ?? false) === true;
+        if ($ok === $isOk) {
+            return $company;
+        }
+        $status = $ok ? 'approved' : 'pending';
+        $db->batch([$db->write('update', self::COMPANIES . '/' . $company['id'], [
+            'verification' => ['status' => $status, 'reason' => '', 'at' => \App\Finance\Value::serverTimestamp(), 'by' => 'documents'],
+            'isDocumentVerify' => $ok, 'updatedAt' => \App\Finance\Value::serverTimestamp(),
+        ])]);
+        if ($ok && preg_match(self::ID, (string)($company['authorId'] ?? ''))) {
+            (new \App\Finance\Notifier($db))->send((string)$company['authorId'], 'tr_company_approved', ['company' => (string)($company['name'] ?? ''), 'reason' => ''],
+                ['companyId' => (string)$company['id']]);
+        }
+        $company['verification'] = ['status' => $status, 'reason' => '', 'by' => 'documents'];
+        $company['isDocumentVerify'] = $ok;
+        return $company;
+    }
+
+    /** The placeholder image of the panel (settings/placeHolderImage, as the stores' list), or ''. */
+    public static function placeholder($db)
+    {
+        $p = $db->get('settings/placeHolderImage');
+        return (string)($p['data']['image'] ?? '');
+    }
+
     /* ------------------------------------------------------------------ display */
 
     public static function verification(array $company)

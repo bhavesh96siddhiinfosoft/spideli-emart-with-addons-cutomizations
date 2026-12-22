@@ -364,6 +364,14 @@
 
             await verifyRef.update({ documents: documents });
             await refreshVerifiedFlag();
+            /* Travel (user, 22 Dec): a transport company follows its documents (approved documents = verified), on the server */
+            if (holderRole === 'travel') {
+                try {
+                    await $.post("{{ route('tr.companies.docsync') }}", { _token: "{{ csrf_token() }}", uid: holderId });
+                } catch (syncErr) {
+                    console.error('transport company not updated', syncErr);   // the companies list applies it again when opened
+                }
+            }
             await notifyHolder(status, documentTitle);
 
             window.location.reload();
