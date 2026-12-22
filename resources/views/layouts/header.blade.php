@@ -101,6 +101,7 @@ $service_type = @$_COOKIE['service_type'];
                     @endif
                     @if (in_array('sms-gateway', $role_has_permission))
                     <li><a class="nav-link"href="{!! route('settings.app.smsGateway') !!}"><i class="mdi mdi-message-text"></i> {{ trans('lang.sms_gateway') }}</a></li>
+                    <li><a class="nav-link"href="{!! route('settings.app.whatsapp') !!}"><i class="mdi mdi-whatsapp"></i> {{ trans('lang.wa_settings') }}</a></li>
                     @endif
                     @if (in_array('service-group', $role_has_permission))
                     <li><a class="nav-link"href="{!! route('service-groups') !!}"><i class="mdi mdi-view-grid"></i> {{ trans('lang.service_group_plural') }}</a></li>

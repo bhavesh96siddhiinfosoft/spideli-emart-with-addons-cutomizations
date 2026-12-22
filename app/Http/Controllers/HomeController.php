@@ -35,6 +35,8 @@ class HomeController extends Controller
 				return app(EventController::class)->dashboard($id);
 			case "carpool-service":   // Carpool (second client document, from Poolmate)
 				return app(\App\Http\Controllers\CarpoolController::class)->dashboard($id);
+			case "travel-service":   // Travel (second client document, Part 3)
+				return app(\App\Http\Controllers\TravelController::class)->dashboard($id);
 			case "commodities-service":   // Commodities (second client document, Part 2)
 				return app(\App\Http\Controllers\CommoditiesController::class)->dashboard($id);
 			case "real-estate-service":   // Real Estate (second client document)

@@ -126,6 +126,9 @@ class NotificationTypes
         'com_item_status' => [null, false, true],
         'com_deal_to_pay' => ['payments', false, true],
         'com_deal_paid' => ['payments', false, true],
+        // Travel (client's answers 22 Dec): the transport company's login, when Spideli checks its documents
+        'tr_company_approved' => [null, false, true],
+        'tr_company_refused' => [null, false, true],
     ];
 
     /**
@@ -164,6 +167,8 @@ class NotificationTypes
         'com_item_status' => ['Your post changed', 'Your post {code} "{title}" is now: {status}.'],
         'com_deal_to_pay' => ['Payment to make', 'Spideli agreed a deal for {code}: please pay {amount} on spideli.com or in the app. The money is held by Spideli until the deal is done.'],
         'com_deal_paid' => ['Payment received', 'The deal for {code} is done: {amount} was added to your Spideli wallet.'],
+        'tr_company_approved' => ['Your company is approved', 'Spideli checked the documents of {company}: you can now publish your routes and sell tickets.'],
+        'tr_company_refused' => ['Your company was not approved', 'Spideli could not approve {company}: {reason}'],
     ];
 
     /** ['subject' => ..., 'message' => ...], or null. */

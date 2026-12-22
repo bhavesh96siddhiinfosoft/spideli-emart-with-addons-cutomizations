@@ -175,6 +175,12 @@ class SettingsController extends Controller
         return view('settings.app.smsGateway');
     }
 
+    /** Travel T18: the WhatsApp Cloud API settings (settings/whatsapp_settings), blank and off until the client sends the keys. */
+    public function whatsapp()
+    {
+        return view('settings.app.whatsapp');
+    }
+
     public function orderHistory()
     {
         return view('settings.app.orderHistory');

@@ -18,18 +18,22 @@ use App\Finance\Value;
 class RealEstateWithdrawal
 {
     const STATUSES = ['pending', 'paid', 'rejected'];
+    /** Overridden by App\Helpers\TravelWithdrawal (the transport companies' withdrawals, same rules). */
+    const COLL = 're_withdrawals';
+    const SERVICE = RealEstate::FLAG;
+    const TX_USER = 'agency';
     const METHODS = ['bank' => 'Bank transfer', 'stripe' => 'Stripe', 'razorpay' => 'RazorPay', 'paypal' => 'PayPal', 'flutterwave' => 'Flutterwave'];
 
     /** "Pay by hand, then accept": status paid. Returns '' or an error message. */
     public static function accept(Firestore $db, $id, $reference, $note, $by)
     {
         return $db->transaction(function ($t) use ($id, $reference, $note, $by) {
-            $doc = $t->get('re_withdrawals/' . $id);
+            $doc = $t->get(static::COLL . '/' . $id);
             if (!$doc || ($doc['data']['status'] ?? '') !== 'pending') {
                 return trans('lang.re_wd_not_pending');
             }
             $line = $t->get('wallet/' . $id . '_w');
-            $t->update('re_withdrawals/' . $id, [
+            $t->update(static::COLL . '/' . $id, [
                 'status' => 'paid', 'paymentReference' => mb_substr(trim((string)$reference), 0, 100), 'adminNote' => mb_substr(trim((string)$note), 0, 500),
                 'decidedAt' => Value::serverTimestamp(), 'decidedBy' => (string)$by, 'updatedAt' => Value::serverTimestamp(),
             ]);
@@ -48,7 +52,7 @@ class RealEstateWithdrawal
             return trans('lang.re_reason_required');
         }
         return $db->transaction(function ($t) use ($id, $note, $by) {
-            $doc = $t->get('re_withdrawals/' . $id);
+            $doc = $t->get(static::COLL . '/' . $id);
             $w = $doc['data'] ?? null;
             if (!$w || ($w['status'] ?? '') !== 'pending') {
                 return trans('lang.re_wd_not_pending');
@@ -56,7 +60,7 @@ class RealEstateWithdrawal
             $uid = (string)($w['userId'] ?? '');
             $u = preg_match(RealEstate::ID, $uid) ? $t->get('users/' . $uid) : null;
             if (!$u) {
-                throw new \RuntimeException('Real Estate withdrawal ' . $id . ': no agency owner account to refund');
+                throw new \RuntimeException(static::COLL . ' ' . $id . ': no owner account to refund');
             }
             $line = $t->get('wallet/' . $id . '_w');
             $d = in_array(strtoupper((string)($w['currency'] ?? '')), RealEstateEstimate::ZERO_DECIMAL, true) ? 0 : 2;
@@ -66,12 +70,12 @@ class RealEstateWithdrawal
             $t->create('wallet/' . $id . '_r', [
                 'id' => $id . '_r', 'user_id' => $uid, 'amount' => RealEstate::num($amount), 'isTopUp' => true,
                 'note' => 'Withdrawal refused: amount returned', 'payment_method' => 'Wallet', 'payment_status' => 'success',
-                'transactionUser' => 'agency', 'serviceType' => RealEstate::FLAG, 'order_id' => $id, 'date' => Value::serverTimestamp(),
+                'transactionUser' => static::TX_USER, 'serviceType' => static::SERVICE, 'order_id' => $id, 'date' => Value::serverTimestamp(),
             ]);
             if ($line) {
                 $t->update('wallet/' . $id . '_w', ['payment_status' => 'Refused']);
             }
-            $t->update('re_withdrawals/' . $id, [
+            $t->update(static::COLL . '/' . $id, [
                 'status' => 'rejected', 'adminNote' => $note, 'decidedAt' => Value::serverTimestamp(), 'decidedBy' => (string)$by,
                 'updatedAt' => Value::serverTimestamp(),
             ]);

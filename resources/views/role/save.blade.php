@@ -1215,6 +1215,59 @@
                                                 </tr>
                                                 <tr>
                                                     <td>
+                                                        <strong>{{ trans('lang.tr_company_plural') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="tr-companies" value="tr.companies" name="travel-companies[]" class="permission">
+                                                        <label class="contol-label2" for="tr-companies">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="tr-companies-create" value="tr.companies.create" name="travel-companies[]" class="permission">
+                                                        <label class="contol-label2" for="tr-companies-create">{{ trans('lang.create') }}</label>
+                                                        <input type="checkbox" id="tr-companies-edit" value="tr.companies.edit" name="travel-companies[]" class="permission">
+                                                        <label class="contol-label2" for="tr-companies-edit">{{ trans('lang.edit') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.tr_booking_plural') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="tr-bookings" value="tr.bookings" name="travel-bookings[]" class="permission">
+                                                        <label class="contol-label2" for="tr-bookings">{{ trans('lang.list') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.tr_withdrawal_plural') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="tr-withdrawals" value="tr.withdrawals" name="travel-withdrawals[]" class="permission">
+                                                        <label class="contol-label2" for="tr-withdrawals">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="tr-withdrawals-edit" value="tr.withdrawals.edit" name="travel-withdrawals[]" class="permission">
+                                                        <label class="contol-label2" for="tr-withdrawals-edit">{{ trans('lang.edit') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.tr_settings') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="tr-settings" value="tr.settings" name="travel-settings[]" class="permission">
+                                                        <label class="contol-label2" for="tr-settings">{{ trans('lang.list') }}</label>
+                                                        <input type="checkbox" id="tr-settings-edit" value="tr.settings.edit" name="travel-settings[]" class="permission">
+                                                        <label class="contol-label2" for="tr-settings-edit">{{ trans('lang.edit') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trans('lang.tr_report_menu') }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <input type="checkbox" id="tr-reports" value="tr.reports" name="travel-reports[]" class="permission">
+                                                        <label class="contol-label2" for="tr-reports">{{ trans('lang.list') }}</label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
                                                         <strong>{{ trans('lang.subscription_history') }}</strong>
                                                     </td>
                                                     <td>

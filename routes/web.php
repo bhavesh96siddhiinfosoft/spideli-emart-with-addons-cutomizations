@@ -378,6 +378,8 @@ Route::prefix('settings')->group(function () {
         Route::get('app/smsGateway', [App\Http\Controllers\SettingsController::class, 'smsGateway'])->name('settings.app.smsGateway');
         Route::post('app/smsGateway/test', [App\Http\Controllers\SmsController::class, 'sendTest'])->name('settings.app.smsGateway.test');
         Route::get('app/smsGateway/balance', [App\Http\Controllers\SmsController::class, 'balance'])->name('settings.app.smsGateway.balance');
+        // Travel T18 (client 22 Dec): WhatsApp tickets through Meta's WhatsApp Cloud API; blank and off until the client sends the keys
+        Route::get('app/whatsapp', [App\Http\Controllers\SettingsController::class, 'whatsapp'])->name('settings.app.whatsapp');
     });
     Route::middleware(['permission:order-history,settings.app.orderHistory'])->group(function () {
         Route::get('app/orderHistory', [App\Http\Controllers\SettingsController::class, 'orderHistory'])->name('settings.app.orderHistory');
@@ -978,6 +980,46 @@ Route::middleware(['permission:commodities-settings,com.settings.edit'])->group(
 Route::middleware(['permission:commodities-reports,com.reports'])->group(function () {
     Route::get('/commodities/reports', [App\Http\Controllers\CommoditiesController::class, 'reports'])->name('com.reports');
     Route::get('/commodities/reports/export/{format}', [App\Http\Controllers\CommoditiesController::class, 'reportsExport'])->where('format', 'csv|xlsx')->name('com.reports.export');
+});
+
+// Spideli Travel (second client document, TR1-TR10; client's answers 22 Dec, docs/TRAVEL-PLAN.md), service type travel-service.
+Route::middleware(['permission:travel-companies,tr.companies'])->group(function () {
+    Route::get('/travel/companies', [App\Http\Controllers\TravelCompanyController::class, 'index'])->name('tr.companies');
+    Route::get('/travel/companies/view/{id}', [App\Http\Controllers\TravelCompanyController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.show');
+});
+Route::middleware(['permission:travel-companies,tr.companies.create'])->group(function () {
+    Route::get('/travel/companies/create', [App\Http\Controllers\TravelCompanyController::class, 'create'])->name('tr.companies.create');
+    Route::post('/travel/companies/create', [App\Http\Controllers\TravelCompanyController::class, 'store'])->name('tr.companies.store');
+});
+Route::middleware(['permission:travel-companies,tr.companies.edit'])->group(function () {
+    Route::get('/travel/companies/edit/{id}', [App\Http\Controllers\TravelCompanyController::class, 'edit'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.edit');
+    Route::post('/travel/companies/edit/{id}', [App\Http\Controllers\TravelCompanyController::class, 'update'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.update');
+    Route::post('/travel/companies/toggle/{id}', [App\Http\Controllers\TravelCompanyController::class, 'toggle'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.toggle');
+    Route::post('/travel/companies/{id}/documents/{key}', [App\Http\Controllers\TravelCompanyController::class, 'document'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.document');
+    Route::post('/travel/companies/{id}/verify', [App\Http\Controllers\TravelCompanyController::class, 'verify'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.companies.verify');
+});
+Route::middleware(['permission:travel-bookings,tr.bookings'])->group(function () {
+    Route::get('/travel/bookings', [App\Http\Controllers\TravelController::class, 'bookings'])->name('tr.bookings');
+    Route::get('/travel/bookings/view/{id}', [App\Http\Controllers\TravelController::class, 'booking'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('tr.bookings.show');
+    Route::get('/travel/routes', [App\Http\Controllers\TravelController::class, 'routes'])->name('tr.routes');
+    Route::get('/travel/departures', [App\Http\Controllers\TravelController::class, 'departures'])->name('tr.departures');
+});
+Route::middleware(['permission:travel-withdrawals,tr.withdrawals'])->group(function () {
+    Route::get('/travel/withdrawals', [App\Http\Controllers\TravelController::class, 'withdrawals'])->name('tr.withdrawals');
+});
+Route::middleware(['permission:travel-withdrawals,tr.withdrawals.edit'])->group(function () {
+    Route::post('/travel/withdrawals/{id}/accept', [App\Http\Controllers\TravelController::class, 'withdrawalAccept'])->where('id', 'trw_[0-9]+_[a-z0-9]{10}')->name('tr.withdrawals.accept');
+    Route::post('/travel/withdrawals/{id}/reject', [App\Http\Controllers\TravelController::class, 'withdrawalReject'])->where('id', 'trw_[0-9]+_[a-z0-9]{10}')->name('tr.withdrawals.reject');
+});
+Route::middleware(['permission:travel-settings,tr.settings'])->group(function () {
+    Route::get('/travel/settings', [App\Http\Controllers\TravelController::class, 'settings'])->name('tr.settings');
+});
+Route::middleware(['permission:travel-settings,tr.settings.edit'])->group(function () {
+    Route::post('/travel/settings', [App\Http\Controllers\TravelController::class, 'settingsSave'])->name('tr.settings.save');
+});
+Route::middleware(['permission:travel-reports,tr.reports'])->group(function () {
+    Route::get('/travel/reports', [App\Http\Controllers\TravelController::class, 'reports'])->name('tr.reports');
+    Route::get('/travel/reports/export/{format}', [App\Http\Controllers\TravelController::class, 'reportsExport'])->where('format', 'csv|xlsx')->name('tr.reports.export');
 });
 
 // Spideli Real Estate (second client document, RE1-RE9; docs/REAL-ESTATE-SPEC.txt), its own service type real-estate-service.
