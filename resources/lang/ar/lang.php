@@ -5017,5 +5017,7 @@ return [
     'adv_manual_note_error' => 'اكتب ملاحظة قصيرة.',
     'adv_manual_changed' => 'تغيّرت حالة الدفع مسبقًا. تعرضها الصفحة الآن.',
     'adv_manual_failed' => 'تعذر الحفظ. حاول مرة أخرى.',
+    // F76: a banner with no link
+    'f76_no_link' => 'بدون رابط',
 ];
 ?>

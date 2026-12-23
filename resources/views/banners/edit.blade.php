@@ -112,9 +112,14 @@
                         </div>
 
                         <div class="radio-form col-md-4">
-                            <input type="radio" class="redirect_type" value="external_link" name="redirect_type">
+                            <input type="radio" class="redirect_type" value="external_link" name="redirect_type" id="external">   {{-- F76: the id the "link required" check reads --}}
 
                             <label class="custom-control-label">{{trans('lang.external_link')}}</label>
+                        </div>
+                    {{-- F76 (client, 23 Dec): a banner that opens nothing (saved with an empty link) --}}
+                    <div class="radio-form col-md-2">
+                            <input type="radio" class="redirect_type" value="none" name="redirect_type" id="no_link">
+                            <label class="custom-control-label">{{ trans('lang.f76_no_link') }}</label>
                         </div>
                     </div>
 
@@ -380,6 +385,10 @@
                 $('#vendor_div').hide();
                 $('#product_div').hide();
                 $('#external_link_div').show();
+            } else if (redirect_type == "none") {   // F76
+                $('#vendor_div').hide();
+                $('#product_div').hide();
+                $('#external_link_div').hide();
             }
 
         });
@@ -421,7 +430,10 @@
             }
 
 
-            if (menuItems.redirect_type != '') {
+            if (!menuItems.redirect_type || menuItems.redirect_type == 'event') {   // F76: no link (an Event banner keeps its own picker)
+                $('#no_link').prop('checked', true);
+            }
+            if (menuItems.redirect_type && menuItems.redirect_type != '') {
 
                 var redirect_type = menuItems.redirect_type;
 
@@ -604,6 +616,9 @@
 
         if ($(".redirect_type").is(":visible")) {
             redirect_type = $(".redirect_type:checked").val();
+        }
+        if (redirect_type === "none") {   // F76: "No link" saves an empty link, as the apps and the website read it
+            redirect_type = "";
         }
 
         var redirect_id = "";

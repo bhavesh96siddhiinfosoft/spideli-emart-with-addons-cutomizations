@@ -114,6 +114,11 @@
 
                             <label class="custom-control-label">{{trans('lang.external_link')}}</label>
                         </div>
+                    {{-- F76 (client, 23 Dec): a banner that opens nothing (saved with an empty link) --}}
+                    <div class="radio-form col-md-2">
+                            <input type="radio" class="redirect_type" value="none" name="redirect_type" id="no_link">
+                            <label class="custom-control-label">{{ trans('lang.f76_no_link') }}</label>
+                        </div>
                     </div>
 
                     <div class="form-group row width-50" id="vendor_div" style="display: none;">
@@ -371,6 +376,10 @@
             $('#vendor_div').hide();
             $('#product_div').hide();
             $('#external_link_div').show();
+        } else if (redirect_type == "none") {   // F76
+            $('#vendor_div').hide();
+            $('#product_div').hide();
+            $('#external_link_div').hide();
         }
 
     });
@@ -525,6 +534,9 @@
 
         if ($(".redirect_type").is(":visible")) {
             redirect_type = $(".redirect_type:checked").val();
+        }
+        if (redirect_type === "none") {   // F76: "No link" saves an empty link, as the apps and the website read it
+            redirect_type = "";
         }
 
         var redirect_id = "";

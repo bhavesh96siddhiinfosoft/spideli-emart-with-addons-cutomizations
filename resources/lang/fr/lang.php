@@ -5209,5 +5209,7 @@ Format accepté : MP3',
     'adv_manual_note_error' => 'Écrivez une courte note.',
     'adv_manual_changed' => 'Le statut du paiement avait déjà changé. La page l\'affiche maintenant.',
     'adv_manual_failed' => 'L\'enregistrement a échoué. Réessayez.',
+    // F76: a banner with no link
+    'f76_no_link' => 'Aucun lien',
 ];
 ?>

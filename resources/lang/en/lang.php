@@ -5207,5 +5207,7 @@ return [
     'adv_manual_note_error' => 'Write a short note.',
     'adv_manual_changed' => 'The payment status had already changed. The page shows it now.',
     'adv_manual_failed' => 'It could not be saved. Please try again.',
+    // F76: a banner with no link
+    'f76_no_link' => 'No link',
 ];
 ?>
