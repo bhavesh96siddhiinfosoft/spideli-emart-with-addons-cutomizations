@@ -5195,5 +5195,17 @@ return [
     'tr_docs_to_check' => ':n to check',
     'tr_settings_docs_moved' => 'The documents asked from the transport companies are made in Document Management, with "Document for" = Transport company (Travel), as for the other services.',
     'tr_open_documents' => 'Open Document Management',
+    'adv_manual_amount' => 'Amount received',
+    'adv_manual_note' => 'Note',
+    'adv_manual_note_example' => 'For example: paid in cash, receipt 123',
+    'adv_manual_record' => 'Marked by an admin',
+    'adv_manual_label' => 'Marked paid by the admin',
+    'adv_manual_unpaid_label' => 'Marked unpaid',
+    'adv_manual_no_record' => 'Marked paid without a payment record',
+    'adv_manual_online_warning' => ':amount was really paid by the store. Marking it unpaid does not refund the store, and the store could be asked to pay again.',
+    'adv_manual_amount_error' => 'Enter the amount received (0 if it is free).',
+    'adv_manual_note_error' => 'Write a short note.',
+    'adv_manual_changed' => 'The payment status had already changed. The page shows it now.',
+    'adv_manual_failed' => 'It could not be saved. Please try again.',
 ];
 ?>

@@ -55,6 +55,11 @@
                                                 <label class="col-12 control-label"><strong>{{ trans('lang.adv_price') }}:</strong>
                                                     <span id="advPrice"></span></label>
                                             </div>
+                                            {{-- #113: who marked it paid / unpaid by hand, when and why --}}
+                                            <div class="form-group row widt-100 gendetail-col d-none" id="adv_manual_box">
+                                                <label class="col-12 control-label"><strong>{{ trans('lang.adv_manual_record') }}:</strong>
+                                                    <span id="advManual"></span></label>
+                                            </div>
                                             <div class="form-group row widt-100 gendetail-col">
                                                 <label class="col-12 control-label"><strong>{{ trans('lang.status') }}:</strong>
                                                     <span id="status"></span></label>
@@ -236,9 +241,20 @@
                             <div class="text-center" id="toggle-status-message">
                                 <p class="toggal-status-msg"></p>
                             </div>
+                            {{-- #113: marking an advert paid / unpaid by hand leaves a record (user, 23 Dec) --}}
+                            <div class="alert alert-warning small d-none" id="adv_manual_warning"></div>
+                            <div class="form-group" id="adv_manual_amount_row">
+                                <label for="adv_manual_amount">{{ trans('lang.adv_manual_amount') }} <span id="adv_manual_currency"></span></label>
+                                <input type="number" min="0" step="any" class="form-control" id="adv_manual_amount">
+                            </div>
+                            <div class="form-group">
+                                <label for="adv_manual_note">{{ trans('lang.adv_manual_note') }} <span class="text-danger">*</span></label>
+                                <input type="text" maxlength="200" class="form-control" id="adv_manual_note" placeholder="{{ trans('lang.adv_manual_note_example') }}">
+                            </div>
+                            <p class="text-danger small font-weight-bold" id="adv_manual_error"></p>
                         </div>
                         <div class="btn-container justify-content-center text-center">
-                            <button type="button" id="toggle-status-ok-button" class="btn btn-primary min-w-120 confirm-Status-Toggle" data-dismiss="modal" toggle-ok-button="is_paid">{{ trans('lang.ok') }}</button>
+                            <button type="button" id="toggle-status-ok-button" class="btn btn-primary min-w-120 confirm-Status-Toggle" toggle-ok-button="is_paid">{{ trans('lang.ok') }}</button>
                             <button id="reset_btn" type="reset" class="btn btn-cancel min-w-120" data-dismiss="modal">
                                 {{ trans('lang.cancel') }}
                             </button>
@@ -323,8 +339,11 @@
 
         /* #113: what was paid online (advertisement.payment), else days x the price per day of the store's zone and
          * region (advertisement_prices/{zoneId}.prices.{regionId}), else "no price for this zone". */
+        var advPayInfo = {data: null, currency: {}, days: 0, price: null, zoneId: '', regionId: ''};   // for marking it paid by hand
+
         async function showAdvertPrice(data) {
             var $p = $('#advPrice');
+            advPayInfo.data = data;
             var vendor = data.vendorId ? await database.collection('vendors').doc(data.vendorId).get() : null;
             var v = vendor && vendor.exists ? vendor.data() : {};
             var region = v.regionId ? await database.collection('regions').doc(v.regionId).get() : null;
@@ -334,20 +353,45 @@
                 cur = c.exists ? c.data() : {};
             }
             var pay = data.payment || null;
+            var days = spideliAdvertDays(data.startDate, data.endDate);
+            var priceDoc = v.zoneId ? await database.collection('advertisement_prices').doc(v.zoneId).get() : null;
+            var price = priceDoc && priceDoc.exists && priceDoc.data().prices ? priceDoc.data().prices[v.regionId] : undefined;
+            Object.assign(advPayInfo, {currency: cur, days: days, price: typeof price === 'number' ? price : null, zoneId: v.zoneId || '', regionId: v.regionId || ''});
+            spideliAdvertManual(data, cur);
+            if (data.paymentStatus && pay && pay.amount != null && pay.method === 'manual') {
+                $p.text(spideliAdvMoney(pay.amount, cur) + ' · ' + @json(trans('lang.adv_manual_label')));
+                return;
+            }
             if (data.paymentStatus && pay && pay.amount != null) {
                 $p.text(spideliAdvMoney(pay.amount, cur) + ' (' + pay.days + ' × ' + spideliAdvMoney(pay.pricePerDay, cur) + ') · ' +
                     (pay.methodLabel || pay.method || '') + (pay.reference ? ' · ' + pay.reference : ''));
                 return;
             }
-            var days = spideliAdvertDays(data.startDate, data.endDate);
-            var priceDoc = v.zoneId ? await database.collection('advertisement_prices').doc(v.zoneId).get() : null;
-            var price = priceDoc && priceDoc.exists && priceDoc.data().prices ? priceDoc.data().prices[v.regionId] : undefined;
             if (typeof price !== 'number' || !days) {
                 $p.html('<span class="text-danger"></span>').find('span').text(@json(trans('lang.adv_price_none')));
                 return;
             }
             $p.text(spideliAdvMoney(days * price, cur) + ' (' + days + ' × ' + spideliAdvMoney(price, cur) + ')');
         }
+
+        /* #113: the record of what an admin marked by hand; a paid advert without any record says so. Text goes in with .text(). */
+        function spideliAdvertManual(data, cur) {
+            var $m = $('#advManual').empty(), pay = data.payment || null, lines = [];
+            var when = function (t) { return t && t.toDate ? moment(t.toDate()).format('D MMM YYYY, HH:mm') : ''; };
+            var line = function (label, r) { return [label, r.by || '', when(r.at), r.note || ''].filter(Boolean).join(' · '); };
+            if (data.paymentStatus && pay && pay.method === 'manual') {
+                lines.push(line(@json(trans('lang.adv_manual_label')), {by: pay.markedBy, at: pay.paidAt, note: pay.note}));
+            } else if (data.paymentStatus && !pay) {
+                lines.push(@json(trans('lang.adv_manual_no_record')));
+            }
+            (Array.isArray(data.paymentHistory) ? data.paymentHistory.slice() : []).reverse().forEach(function (h) {
+                var old = h.payment && h.payment.amount != null ? ' (' + spideliAdvMoney(h.payment.amount, cur) + (h.payment.methodLabel ? ', ' + h.payment.methodLabel : '') + ')' : '';
+                lines.push(line(@json(trans('lang.adv_manual_unpaid_label')) + old, h));
+            });
+            lines.forEach(function (text) { $m.append($('<div>').text(text)); });
+            $('#adv_manual_box').toggleClass('d-none', !lines.length);
+        }
+
         var advApprovedSub = '';
         var advApprovedMsg = '';
         var advCancelledSub = '';
@@ -521,26 +565,77 @@
                 }
             })
         }
+        /* #113 (user, 23 Dec): marking an advert paid by hand (a store that paid outside Spideli) asks for the amount and a note, and
+         * keeps them in `payment` {method: "manual", amount, note, markedBy, paidAt...}; marking it unpaid asks for a note and moves the
+         * record to `paymentHistory`. It never moves money. */
+        var advMarkSaved = false;
         $('#update_pay_status').on('click', function() {
-            if ($("#update_pay_status").is(':checked')) {
-                $('.toggal-status-msg').html('{{ trans('lang.you_want_to_mark_adv_paid') }}')
-            } else {
-                $('.toggal-status-msg').html('{{ trans('lang.you_want_to_mark_adv_unpaid') }}')
-            }
+            var paid = $(this).is(':checked'), pay = (advPayInfo.data && advPayInfo.data.payment) || null;
+            advMarkSaved = false;
+            $('.toggal-status-msg').first().text(paid ? @json(trans('lang.you_want_to_mark_adv_paid')) : @json(trans('lang.you_want_to_mark_adv_unpaid')));
+            $('#adv_manual_amount_row').toggleClass('d-none', !paid);
+            $('#adv_manual_currency').text(advPayInfo.currency.code ? '(' + advPayInfo.currency.code + ')' : '');
+            $('#adv_manual_amount').val(paid && advPayInfo.price !== null && advPayInfo.days ? Math.round(advPayInfo.price * advPayInfo.days * 100) / 100 : '');
+            $('#adv_manual_note').val('');
+            $('#adv_manual_error').text('');
+            var online = !paid && pay && pay.amount != null && pay.method !== 'manual';
+            $('#adv_manual_warning').toggleClass('d-none', !online).text(online ? @json(trans('lang.adv_manual_online_warning')).replace(':amount', spideliAdvMoney(pay.amount, advPayInfo.currency)) : '');
             $('#toggle-status-modal').modal('show');
-        })
-        $('#toggle-status-ok-button').on('click', async function() {
-            $('#data-table_processing').show();
-            var status = false;
-            if ($("#update_pay_status").is(':checked')) {
-                status = true;
+        });
+        // closed without saving: the switch goes back to what is stored
+        $('#toggle-status-modal').on('hidden.bs.modal', function() {
+            if (!advMarkSaved && advPayInfo.data) {
+                $('#update_pay_status').prop('checked', advPayInfo.data.paymentStatus === true);
             }
-            await database.collection('advertisements').doc(id).update({
-                'paymentStatus': status
-            }).then(async function(result) {
+        });
+        $('#toggle-status-ok-button').on('click', async function() {
+            var $button = $(this), paid = $('#update_pay_status').is(':checked');
+            var note = $.trim($('#adv_manual_note').val()).slice(0, 200), amount = parseFloat($('#adv_manual_amount').val());
+            if (paid && (isNaN(amount) || amount < 0)) {
+                $('#adv_manual_error').text(@json(trans('lang.adv_manual_amount_error')));
+                return;
+            }
+            if (!note) {
+                $('#adv_manual_error').text(@json(trans('lang.adv_manual_note_error')));
+                return;
+            }
+            $button.prop('disabled', true);
+            $('#data-table_processing').show();
+            var by = @json((string)(Auth::user()->name ?? '')), now = firebase.firestore.Timestamp.now(), adRef = database.collection('advertisements').doc(id);
+            try {
+                var changed = await database.runTransaction(async function(tx) {
+                    var doc = await tx.get(adRef), current = doc.exists ? doc.data() : null;
+                    if (!current || (current.paymentStatus === true) === paid) {
+                        return true;   // the store paid, or another admin marked it, meanwhile
+                    }
+                    if (paid) {
+                        tx.update(adRef, {
+                            'paymentStatus': true,
+                            'payment': {
+                                'method': 'manual', 'methodLabel': 'Marked by admin', 'amount': amount, 'currency': advPayInfo.currency.code || '',
+                                'days': advPayInfo.days, 'pricePerDay': advPayInfo.price === null ? 0 : advPayInfo.price, 'zoneId': advPayInfo.zoneId, 'regionId': advPayInfo.regionId,
+                                'note': note, 'markedBy': by, 'reference': '', 'paidAt': now
+                            }
+                        });
+                    } else {
+                        var history = Array.isArray(current.paymentHistory) ? current.paymentHistory.slice(-19) : [];
+                        history.push({'action': 'marked_unpaid', 'by': by, 'at': now, 'note': note, 'payment': current.payment || null});
+                        tx.update(adRef, {'paymentStatus': false, 'payment': firebase.firestore.FieldValue.delete(), 'paymentHistory': history});
+                    }
+                    return false;
+                });
+                advMarkSaved = true;
+                if (changed) {
+                    alert(@json(trans('lang.adv_manual_changed')));
+                }
                 window.location.reload();
-            })
-        })
+            } catch (e) {
+                console.error('advert payment status', e);
+                $('#data-table_processing').hide();
+                $button.prop('disabled', false);
+                $('#adv_manual_error').text(@json(trans('lang.adv_manual_failed')));
+            }
+        });
         async function updateValidity() {
             var daterangepicker = $('#daterange').data('daterangepicker');
             if (daterangepicker) {

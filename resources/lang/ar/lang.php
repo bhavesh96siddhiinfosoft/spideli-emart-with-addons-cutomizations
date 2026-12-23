@@ -5005,5 +5005,17 @@ return [
     'tr_docs_to_check' => ':n قيد التحقق',
     'tr_settings_docs_moved' => 'تُنشأ المستندات المطلوبة من شركات النقل في إدارة المستندات، مع "المستند لـ" = شركة نقل (السفر)، كما في الخدمات الأخرى.',
     'tr_open_documents' => 'فتح إدارة المستندات',
+    'adv_manual_amount' => 'المبلغ المستلم',
+    'adv_manual_note' => 'ملاحظة',
+    'adv_manual_note_example' => 'مثال: دفع نقدي، إيصال 123',
+    'adv_manual_record' => 'حدّده مشرف',
+    'adv_manual_label' => 'حدّده المشرف كمدفوع',
+    'adv_manual_unpaid_label' => 'حُدّد كغير مدفوع',
+    'adv_manual_no_record' => 'محدد كمدفوع دون سجل دفع',
+    'adv_manual_online_warning' => 'دفع المتجر فعلاً :amount. تحديده كغير مدفوع لا يعيد المبلغ إلى المتجر، وقد يُطلب منه الدفع مرة أخرى.',
+    'adv_manual_amount_error' => 'أدخل المبلغ المستلم (0 إذا كان مجانيًا).',
+    'adv_manual_note_error' => 'اكتب ملاحظة قصيرة.',
+    'adv_manual_changed' => 'تغيّرت حالة الدفع مسبقًا. تعرضها الصفحة الآن.',
+    'adv_manual_failed' => 'تعذر الحفظ. حاول مرة أخرى.',
 ];
 ?>
