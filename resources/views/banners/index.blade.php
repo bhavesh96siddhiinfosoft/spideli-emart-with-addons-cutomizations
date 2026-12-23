@@ -204,7 +204,8 @@
                 sectionName = await getSectionName(val.sectionId);
             }
             html = html + '<td>' + $('<div></div>').text(sectionName || '—').html() + '</td>';   // F7: which screen the banner is for
-            html=html+'<td>'+$('<div></div>').text(positionNames[val.position] || val.position || positionNames.top).html()+'</td>';
+            var allPositions = Array.isArray(val.positions) && val.positions.length ? val.positions : [val.position || 'top'];   // F82
+            html=html+'<td>'+$('<div></div>').text(allPositions.map(function (p) { return positionNames[p] || p; }).join(', ')).html()+'</td>';
             
             if (val.is_publish) {
               html = html + '<td><label class="switch"><input type="checkbox" checked id="' + val.id + '" name="isSwitch"><span class="slider round"></span></label></td>';

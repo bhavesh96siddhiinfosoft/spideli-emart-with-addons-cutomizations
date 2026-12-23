@@ -82,17 +82,16 @@
                     <div class="form-group row width-50" id="banner_position" style="display: none;">
                         <label class="col-3 control-label ">{{trans('lang.banner_position')}}</label>
                         <div class="col-7">
-                            <select name="position" id="position" class="form-control">
-                                <option value="top">{{trans('lang.top')}}</option>
-                                <option value="middle">{{trans('lang.middle')}}</option>
-                                {{-- Point 86: a banner at the bottom of the app's home screen. --}}
-                                <option value="bottom">{{trans('lang.bottom')}}</option>
-                                {{-- 5 Nov: more places on the app's home screen. --}}
-                                <option value="bottom_up">{{trans('lang.banner_position_bottom_up')}}</option>
-                                <option value="bottom_right">{{trans('lang.banner_position_bottom_right')}}</option>
-                                <option value="bottom_left">{{trans('lang.banner_position_bottom_left')}}</option>
-                                <option value="bottom_down">{{trans('lang.banner_position_bottom_down')}}</option>
-                            </select>
+                            {{-- F82 (client, 23 Dec): one banner in several places; the first ticked is also saved as "position" for older apps --}}
+                                <div id="position">
+                                <label class="d-block mb-1" style="font-weight:normal"><input type="checkbox" class="banner-position-cb mr-1" value="top" checked> {{trans('lang.top')}}</label>
+                                <label class="d-block mb-1" style="font-weight:normal"><input type="checkbox" class="banner-position-cb mr-1" value="middle"> {{trans('lang.middle')}}</label>
+                                <label class="d-block mb-1" style="font-weight:normal"><input type="checkbox" class="banner-position-cb mr-1" value="bottom"> {{trans('lang.bottom')}}</label>
+                                <label class="d-block mb-1" style="font-weight:normal"><input type="checkbox" class="banner-position-cb mr-1" value="bottom_up"> {{trans('lang.banner_position_bottom_up')}}</label>
+                                <label class="d-block mb-1" style="font-weight:normal"><input type="checkbox" class="banner-position-cb mr-1" value="bottom_right"> {{trans('lang.banner_position_bottom_right')}}</label>
+                                <label class="d-block mb-1" style="font-weight:normal"><input type="checkbox" class="banner-position-cb mr-1" value="bottom_left"> {{trans('lang.banner_position_bottom_left')}}</label>
+                                <label class="d-block mb-1" style="font-weight:normal"><input type="checkbox" class="banner-position-cb mr-1" value="bottom_down"> {{trans('lang.banner_position_bottom_down')}}</label>
+                                </div>
                         </div>
                     </div>
 
@@ -529,7 +528,14 @@
         var title = $(".title").val();
         var set_order = parseInt($('.set_order').val());
         var is_publish = false;
-        var position = $("#position").val();
+        var positions = bannerPositions();   // F82
+        if ($('#banner_position').is(':visible') && !positions.length) {
+            $(".error_top").show();
+            $(".error_top").html("<p>" + {!! json_encode(trans('lang.f82_position_required')) !!} + "</p>");
+            window.scrollTo(0, 0);
+            return false;
+        }
+        var position = positions[0] || 'top';
         var redirect_type = "";
 
         if ($(".redirect_type").is(":visible")) {
@@ -640,6 +646,7 @@
                     'regionIds': getRegionAssignment(),   // point 82; [] = every region
                     'sectionId': section,
                     'position': position ? position : 'top',
+                    'positions': positions.length ? positions : [position ? position : 'top'],   // F82
                     'redirect_type': redirect_type ? redirect_type : '',
                     'redirect_id': redirect_id ? redirect_id : '',
                 }).then(function (result) {
@@ -668,6 +675,11 @@
             });
         }
     });
+
+    /* F82: the ticked positions, in the list's order (the first is also saved as "position"). */
+    function bannerPositions() {
+        return $('.banner-position-cb:checked').map(function () { return this.value; }).get();
+    }
 
     function getTypeWiseDetails(redirect_type, sectionId) {
 

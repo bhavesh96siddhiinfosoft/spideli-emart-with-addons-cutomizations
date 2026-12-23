@@ -5209,5 +5209,7 @@ return [
     'adv_manual_failed' => 'It could not be saved. Please try again.',
     // F76: a banner with no link
     'f76_no_link' => 'No link',
+    // F82: several positions for one banner
+    'f82_position_required' => 'Tick at least one banner position.',
 ];
 ?>

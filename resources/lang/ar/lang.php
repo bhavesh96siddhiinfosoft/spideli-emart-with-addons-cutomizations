@@ -5019,5 +5019,7 @@ return [
     'adv_manual_failed' => 'تعذر الحفظ. حاول مرة أخرى.',
     // F76: a banner with no link
     'f76_no_link' => 'بدون رابط',
+    // F82: several positions for one banner
+    'f82_position_required' => 'حدد موضعًا واحدًا على الأقل للبانر.',
 ];
 ?>

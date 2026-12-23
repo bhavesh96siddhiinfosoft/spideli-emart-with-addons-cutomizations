@@ -5211,5 +5211,7 @@ Format accepté : MP3',
     'adv_manual_failed' => 'L\'enregistrement a échoué. Réessayez.',
     // F76: a banner with no link
     'f76_no_link' => 'Aucun lien',
+    // F82: several positions for one banner
+    'f82_position_required' => 'Cochez au moins une position de bannière.',
 ];
 ?>
