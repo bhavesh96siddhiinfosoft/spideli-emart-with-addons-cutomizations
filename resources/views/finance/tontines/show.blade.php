@@ -39,7 +39,9 @@
                     __('Late penalty') => !empty($t['penaltyAmount']) ? Money::format((int)$t['penaltyAmount'], $cur) . ' · ' . __('days of grace:') . ' ' . (int)($t['penaltyGraceDays'] ?? 0) : __('none'),
                     __('Administrators') => implode(', ', array_map(function ($u) use ($names, $t) { return ($names[$u] ?? $u) . ($u === ($t['createdBy'] ?? '') ? ' (' . __('creator') . ')' : ''); }, $adminIds)),
                     __('Pot per member') => $hasPot ? Money::format(\App\Finance\Groups::tontinePotAmount($t), $cur) : __('what each cycle collects'),
-                    __('Duration') => $hasPot ? \App\Finance\Groups::tontineDuration($t) . ' ' . __('cycles') : __('one cycle per member'),
+                    __('Duration') => $hasPot ? \App\Finance\Groups::tontineDuration($t) . ' ' . __('cycles')
+                        . (($r = \App\Finance\Groups::tontineRounds(count(array_unique((array)($t['memberIds'] ?? []))), \App\Finance\Groups::tontineDuration($t))) > 1 ? ' · ' . $r . ' ' . __('rounds (each member receives the pot once per round)') : '')   // F69
+                        : __('one cycle per member'),
                     ($hasPot ? __('Fund') : __('Pot')) => $pot ? Money::format((int)($pot['data']['balance'] ?? 0), $cur) : __('no account'),
                 ] as $label => $value)
                     <div class="form-group row width-50"><label class="col-3 control-label">{{ $label }}</label><div class="col-7"><span class="form-control-plaintext">{{ $value !== '' ? $value : '—' }}</span></div></div>
@@ -98,7 +100,7 @@
                     </table>
                     </div>
                     <div class="finance-help mt-1">{{ __('"Overdue" is shown, never written: the member can still pay. The daily job sends the overdue notice.') }}</div>
-                    @if ($hasPot)<div class="finance-help mt-1">{{ __('Each member receives the pot once. A cycle pays its members when everybody has paid; what is left stays in the fund for the next cycles.') }}</div>@endif
+                    @if ($hasPot)<div class="finance-help mt-1">{{ __('Each member receives the pot once (once per round when the cycles are more than the members). A cycle pays its members when everybody has paid; what is left stays in the fund for the next cycles.') }}</div>@endif
                 </div></div>
             </fieldset>
 

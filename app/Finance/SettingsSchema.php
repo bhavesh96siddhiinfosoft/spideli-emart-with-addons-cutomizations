@@ -265,7 +265,7 @@ class SettingsSchema
                     // receive in one cycle, and what is left stays in the tontine's fund.
                     ['section' => 'Pot, duration and restart'],
                     'pot.enabled' => ['type' => 'bool', 'label' => 'Pot and duration offered',
-                        'help' => 'On: whoever creates a tontine may set the pot (what each member receives) and the duration (number of cycles). The contribution is the pot divided by the duration. With more members than cycles, some cycles pay several members. Turn it on once the app offers it.'],
+                        'help' => 'On: whoever creates a tontine may set the pot (what each member receives) and the duration (number of cycles). The contribution is the pot divided by the duration. With more members than cycles, some cycles pay several members. With more cycles than members (F69), the rotation repeats in rounds: the duration must be a multiple of the members, one member is paid per cycle, and the contribution is the pot divided by the members (3 members, pot 3,000 over 12 months: 1,000 a month, 4 rounds). Turn it on once the app offers it.'],
                     'pot.maxCycles' => ['type' => 'int', 'min' => 2, 'max' => 365, 'label' => 'Longest duration (cycles)',
                         'help' => 'The most cycles a tontine may last. Blank = no limit.'],
                     'restart.enabled' => ['type' => 'bool', 'label' => 'Restart offered',

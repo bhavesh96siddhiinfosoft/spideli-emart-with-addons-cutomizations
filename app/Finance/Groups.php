@@ -314,13 +314,47 @@ class Groups
     }
 
     /**
+     * F69 (client, 23 Dec 2026): how many times each member receives the pot. A duration longer than the members repeats
+     * the rotation in rounds (3 members over 12 cycles = 4 rounds, one member paid per cycle); it must then be a multiple of
+     * the members. 1 for every F31 tontine (at least as many members as cycles). 0 = the duration cannot be used.
+     */
+    public static function tontineRounds($members, $duration)
+    {
+        $members = (int)$members;
+        $duration = (int)$duration;
+        if ($members < 1 || $duration < 1) {
+            return 0;
+        }
+        if ($duration <= $members) {
+            return 1;
+        }
+        return $duration % $members === 0 ? intdiv($duration, $members) : 0;
+    }
+
+    /** F69: the contribution of each member per cycle: pot / duration (F31), or pot / members when the rotation repeats. */
+    public static function tontineContributionFor($pot, $members, $duration)
+    {
+        $rounds = self::tontineRounds($members, $duration);
+        if ($rounds === 0) {
+            return 0;
+        }
+        $total = (int)$pot * ($rounds > 1 ? (int)$duration : (int)$members);   // everything paid out over the tontine
+        $per = (int)$members * (int)$duration;                                   // contributions over the tontine
+        return $total % $per === 0 ? intdiv($total, $per) : 0;
+    }
+
+    /**
      * F31: how many members receive the pot in each cycle (1 => n, ...), for
      * everybody to be paid once within the duration and the fund never to be
      * negative: floor(members x k / duration) paid after cycle k.
+     * F69: in rounds (more cycles than members), one member per cycle.
      */
     public static function tontineSchedule($members, $duration)
     {
         $out = [];
+        if (self::tontineRounds($members, $duration) > 1) {
+            return array_fill(1, (int)$duration, 1);
+        }
         for ($k = 1; $k <= $duration; $k++) {
             $out[$k] = intdiv($members * $k, $duration) - intdiv($members * ($k - 1), $duration);
         }
@@ -349,11 +383,15 @@ class Groups
             throw new FinanceException('not_collected', 'Every member must have paid this cycle first.');
         }
         $paid = [];
+        // F69: in rounds, a member receives once per round (3 members over 12 cycles: 4 times), never twice in a cycle.
+        $members = count(array_unique(array_filter((array)($tontine['memberIds'] ?? []), 'is_string')));
+        $rounds = max(1, self::tontineRounds($members, self::tontineDuration($tontine)));
+        $received = 0;
         foreach ($payouts as $x) {
             if ($x['id'] !== $payoutId && ($x['data']['status'] ?? '') === 'paid') {
                 $who = (string)($x['data']['beneficiaryUserId'] ?? '');
-                if ($who === $uid) {
-                    throw new FinanceException('already_paid', 'This member has already received the pot in this tontine.');
+                if ($who === $uid && (($x['data']['cycleId'] ?? '') === $cycleId || ++$received >= $rounds)) {
+                    throw new FinanceException('already_paid', $rounds > 1 ? 'This member has already received the pot in this cycle or in every round.' : 'This member has already received the pot in this tontine.');
                 }
                 if (($x['data']['cycleId'] ?? '') === $cycleId) {
                     $paid[$who] = true;
@@ -387,19 +425,19 @@ class Groups
         $duration = self::tontineDuration($tontine);
         $pot = self::tontinePotAmount($tontine);
         $contribution = (int)($tontine['contributionAmount'] ?? 0);
-        if ($contribution * $duration !== $pot) {
-            $out[] = 'The pot is not the contribution multiplied by the number of cycles.';
+        $members = array_values(array_unique(array_filter((array)($tontine['memberIds'] ?? []), 'is_string')));
+        $rounds = self::tontineRounds(count($members), $duration);   // F69
+        if ($members && $rounds === 0) {
+            $out[] = 'With more cycles than members, the number of cycles must be a multiple of the number of members.';
+        } elseif ($rounds > 1 ? $contribution * count($members) !== $pot : $contribution * $duration !== $pot) {
+            $out[] = $rounds > 1 ? 'The pot is not the contribution multiplied by the number of members.' : 'The pot is not the contribution multiplied by the number of cycles.';
         }
         if (!$cycles) {
             return $out;   // not started
         }
         usort($cycles, function ($a, $b) { return (int)($a['data']['number'] ?? 0) <=> (int)($b['data']['number'] ?? 0); });
-        $members = array_values(array_unique(array_filter((array)($tontine['memberIds'] ?? []), 'is_string')));
         if (count($cycles) !== $duration) {
             $out[] = 'The number of cycles is not the duration.';
-        }
-        if (count($members) < $duration) {
-            $out[] = 'There are fewer members than cycles.';
         }
         $all = [];
         $fund = 0;
@@ -419,11 +457,14 @@ class Groups
             $out[] = 'A cycle pays more than the fund will hold.';
         }
         $a = $all;
-        $b = $members;
+        $b = [];
+        for ($r = 0; $r < max(1, $rounds); $r++) {   // F69: once per round
+            $b = array_merge($b, $members);
+        }
         sort($a);
         sort($b);
         if ($a !== $b) {
-            $out[] = 'Each member must receive the pot exactly once.';
+            $out[] = $rounds > 1 ? 'Each member must receive the pot once in every round.' : 'Each member must receive the pot exactly once.';
         }
         return $out;
     }

@@ -2165,5 +2165,12 @@
     "Give the reason.": "اذكر السبب.",
     "The borrower is on the blacklist of this tontine since": "المقترض في القائمة السوداء لهذه التونتين منذ",
     "its members see it and cannot lend to them. They come off it once the loan is repaid.": "يراه أعضاؤها ولا يمكنهم إقراضه. ويخرج منها بعد سداد القرض.",
-    "This entry no longer exists.": "هذا الإدخال لم يعد موجودًا."
+    "This entry no longer exists.": "هذا الإدخال لم يعد موجودًا.",
+    "On: whoever creates a tontine may set the pot (what each member receives) and the duration (number of cycles). The contribution is the pot divided by the duration. With more members than cycles, some cycles pay several members. With more cycles than members (F69), the rotation repeats in rounds: the duration must be a multiple of the members, one member is paid per cycle, and the contribution is the pot divided by the members (3 members, pot 3,000 over 12 months: 1,000 a month, 4 rounds). Turn it on once the app offers it.": "عند التفعيل: يمكن لمن ينشئ تونتين تحديد المبلغ (ما يستلمه كل عضو) والمدة (عدد الدورات). المساهمة هي المبلغ مقسومًا على المدة. عندما يكون الأعضاء أكثر من الدورات، تدفع بعض الدورات لعدة أعضاء. عندما تكون الدورات أكثر من الأعضاء (F69)، يتكرر الدور على شكل جولات: يجب أن تكون المدة مضاعفًا لعدد الأعضاء، ويُدفع لعضو واحد في كل دورة، والمساهمة هي المبلغ مقسومًا على عدد الأعضاء (3 أعضاء، مبلغ 3000 على 12 شهرًا: 1000 شهريًا، 4 جولات). فعّله عندما يوفره التطبيق.",
+    "rounds (each member receives the pot once per round)": "جولات (يستلم كل عضو المبلغ مرة في كل جولة)",
+    "Each member receives the pot once (once per round when the cycles are more than the members). A cycle pays its members when everybody has paid; what is left stays in the fund for the next cycles.": "يستلم كل عضو المبلغ مرة واحدة (مرة في كل جولة عندما تكون الدورات أكثر من الأعضاء). تدفع الدورة لأعضائها عندما يدفع الجميع؛ ويبقى الباقي في الصندوق للدورات التالية.",
+    "With more cycles than members, the number of cycles must be a multiple of the number of members.": "عندما تكون الدورات أكثر من الأعضاء، يجب أن يكون عدد الدورات مضاعفًا لعدد الأعضاء.",
+    "The pot is not the contribution multiplied by the number of members.": "المبلغ لا يساوي المساهمة مضروبة في عدد الأعضاء.",
+    "Each member must receive the pot once in every round.": "يجب أن يستلم كل عضو المبلغ مرة واحدة في كل جولة.",
+    "This member has already received the pot in this cycle or in every round.": "استلم هذا العضو المبلغ بالفعل في هذه الدورة أو في كل الجولات."
 }
