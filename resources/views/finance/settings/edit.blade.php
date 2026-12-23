@@ -16,7 +16,7 @@
         'data' => $data, 'hasOld' => session()->hasOldInput(), 'fieldErrors' => session('finance_errors', []),
         'disabled' => $canEdit ? '' : 'disabled', 'moneyCurrencies' => $moneyCurrencies, 'currencySymbols' => $currencySymbols, 'currencyCodes' => $currencyCodes,
         'countryCodes' => $countryCodes, 'availableMethods' => $availableMethods, 'methodProviders' => $methodProviders,
-        'methodGaps' => $methodGaps,
+        'methodGaps' => $methodGaps, 'currencyRegions' => $currencyRegions ?? [],   // F80
     ];
     $icons = ['wallet' => 'mdi-wallet', 'kyc' => 'mdi-account-check', 'transfers' => 'mdi-bank-transfer', 'bills' => 'mdi-receipt',
         'cards' => 'mdi-credit-card', 'savings' => 'mdi-piggy-bank', 'tontines' => 'mdi-account-group', 'lending' => 'mdi-cash-multiple',
@@ -179,6 +179,8 @@
                         $row.find('.finance-symbol').text(sym);
                         $row.find('input').attr('name', name + '[' + c + ']').css('padding-left', 'calc(20px + ' + sym.length + 'ch)');
                         $box.append($row);
+                        // F80: the code under the box, as for the regions' own currencies
+                        $box.append($('<div class="finance-currency-note small text-muted" style="margin: -4px 0 8px 2px"></div>').attr('data-currency-note', c).text(c + ' · ' + {!! json_encode(__('wallet conversion')) !!}));
                     });
                 });
             });

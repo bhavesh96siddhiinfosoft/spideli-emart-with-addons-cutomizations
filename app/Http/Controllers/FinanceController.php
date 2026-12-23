@@ -174,6 +174,11 @@ class FinanceController extends Controller
             $moneyCurrencies = array_merge($moneyCurrencies, (array)SettingsSchema::getPath($data ?: [], 'convert.currencies'));
         }
         $moneyCurrencies = array_values(array_unique(array_filter($moneyCurrencies, [Money::class, 'isCurrency'])));
+        // F80 (client, 23 Dec): which chosen regions each currency's amount applies to (XAF and XOF both show "FCFA").
+        $currencyRegions = [];
+        foreach ($chosen as $id) {
+            $currencyRegions[$regions->currencyOf($id)][] = $regions->name($id);
+        }
 
         // Payment methods: those of the chosen regions' gateways (Settings >
         // Payment Methods), each labelled with the gateways that provide it.
@@ -197,6 +202,7 @@ class FinanceController extends Controller
             'chosen' => $chosen,
             'regionHelper' => $regions,
             'moneyCurrencies' => $moneyCurrencies,
+            'currencyRegions' => $currencyRegions,   // F80
             'currencyCodes' => $regions->currencyCodes(),
             'currencySymbols' => $regions->currencySymbols(),
             'countryCodes' => $regions->countryCodes(),

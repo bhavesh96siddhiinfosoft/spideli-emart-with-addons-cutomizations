@@ -96,6 +96,8 @@
                                 <input type="text" inputmode="decimal" class="form-control" style="padding-left: calc(20px + {{ mb_strlen($sym) }}ch)" name="{{ $name }}[{{ $c }}]"
                                        value="{{ $hasOld ? old($name . '.' . $c) : (isset($amounts[$c]) ? Money::toMajor($amounts[$c], $c) : '') }}" {{ $disabled }}>
                             </div>
+                            {{-- F80: the currency's code and the regions it applies to (XAF and XOF both show "FCFA") --}}
+                            <div class="finance-currency-note small text-muted" data-currency-note="{{ $c }}" style="margin: -4px 0 8px 2px">{{ $c }} · {{ !empty($currencyRegions[$c]) ? implode(', ', $currencyRegions[$c]) : __('wallet conversion') }}</div>
                         @endforeach
                     </div>
                     @break
