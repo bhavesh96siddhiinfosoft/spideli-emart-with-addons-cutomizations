@@ -321,6 +321,17 @@ class SettingsSchema
                         'help' => 'The last instalment cannot be later than this. Blank = 12.'],
                     'borrowerTerms.minDaysBetween' => ['type' => 'int', 'min' => 1, 'max' => 90, 'default' => 7, 'label' => 'Fewest days between two instalments',
                         'help' => 'Also counted from the approval to the first instalment. Blank = 7.'],
+                    // F73 (client, 23 Dec): durations to pick from, a custom date, and interest charged once on the amount.
+                    'borrowerTerms.durationMonths' => ['type' => 'int_list', 'label' => 'Durations offered (months)',
+                        'help' => 'The durations the borrower picks from, e.g. 1, 3, 6, 12 (at most the latest repayment date above). Blank = only a date picked on the calendar, as before.'],
+                    'borrowerTerms.durationsOnly' => ['type' => 'bool', 'default' => false, 'label' => 'Only the durations listed (no calendar)',
+                        'help' => 'Off: the borrower may also pick the last repayment date on a calendar (a custom duration). On: only the durations above.'],
+                    'borrowerTerms.interestTypes' => ['type' => 'options', 'options' => ['per_duration', 'one_time'], 'label' => 'Interest types offered',
+                        'help' => 'per_duration: the rate is a year, counted over the loan\'s days (the limits above). one_time: the rate is charged once on the amount, whatever the duration (the limits below). Blank = per_duration only, as before.'],
+                    'borrowerTerms.minOneTimePercent' => ['type' => 'number', 'min' => 0, 'max' => 100, 'label' => 'Lowest one-time interest (%)',
+                        'help' => 'Blank = 0.'],
+                    'borrowerTerms.maxOneTimePercent' => ['type' => 'number', 'min' => 0, 'max' => 100, 'label' => 'Highest one-time interest (%)',
+                        'help' => 'Needed when one_time is offered.'],
                     // F18 (client "About loan", 16 Nov): Spideli's three revenue lines on a loan.
                     // Copied onto a loan when it is created (loan_applications.fees).
                     ['section' => 'Spideli fees on a loan'],
@@ -995,6 +1006,22 @@ class SettingsSchema
                         $e['borrowerTerms.maxInterestPercent'] = 'Needed when the borrower chooses the terms.';
                     } elseif (is_numeric($lo) && is_numeric($hi) && $hi < $lo) {
                         $e['borrowerTerms.maxInterestPercent'] = 'Must be at least the lowest interest.';
+                    }
+                    // F73
+                    $on = self::getPath($d, 'borrowerTerms.enabled') === true;
+                    $lo1 = self::getPath($d, 'borrowerTerms.minOneTimePercent');
+                    $hi1 = self::getPath($d, 'borrowerTerms.maxOneTimePercent');
+                    if ($on && in_array('one_time', (array)(self::getPath($d, 'borrowerTerms.interestTypes') ?: []), true) && !is_numeric($hi1)) {
+                        $e['borrowerTerms.maxOneTimePercent'] = 'Needed when one_time is offered.';
+                    } elseif (is_numeric($lo1) && is_numeric($hi1) && $hi1 < $lo1) {
+                        $e['borrowerTerms.maxOneTimePercent'] = 'Must be at least the lowest one-time interest.';
+                    }
+                    $most = is_numeric(self::getPath($d, 'borrowerTerms.maxMonths')) ? (int)self::getPath($d, 'borrowerTerms.maxMonths') : 12;
+                    $durations = (array)(self::getPath($d, 'borrowerTerms.durationMonths') ?: []);
+                    if ($durations && max($durations) > $most) {
+                        $e['borrowerTerms.durationMonths'] = 'At most ' . $most . ' month(s), the latest repayment date.';
+                    } elseif ($on && !$durations && self::getPath($d, 'borrowerTerms.durationsOnly') === true) {
+                        $e['borrowerTerms.durationsOnly'] = 'Offer some durations, or let the borrower pick a date on the calendar.';
                     }
                 }
                 if ($doc === 'financing') {

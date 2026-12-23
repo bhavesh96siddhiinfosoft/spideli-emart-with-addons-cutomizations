@@ -34,8 +34,9 @@
                     __('Amount') => Money::format((int)($l['amount'] ?? 0), $cur),
                     __('Duration') => ($bTerms = \App\Finance\Loans::borrowerTerms($l)) ? null : ($l['durationMonths'] ?? '') . ' ' . __('months') . ' · ' . ($l['repaymentFrequency'] ?? ''),
                     {{-- F38: the terms the borrower chose --}}
-                    __('Repayment (chosen by the borrower)') => $bTerms ? $bTerms['installments'] . ' ' . __('instalment(s)') . ' · ' . __('last on') . ' ' . ($day($bTerms['finalDate']) ?: '—') : null,
-                    __('Interest') => is_numeric($l['interestPercent'] ?? null) ? rtrim(rtrim(number_format((float)$l['interestPercent'], 2, '.', ''), '0'), '.') . ' % ' . __('a year') . ($bTerms ? ' · ' . __('proposed by the borrower') : '') : null,
+                    __('Repayment (chosen by the borrower)') => $bTerms ? (is_int($bTerms['duration']) ? $bTerms['duration'] . ' ' . __('month(s)') . ' · ' : ($bTerms['duration'] === 'custom' ? __('custom date') . ' · ' : '')) . $bTerms['installments'] . ' ' . __('instalment(s)') . ' · ' . __('last on') . ' ' . ($day($bTerms['finalDate']) ?: '—') : null,
+                    {{-- F73: a year, or once on the amount --}}
+                    __('Interest') => is_numeric($l['interestPercent'] ?? null) ? rtrim(rtrim(number_format((float)$l['interestPercent'], 2, '.', ''), '0'), '.') . ' % ' . (\App\Finance\Loans::interestType($l) === 'one_time' ? __('once, on the amount (whatever the duration)') : __('a year')) . ($bTerms ? ' · ' . __('proposed by the borrower') : '') : null,
                     __('Purpose') => $l['purpose'] ?? '',
                     __('Funded') => Money::format((int)($l['fundedAmount'] ?? 0), $cur),
                     __('Outstanding') => Money::format((int)($l['outstandingAmount'] ?? 0), $cur) . ' · ' . __('repaid') . ' ' . Money::format((int)($l['repaidAmount'] ?? 0), $cur),

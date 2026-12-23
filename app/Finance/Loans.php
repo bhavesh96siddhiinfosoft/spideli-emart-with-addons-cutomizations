@@ -108,7 +108,31 @@ class Loans
             'installments' => (int)($l['installmentCount'] ?? 0),
             'finalDate' => ($l['finalRepaymentDate'] ?? null) instanceof \DateTimeInterface ? $l['finalRepaymentDate'] : null,
             'interest' => is_numeric($l['interestPercent'] ?? null) ? (float)$l['interestPercent'] : null,
+            'type' => self::interestType($l),   // F73
+            'duration' => self::durationChoice($l),
         ];
+    }
+
+    /** F73: how the borrower's rate is charged: "per_duration" (a year, over the days; every older loan) or "one_time" (once on the amount). */
+    public static function interestType(array $l)
+    {
+        return ($l['interestType'] ?? '') === 'one_time' ? 'one_time' : 'per_duration';
+    }
+
+    /** F73: the duration the borrower picked: a number of months, "custom" (a date on the calendar), or null (older requests: a date). */
+    public static function durationChoice(array $l)
+    {
+        $v = $l['durationChoice'] ?? null;
+        if ($v === 'custom') {
+            return 'custom';
+        }
+        return is_numeric($v) && (int)$v == $v && (int)$v > 0 ? (int)$v : null;
+    }
+
+    /** F73: "20 % a year" or "20 % once". */
+    public static function interestText($percent, $type)
+    {
+        return self::pct($percent) . ($type === 'one_time' ? ' once' : ' a year');
     }
 
     /**
@@ -126,12 +150,27 @@ class Loans
         if (($bt['enabled'] ?? false) !== true) {
             $p[] = 'This region does not let borrowers choose their terms now (Finance settings > Member loans > Terms chosen by the borrower).';
         }
-        $lo = is_numeric($bt['minInterestPercent'] ?? null) ? (float)$bt['minInterestPercent'] : 0.0;
-        $hi = is_numeric($bt['maxInterestPercent'] ?? null) ? (float)$bt['maxInterestPercent'] : null;
+        // F73: the interest type must be offered; each type has its own limits.
+        $types = array_values(array_intersect(['per_duration', 'one_time'], (array)($bt['interestTypes'] ?? []))) ?: ['per_duration'];
+        $oneTime = $t['type'] === 'one_time';
+        if (!in_array($t['type'], $types, true)) {
+            $p[] = 'This region does not offer ' . ($oneTime ? 'interest charged once on the amount' : 'interest counted a year') . ' (Finance settings > Member loans > Interest types offered).';
+        }
+        $lo = is_numeric($bt[$oneTime ? 'minOneTimePercent' : 'minInterestPercent'] ?? null) ? (float)$bt[$oneTime ? 'minOneTimePercent' : 'minInterestPercent'] : 0.0;
+        $hi = is_numeric($bt[$oneTime ? 'maxOneTimePercent' : 'maxInterestPercent'] ?? null) ? (float)$bt[$oneTime ? 'maxOneTimePercent' : 'maxInterestPercent'] : null;
         if ($t['interest'] === null || $t['interest'] < 0) {
             $p[] = 'The request has no interest rate.';
         } elseif ($t['interest'] < $lo || ($hi !== null && $t['interest'] > $hi)) {
-            $p[] = 'The interest rate (' . self::pct($t['interest']) . ' a year) is outside the region\'s limits (' . self::pct($lo) . ' to ' . ($hi === null ? '?' : self::pct($hi)) . ').';
+            $p[] = 'The interest rate (' . self::interestText($t['interest'], $t['type']) . ') is outside the region\'s limits (' . self::pct($lo) . ' to ' . ($hi === null ? '?' : self::pct($hi)) . ').';
+        }
+        // F73: a duration from the region's list, or a custom date when allowed.
+        $offered = array_map('intval', (array)($bt['durationMonths'] ?? []));
+        if (is_int($t['duration'])) {
+            if ($offered && !in_array($t['duration'], $offered, true)) {
+                $p[] = 'The duration (' . $t['duration'] . ' month(s)) is not one the region offers (' . implode(', ', $offered) . ').';
+            }
+        } elseif (($bt['durationsOnly'] ?? false) === true) {
+            $p[] = 'This region does not allow a custom repayment date; the borrower must pick one of its durations.';
         }
         $most = is_numeric($bt['maxInstallments'] ?? null) ? (int)$bt['maxInstallments'] : 12;
         if ($t['installments'] < 1 || $t['installments'] > $most) {
@@ -145,6 +184,9 @@ class Loans
             $asked = ($l['createdAt'] ?? null) instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($l['createdAt']) : \DateTimeImmutable::createFromInterface($now);
             if ($t['finalDate'] > $asked->modify('+' . $months . ' months')) {
                 $p[] = 'The last repayment date is more than ' . $months . ' month(s) after the request.';
+            }
+            if (is_int($t['duration']) && $t['finalDate'] > $asked->modify('+' . $t['duration'] . ' months')->modify('+1 day')) {   // F73
+                $p[] = 'The last repayment date is later than the ' . $t['duration'] . ' month(s) chosen.';
             }
             $need = max(1, $t['installments']) * $gap;
             $left = (int)floor(($t['finalDate']->getTimestamp() - $now->getTimestamp()) / 86400);
@@ -182,7 +224,7 @@ class Loans
                 foreach (['amount', 'currency', 'durationMonths', 'repaymentFrequency', 'interestPercent', 'purpose', 'fundedAmount', 'createdAt'] as $k) {
                     $offer[$k] = $l[$k] ?? null;
                 }
-                foreach (['termsChosenByBorrower', 'installmentCount', 'finalRepaymentDate'] as $k) {   // F38: the lenders see the borrower's terms
+                foreach (['termsChosenByBorrower', 'installmentCount', 'finalRepaymentDate', 'interestType', 'durationChoice'] as $k) {   // F38 / F73: the lenders see the borrower's terms
                     if (array_key_exists($k, $l)) {
                         $offer[$k] = $l[$k];
                     }

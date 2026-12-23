@@ -2172,5 +2172,19 @@
     "With more cycles than members, the number of cycles must be a multiple of the number of members.": "عندما تكون الدورات أكثر من الأعضاء، يجب أن يكون عدد الدورات مضاعفًا لعدد الأعضاء.",
     "The pot is not the contribution multiplied by the number of members.": "المبلغ لا يساوي المساهمة مضروبة في عدد الأعضاء.",
     "Each member must receive the pot once in every round.": "يجب أن يستلم كل عضو المبلغ مرة واحدة في كل جولة.",
-    "This member has already received the pot in this cycle or in every round.": "استلم هذا العضو المبلغ بالفعل في هذه الدورة أو في كل الجولات."
+    "This member has already received the pot in this cycle or in every round.": "استلم هذا العضو المبلغ بالفعل في هذه الدورة أو في كل الجولات.",
+    "Durations offered (months)": "المدد المعروضة (بالأشهر)",
+    "The durations the borrower picks from, e.g. 1, 3, 6, 12 (at most the latest repayment date above). Blank = only a date picked on the calendar, as before.": "المدد التي يختار منها المقترض، مثل 1، 3، 6، 12 (بحد أقصى تاريخ السداد الأخير أعلاه). فارغ = تاريخ يُختار من التقويم فقط، كما كان سابقًا.",
+    "Only the durations listed (no calendar)": "المدد المذكورة فقط (بدون تقويم)",
+    "Off: the borrower may also pick the last repayment date on a calendar (a custom duration). On: only the durations above.": "معطل: يمكن للمقترض أيضًا اختيار تاريخ السداد الأخير من التقويم (مدة مخصصة). مفعّل: المدد أعلاه فقط.",
+    "Interest types offered": "أنواع الفائدة المعروضة",
+    "per_duration: the rate is a year, counted over the loan's days (the limits above). one_time: the rate is charged once on the amount, whatever the duration (the limits below). Blank = per_duration only, as before.": "per_duration: النسبة سنوية، تُحسب على أيام القرض (الحدود أعلاه). one_time: تُحتسب النسبة مرة واحدة على المبلغ مهما كانت المدة (الحدود أدناه). فارغ = per_duration فقط، كما كان سابقًا.",
+    "Lowest one-time interest (%)": "أدنى فائدة لمرة واحدة (%)",
+    "Highest one-time interest (%)": "أعلى فائدة لمرة واحدة (%)",
+    "Needed when one_time is offered.": "مطلوبة عند عرض one_time.",
+    "Must be at least the lowest one-time interest.": "يجب ألا تقل عن أدنى فائدة لمرة واحدة.",
+    "Offer some durations, or let the borrower pick a date on the calendar.": "اعرض بعض المدد، أو اسمح للمقترض باختيار تاريخ من التقويم.",
+    "once, on the amount (whatever the duration)": "مرة واحدة، على المبلغ (مهما كانت المدة)",
+    "custom date": "تاريخ مخصص",
+    "month(s)": "شهر (أشهر)"
 }
