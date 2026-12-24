@@ -58,6 +58,26 @@ class Groups
     }
 
     /** Pays a group member's withdrawal request: goal pool → their wallet, at most their own share. */
+    /**
+     * F84 (client, 24 Dec): the goal's commission for money leaving it at $at: a goal with a deadline and the deadline rates
+     * copied on it takes "before" until the deadline and "after" from it; any other goal its single rate (F8).
+     * Returns [percent, rule] with rule "before_deadline", "after_deadline" or "flat".
+     */
+    public static function savingsCommission(array $goal, \DateTimeInterface $at)
+    {
+        $deadline = $goal['deadline'] ?? null;
+        $before = $goal['commissionBeforeDeadlinePercent'] ?? null;
+        $after = $goal['commissionAfterDeadlinePercent'] ?? null;
+        if ($deadline instanceof \DateTimeInterface && (is_numeric($before) || is_numeric($after))) {
+            $flat = is_numeric($goal['commissionPercent'] ?? null) ? (float)$goal['commissionPercent'] : 0.0;
+            if ($at < $deadline) {
+                return [is_numeric($before) ? (float)$before : $flat, 'before_deadline'];
+            }
+            return [is_numeric($after) ? (float)$after : $flat, 'after_deadline'];
+        }
+        return [is_numeric($goal['commissionPercent'] ?? null) ? (float)$goal['commissionPercent'] : 0.0, 'flat'];
+    }
+
     public function savingsWithdrawalPay($withdrawalId)
     {
         return $this->db->transaction(function (Transaction $t) use ($withdrawalId) {
@@ -79,7 +99,9 @@ class Groups
                 throw new FinanceException('insufficient_funds', 'The goal holds less than this amount.');
             }
             // F8: the goal's commission (none on goals created before it) goes to Spideli as the posting's fee.
-            [$net, $commission] = self::commission($amount, $goal['commissionPercent'] ?? 0);
+            // F84: before / on or after the goal's deadline, when the goal has those rates.
+            [$pct, $rule] = self::savingsCommission($goal, new \DateTimeImmutable());
+            [$net, $commission] = self::commission($amount, $pct);
             $wallet = $this->ledger->walletIdFor($t, $w['userId'], $cur);
             $state = Ledger::newState();
             $plan = $this->ledger->plan($t, $state, 'savings_withdrawal', $cur, 'goal_' . $goal['id'], $wallet, $net, $commission,
@@ -88,6 +110,7 @@ class Groups
             $t->update('savings_goals/' . $goal['id'], ['savedAmount' => Value::increment(-$amount), 'lastTxId' => $tx['txId'], 'updatedAt' => Value::serverTimestamp()]);
             // `amount` stays the amount taken from the member's share; paidAmount is what reached the wallet.
             $t->update('savings_withdrawals/' . $withdrawalId, ['status' => 'completed', 'txId' => $tx['txId'], 'paidAmount' => $net, 'commission' => $commission,
+                'commissionPercent' => $pct, 'commissionRule' => $rule,   // F84
                 'completedAt' => Value::serverTimestamp(), 'processedBy' => $this->admin()]);
             Audit::add($t, 'savings.withdrawal_pay', 'savings_withdrawals', $withdrawalId, ['status' => 'requested'], ['status' => 'completed', 'txId' => $tx['txId'], 'amount' => $amount]);
             return array_merge($w, ['goalName' => $goal['name'] ?? '', 'currency' => $cur]);
@@ -151,10 +174,11 @@ class Groups
             $state = Ledger::newState();
             $plans = [];
             $commissions = [];
+            [$pct, $rule] = self::savingsCommission($goal, new \DateTimeImmutable());   // F84
             foreach ($pay as $m => $amount) {
                 if ($amount > 0) {
-                    // F8: the goal's commission on each member's payout.
-                    [$net, $commissions[$m]] = self::commission($amount, $goal['commissionPercent'] ?? 0);
+                    // F8: the goal's commission on each member's payout (F84: before / on or after its deadline).
+                    [$net, $commissions[$m]] = self::commission($amount, $pct);
                     $plans[$m] = $this->ledger->plan($t, $state, 'savings_withdrawal', $cur, 'goal_' . $goalId, $wallets[$m], $net, $commissions[$m],
                         [$m], ['kind' => 'savings_goals', 'id' => $goalId], ($finalStatus === 'cancelled' ? 'Goal cancelled: ' : 'Goal paid out: ') . ($goal['name'] ?? ''));
                 }
@@ -172,6 +196,8 @@ class Groups
             }
             if (array_sum($commissions) > 0) {
                 $changes['commissionTaken'] = array_sum($commissions);
+                $changes['commissionPercentApplied'] = $pct;   // F84
+                $changes['commissionRule'] = $rule;
             }
             $t->update('savings_goals/' . $goalId, $changes);
             Audit::add($t, 'savings.pay_out_' . $finalStatus, 'savings_goals', $goalId, ['status' => $goal['status'], 'balance' => $balance],

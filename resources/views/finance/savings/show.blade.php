@@ -23,11 +23,18 @@
                     __('Saved') => Money::format($saved, $cur),
                     __('Target') => Money::format((int)($g['targetAmount'] ?? 0), $cur),
                     __('Admin commission') => isset($g['commissionPercent']) ? rtrim(rtrim(number_format((float)$g['commissionPercent'], 2, '.', ''), '0'), '.') . ' %' . (!empty($g['commissionTaken']) ? ' · ' . __('taken') . ' ' . Money::format((int)$g['commissionTaken'], $cur) : '') : __('none (created before the commission)'),
+                    {{-- F84: the deadline rates copied on the goal --}}
+                    __('Commission and deadline') => (is_numeric($g['commissionBeforeDeadlinePercent'] ?? null) || is_numeric($g['commissionAfterDeadlinePercent'] ?? null)) && ($g['deadline'] ?? null) instanceof \DateTimeInterface
+                        ? (is_numeric($g['commissionBeforeDeadlinePercent'] ?? null) ? rtrim(rtrim(number_format((float)$g['commissionBeforeDeadlinePercent'], 2, '.', ''), '0'), '.') : '—') . ' % ' . __('before the deadline') . ' · '
+                          . (is_numeric($g['commissionAfterDeadlinePercent'] ?? null) ? rtrim(rtrim(number_format((float)$g['commissionAfterDeadlinePercent'], 2, '.', ''), '0'), '.') : '—') . ' % ' . __('on or after it')
+                          . ' · ' . __('a payout now takes') . ' ' . rtrim(rtrim(number_format(\App\Finance\Groups::savingsCommission($g, new \DateTimeImmutable())[0], 2, '.', ''), '0'), '.') . ' %'
+                        : null,
                     __('Owner') => $names[$g['ownerId'] ?? ''] ?? '',
                     __('Deadline') => $fmt($g['deadline'] ?? null),
                     __('Schedule') => !empty($g['schedule']) ? Money::format((int)($g['schedule']['amount'] ?? 0), $cur) . ' · ' . ($g['schedule']['frequency'] ?? '') : '—',
                     __('Purpose') => $g['purpose'] ?? '',
                 ] as $label => $value)
+                    @continue($value === null)   {{-- F84: the deadline row only on goals that have its rates --}}
                     <div class="form-group row width-50"><label class="col-3 control-label">{{ $label }}</label><div class="col-7"><span class="form-control-plaintext">{{ $value !== '' ? $value : '—' }}</span></div></div>
                 @endforeach
                 <div class="form-group row width-100"><div class="col-7">

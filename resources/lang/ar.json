@@ -2187,5 +2187,13 @@
     "once, on the amount (whatever the duration)": "مرة واحدة، على المبلغ (مهما كانت المدة)",
     "custom date": "تاريخ مخصص",
     "month(s)": "شهر (أشهر)",
-    "wallet conversion": "تحويل المحفظة"
+    "wallet conversion": "تحويل المحفظة",
+    "Commission before the deadline (%)": "العمولة قبل الموعد النهائي (%)",
+    "For a goal created with a deadline: money taken out before the deadline. Copied onto the goal at creation. Blank = the commission above.": "لهدف أُنشئ بموعد نهائي: الأموال المسحوبة قبل الموعد النهائي. تُنسخ على الهدف عند إنشائه. فارغ = العمولة أعلاه.",
+    "Commission on or after the deadline (%)": "العمولة في الموعد النهائي أو بعده (%)",
+    "For a goal created with a deadline: money taken out on or after the deadline. Copied onto the goal at creation. Blank = the commission above.": "لهدف أُنشئ بموعد نهائي: الأموال المسحوبة في الموعد النهائي أو بعده. تُنسخ على الهدف عند إنشائه. فارغ = العمولة أعلاه.",
+    "Commission and deadline": "العمولة والموعد النهائي",
+    "before the deadline": "قبل الموعد النهائي",
+    "on or after it": "في الموعد أو بعده",
+    "a payout now takes": "الدفع الآن يأخذ"
 }

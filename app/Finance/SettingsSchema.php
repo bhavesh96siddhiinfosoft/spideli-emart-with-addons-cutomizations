@@ -249,6 +249,11 @@ class SettingsSchema
                     ['section' => 'Admin commission'],
                     'commissionPercent' => ['type' => 'number', 'min' => 0, 'max' => 99, 'label' => 'Admin commission on each payout (%)',
                         'help' => 'Deducted for Spideli whenever money leaves a goal to a member (withdrawal, goal paid out or cancelled). Copied onto a goal when it is created, so a change applies to new goals only. Blank = 0.'],
+                    // F84 (client, 24 Dec): goals with a deadline take one rate before it and another on or after it.
+                    'commissionBeforeDeadlinePercent' => ['type' => 'number', 'min' => 0, 'max' => 99, 'label' => 'Commission before the deadline (%)',
+                        'help' => 'For a goal created with a deadline: money taken out before the deadline. Copied onto the goal at creation. Blank = the commission above.'],
+                    'commissionAfterDeadlinePercent' => ['type' => 'number', 'min' => 0, 'max' => 99, 'label' => 'Commission on or after the deadline (%)',
+                        'help' => 'For a goal created with a deadline: money taken out on or after the deadline. Copied onto the goal at creation. Blank = the commission above.'],
                 ];
 
             case 'tontines':
