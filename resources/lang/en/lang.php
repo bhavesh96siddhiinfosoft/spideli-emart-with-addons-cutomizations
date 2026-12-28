@@ -5211,5 +5211,13 @@ return [
     'f76_no_link' => 'No link',
     // F82: several positions for one banner
     'f82_position_required' => 'Tick at least one banner position.',
+    // F93: wholesale prices for business accounts or everyone
+    'f93_title' => 'Wholesale prices',
+    'f93_intro' => 'Who gets the wholesale prices that stores set on their products (E-commerce and Multivendor). It applies at once on the website and in the apps.',
+    'f93_business' => 'Approved business accounts only',
+    'f93_business_help' => 'As before: a customer gets wholesale prices once their business account is verified.',
+    'f93_everyone' => 'Every customer',
+    'f93_everyone_help' => 'Every customer gets the wholesale price once the minimum quantity is reached. A product a store marked "business accounts only" stays reserved to business accounts.',
+    'f93_saved' => 'Wholesale prices setting saved.',
 ];
 ?>

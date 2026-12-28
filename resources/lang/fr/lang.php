@@ -5213,5 +5213,13 @@ Format accepté : MP3',
     'f76_no_link' => 'Aucun lien',
     // F82: several positions for one banner
     'f82_position_required' => 'Cochez au moins une position de bannière.',
+    // F93: wholesale prices for business accounts or everyone
+    'f93_title' => 'Prix de gros',
+    'f93_intro' => 'Qui obtient les prix de gros que les boutiques fixent sur leurs produits (E-commerce et Multivendeur). S\'applique aussitôt sur le site et dans les applications.',
+    'f93_business' => 'Comptes professionnels approuvés uniquement',
+    'f93_business_help' => 'Comme avant : un client obtient les prix de gros une fois son compte professionnel vérifié.',
+    'f93_everyone' => 'Tous les clients',
+    'f93_everyone_help' => 'Tout client obtient le prix de gros dès la quantité minimale atteinte. Un produit qu\'une boutique a réservé aux comptes professionnels le reste.',
+    'f93_saved' => 'Réglage des prix de gros enregistré.',
 ];
 ?>

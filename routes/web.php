@@ -340,6 +340,9 @@ Route::prefix('settings')->group(function () {
         // F65: Spideli's signature on every receipt (same permission as Global Settings)
         Route::get('app/receiptSignature', [App\Http\Controllers\ReceiptSignatureController::class, 'edit'])->name('settings.app.receiptSignature');
         Route::post('app/receiptSignature', [App\Http\Controllers\ReceiptSignatureController::class, 'save'])->name('settings.app.receiptSignature.save');
+        // F93: who gets the wholesale prices (same permission as Global Settings)
+        Route::get('app/wholesale', [App\Http\Controllers\WholesaleSettingsController::class, 'edit'])->name('settings.app.wholesale');
+        Route::post('app/wholesale', [App\Http\Controllers\WholesaleSettingsController::class, 'save'])->name('settings.app.wholesale.save');
     });
     Route::middleware(['permission:app-banners-setting,settings.app.banners'])->group(function () {
         Route::get('app/banners', [App\Http\Controllers\SettingsController::class, 'banners'])->name('settings.app.banners');
