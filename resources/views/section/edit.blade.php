@@ -143,6 +143,20 @@
                                 <label for="both">{{ trans('lang.both') }}</label>
                             </div>
                         </div>
+                        {{-- F90 (client, 28 Dec): customers may propose their own price; the driver accepts, declines or counters --}}
+                        <div class="form-group row width-100" id="div_price_offer" style="display: none;">
+                            <label class="col-3 control-label">{{ __('Price offers') }}</label>
+                            <div class="col-7">
+                                <div class="form-check mb-2"><input type="checkbox" class="form-check-input" id="price_offer_enabled"><label class="form-check-label" for="price_offer_enabled">{{ __('Customers may propose their own price (the driver accepts, declines or makes a counter-offer)') }}</label></div>
+                                <div class="row">
+                                    <div class="col-md-4"><label class="small" for="price_offer_min_percent">{{ __('Lowest proposal (% of the recommended price)') }}</label><input type="number" min="10" max="100" step="1" class="form-control" id="price_offer_min_percent" value="70"></div>
+                                    <div class="col-md-4"><label class="small" for="price_offer_counters">{{ __('Counter-offers allowed') }}</label><input type="number" min="0" max="5" step="1" class="form-control" id="price_offer_counters" value="1"></div>
+                                    <div class="col-md-4"><label class="small" for="price_offer_seconds">{{ __('Time to answer (seconds)') }}</label><input type="number" min="15" max="600" step="1" class="form-control" id="price_offer_seconds" value="60"></div>
+                                </div>
+                                <div class="form-text text-muted">{{ __("The agreed price becomes the ride's price (payment, commission, receipt). Off: the recommended price only, as before.") }}</div>
+                                <div class="text-danger small" id="price_offer_error"></div>
+                            </div>
+                        </div>
                         <div class="form-group row width-100" id="delivery_charge_customization_div" style="display: none;">
                             <div class="col-12 switch-box">
                                 <div class="switch-box-inner">
@@ -337,6 +351,23 @@
 @endsection
 @section('scripts')
     <script type="text/javascript">
+        /* F90: the Cab section's price offer settings ({enabled, minPercent, maxCounterOffers, responseSeconds}); null = invalid. */
+        function cabOfferRead() {
+            var min = parseInt($('#price_offer_min_percent').val(), 10), counters = parseInt($('#price_offer_counters').val(), 10), secs = parseInt($('#price_offer_seconds').val(), 10);
+            $('#price_offer_error').text('');
+            if (!(min >= 10 && min <= 100) || !(counters >= 0 && counters <= 5) || !(secs >= 15 && secs <= 600)) {
+                $('#price_offer_error').text({!! json_encode(__('Lowest proposal 10 to 100 %, counter-offers 0 to 5, time to answer 15 to 600 seconds.')) !!});
+                return null;
+            }
+            return { enabled: $('#price_offer_enabled').is(':checked'), minPercent: min, maxCounterOffers: counters, responseSeconds: secs };
+        }
+        function cabOfferFill(o) {
+            o = o || {};
+            $('#price_offer_enabled').prop('checked', o.enabled === true);
+            if (o.minPercent) { $('#price_offer_min_percent').val(o.minPercent); }
+            if (o.maxCounterOffers !== undefined) { $('#price_offer_counters').val(o.maxCounterOffers); }
+            if (o.responseSeconds) { $('#price_offer_seconds').val(o.responseSeconds); }
+        }
         var id = "<?php echo $id; ?>";
         var database = firebase.firestore();
         var ref = database.collection('sections').where("id", "==", id);
@@ -495,6 +526,7 @@
                          * serviceGroup, and fall to "No group". */
                         loadServiceGroups(section.serviceGroup || '');
                         if (section.serviceType == "Cab Service") {
+                            cabOfferFill(section.priceOffer);   // F90
                             $('.diliverychargeDiv').hide();
                             if (section.hasOwnProperty('rideType')) {
                                 if (section.rideType == "ride") {
@@ -631,6 +663,9 @@
                 } else if (!pscRead()) {   // point 87
                     $(".error_top").show().html("").append("<p>{{ trans('lang.psc_error') }}</p>");
                     window.scrollTo(0, 0);
+                } else if (service_type == "Cab Service" && !cabOfferRead()) {   // F90
+                    window.scrollTo(0, 0);
+                    return false;
                 } else if (service_type_flag === "carpool-service" && !cpRulesRead()) {   // Carpool
                     $(".error_top").show().html("").append("<p>{{ trans('lang.cp_rules_error') }}</p>");
                     window.scrollTo(0, 0);
@@ -704,6 +739,9 @@
                 await ensureTravelServiceType();   // Travel
                     if (service_type_flag === "carpool-service") {
                         sectionData.carpoolSettings = cpRulesRead();
+                    }
+                    if (service_type == "Cab Service") {   // F90
+                        sectionData.priceOffer = cabOfferRead();
                     }
                     database.collection('sections').doc(id).update(sectionData).then(async function(result) {
                         jQuery("#data-table_processing").hide();
@@ -876,7 +914,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').show();
-                $('#div_ride_type').show();
+                $('#div_ride_type').show(); $('#div_price_offer').show();   // F90
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');
@@ -884,7 +922,7 @@
             } else if (serviceType == "Parcel Delivery Service") {
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');
@@ -893,7 +931,7 @@
                 $('.diliverychargeDiv').show();
                 $('.packingChargeDiv').show();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').show();
                 $('#stype').text("{{ trans('lang.store') }}");
@@ -903,7 +941,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');
@@ -912,7 +950,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').show();
                 $('#stype').text("{{ trans('lang.provider_services') }}");
@@ -922,7 +960,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').show();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').show();
                 $('#radios_set').show();
                 $('#stype').text("{{ trans('lang.store') }}");
@@ -932,7 +970,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');
@@ -943,7 +981,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');
@@ -953,7 +991,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');
@@ -963,7 +1001,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');
@@ -973,7 +1011,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');
@@ -983,7 +1021,7 @@
                 $('.diliverychargeDiv').hide();
                 $('.packingChargeDiv').hide();
                 $('.htmlTemplateDiv').hide();
-                $('#div_ride_type').hide();
+                $('#div_ride_type').hide(); $('#div_price_offer').hide();
                 $('#food_delivery_set').hide();
                 $('#radios_set').hide();
                 $('#homepage_theme').addClass('d-none');

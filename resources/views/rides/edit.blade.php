@@ -59,6 +59,7 @@
                                     </div>
 
                                     @include('partials.traffic_pricing_detail')
+                                    @include('partials.ride_price_offer')   {{-- F90 --}}
 
                                     <div class="form-group row width-100 ">
                                         <label class="col-3 control-label">{{trans('lang.status')}}:</label>
@@ -376,6 +377,7 @@
 
             var ride = snapshots.docs[0].data();
             renderTrafficPricing('#div_traffic_pricing', ride.trafficPricing);   // point 103
+            renderRidePriceOffer('#div_ride_price_offer', ride.priceOffer, function (a) { return typeof formatCurrency === 'function' && typeof currencyData !== 'undefined' && currencyData ? formatCurrency(a, currencyData) : String(a); });   // F90
 
             /* A ride outside the region the admin is working in must not be
              * reachable by editing the url, the same guard the vendor and

@@ -2196,5 +2196,21 @@
     "before the deadline": "قبل الموعد النهائي",
     "on or after it": "في الموعد أو بعده",
     "a payout now takes": "الدفع الآن يأخذ",
-    "Wallets, tontines, loans, savings, investments and insurance": "المحافظ والتونتين والقروض والادخار والاستثمارات والتأمين"
+    "Wallets, tontines, loans, savings, investments and insurance": "المحافظ والتونتين والقروض والادخار والاستثمارات والتأمين",
+    "Price offers": "عروض السعر",
+    "Customers may propose their own price (the driver accepts, declines or makes a counter-offer)": "يمكن للعملاء اقتراح سعرهم (يقبل السائق أو يرفض أو يقدم عرضًا مضادًا)",
+    "Lowest proposal (% of the recommended price)": "أدنى عرض (% من السعر المقترح)",
+    "Counter-offers allowed": "العروض المضادة المسموح بها",
+    "Time to answer (seconds)": "وقت الرد (بالثواني)",
+    "The agreed price becomes the ride's price (payment, commission, receipt). Off: the recommended price only, as before.": "يصبح السعر المتفق عليه سعر الرحلة (الدفع والعمولة والإيصال). عند التعطيل: السعر المقترح فقط، كما كان سابقًا.",
+    "Lowest proposal 10 to 100 %, counter-offers 0 to 5, time to answer 15 to 600 seconds.": "أدنى عرض من 10 إلى 100 %، والعروض المضادة من 0 إلى 5، ووقت الرد من 15 إلى 600 ثانية.",
+    "Price offer": "عرض السعر",
+    "recommended": "مقترح",
+    "proposed by the customer": "مقترح من العميل",
+    "agreed": "متفق عليه",
+    "waiting for a driver": "بانتظار سائق",
+    "counter-offer": "عرض مضاد",
+    "accepted": "مقبول",
+    "declined": "مرفوض",
+    "expired": "منتهي"
 }
