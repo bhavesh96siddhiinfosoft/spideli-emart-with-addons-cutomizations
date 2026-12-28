@@ -1231,6 +1231,74 @@
                                             </tr>
                                             <tr>
                                                 <td>
+                                                    <strong>{{ trans('lang.rm_listing_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="rm-listings" value="rm.listings" name="rental-listings[]" class="permission" {{ in_array('rm.listings', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-listings">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="rm-listings-edit" value="rm.listings.edit" name="rental-listings[]" class="permission" {{ in_array('rm.listings.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-listings-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.rm_company_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="rm-companies" value="rm.companies" name="rental-companies[]" class="permission" {{ in_array('rm.companies', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-companies">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="rm-companies-create" value="rm.companies.create" name="rental-companies[]" class="permission" {{ in_array('rm.companies.create', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-companies-create">{{ trans('lang.create') }}</label>
+                                                    <input type="checkbox" id="rm-companies-edit" value="rm.companies.edit" name="rental-companies[]" class="permission" {{ in_array('rm.companies.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-companies-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.rm_booking_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="rm-bookings" value="rm.bookings" name="rental-bookings[]" class="permission" {{ in_array('rm.bookings', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-bookings">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="rm-bookings-edit" value="rm.bookings.edit" name="rental-bookings[]" class="permission" {{ in_array('rm.bookings.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-bookings-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.rm_feature_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="rm-features" value="rm.features" name="rental-features[]" class="permission" {{ in_array('rm.features', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-features">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="rm-features-edit" value="rm.features.edit" name="rental-features[]" class="permission" {{ in_array('rm.features.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-features-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.rm_withdrawal_plural') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="rm-withdrawals" value="rm.withdrawals" name="rental-withdrawals[]" class="permission" {{ in_array('rm.withdrawals', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-withdrawals">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="rm-withdrawals-edit" value="rm.withdrawals.edit" name="rental-withdrawals[]" class="permission" {{ in_array('rm.withdrawals.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-withdrawals-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ trans('lang.rm_settings') }}</strong>
+                                                </td>
+                                                <td>
+                                                    <input type="checkbox" id="rm-settings" value="rm.settings" name="rental-settings[]" class="permission" {{ in_array('rm.settings', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-settings">{{ trans('lang.list') }}</label>
+                                                    <input type="checkbox" id="rm-settings-edit" value="rm.settings.edit" name="rental-settings[]" class="permission" {{ in_array('rm.settings.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="rm-settings-edit">{{ trans('lang.edit') }}</label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
                                                     <strong>{{ trans('lang.subscription_history') }}</strong>
                                                 </td>
                                                 <td>

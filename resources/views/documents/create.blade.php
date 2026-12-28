@@ -44,6 +44,7 @@
                                 {{-- Commodities (client's answer 1, 16 Dec): customers who post or answer offers and needs --}}
                                 <option value="commodities">{{trans('lang.document_commodities')}}</option>
                                 <option value="travel">{{trans('lang.document_travel')}}</option>
+                                <option value="rental">{{trans('lang.document_rental')}}</option>
                             </select>
                             <div class="form-text text-muted">{{ trans("lang.select_document_for") }}
                             </div>
@@ -171,6 +172,10 @@
          * is approved by Spideli on its page (Travel > Transport companies), once every one is approved. */
         if (type == 'travel') {
             return {collection: 'users', query: database.collection('users').where('travelDocumentVerify', '==', true), activates: false, field: 'travelDocumentVerify'};
+        }
+        /* Car Rental (point 79, R2): a rental company's owner (its login); all approved = rentalDocumentVerify (as Travel). */
+        if (type == 'rental') {
+            return {collection: 'users', query: database.collection('users').where('rentalDocumentVerify', '==', true), activates: false, field: 'rentalDocumentVerify'};
         }
         if (type == 'worker') {
             return {collection: 'providers_workers', query: database.collection('providers_workers'), activates: false};

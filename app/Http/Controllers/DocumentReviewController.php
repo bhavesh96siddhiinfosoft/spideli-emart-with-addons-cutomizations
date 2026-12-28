@@ -69,6 +69,16 @@ class DocumentReviewController extends Controller
             'back_key'     => 'tr_company_plural',
             'verify_field' => 'travelDocumentVerify',
         ],
+        /* Car Rental (point 79, R2): a rental company's owner (users, role rental_company); all approved =
+         * rentalDocumentVerify; the company follows its documents (Car Rental > Rental companies). */
+        'rental' => [
+            'collection'   => 'users',
+            'activates'    => false,
+            'title_key'    => 'rm_company_documents',
+            'back_route'   => 'rm.companies',
+            'back_key'     => 'rm_company_plural',
+            'verify_field' => 'rentalDocumentVerify',
+        ],
         'worker' => [
             'collection' => 'providers_workers',
             'activates'  => false,

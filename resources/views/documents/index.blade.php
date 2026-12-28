@@ -245,7 +245,8 @@
             'vehicle': "{{trans('lang.document_vehicle')}}",
             'carpool': "{{trans('lang.document_carpool')}}",
             'commodities': "{{trans('lang.document_commodities')}}",
-            'travel': "{{trans('lang.document_travel')}}"
+            'travel': "{{trans('lang.document_travel')}}",
+            'rental': "{{trans('lang.document_rental')}}"
         };
 
         html.push(documentForLabels[val.type] || val.type || '-');

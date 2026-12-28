@@ -33,6 +33,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('realestate:rents')->dailyAt('07:05')->withoutOverlapping();   // Real Estate RE5: monthly rents, reminders, late notices (client, 10 Dec)
         $schedule->command('carpool:money')->everyTenMinutes()->withoutOverlapping();   // Carpool refunds / drivers' share (D8, user 9 Dec)
         $schedule->command('travel:departures')->hourlyAt(45)->withoutOverlapping();   // Travel: the next days' departures, the past ones departed (T5, client 22 Dec)
+        $schedule->command('rental:market')->everyTenMinutes()->withoutOverlapping();   // Car Rental (point 79): refunds, owners' share, deposits, extras, insurance ended
         $schedule->command('commodities:expire')->hourlyAt(35)->withoutOverlapping();   // Commodities: items past their validity date (C8, client 16 Dec)
         $schedule->command('company:handovers')->everyTenMinutes()->withoutOverlapping();   // Company routes OF3 c (D19, user 9 Dec)
     }

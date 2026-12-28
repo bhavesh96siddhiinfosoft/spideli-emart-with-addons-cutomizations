@@ -372,6 +372,14 @@
                     console.error('transport company not updated', syncErr);   // the companies list applies it again when opened
                 }
             }
+            /* Car Rental (point 79): a rental company follows its documents, as a transport company */
+            if (holderRole === 'rental') {
+                try {
+                    await $.post("{{ route('rm.companies.docsync') }}", { _token: "{{ csrf_token() }}", uid: holderId });
+                } catch (syncErr) {
+                    console.error('rental company not updated', syncErr);
+                }
+            }
             await notifyHolder(status, documentTitle);
 
             window.location.reload();

@@ -744,7 +744,10 @@ if ($financeMode) {
             in_array('rental-discount', $role_has_permission) ||
             in_array('rental-orders', $role_has_permission) ||
             in_array('rental-vehicle', $role_has_permission) ||
-            in_array('rental-package', $role_has_permission)
+            in_array('rental-package', $role_has_permission) ||
+            in_array('rental-listings', $role_has_permission) || in_array('rental-companies', $role_has_permission) ||
+            in_array('rental-bookings', $role_has_permission) || in_array('rental-features', $role_has_permission) ||
+            in_array('rental-withdrawals', $role_has_permission) || in_array('rental-settings', $role_has_permission)
             ) 
             && 
             $service_type != "delivery-service" && $service_type != "ecommerce-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && $service_type != "finance-service"
@@ -1103,19 +1106,47 @@ if ($financeMode) {
         @endif
 
         @if($service_type == "rental-service")
-        @if (
-            in_array('rental-plural-god-eye', $role_has_permission) || 
-            in_array('rental-vehicle-type', $role_has_permission) || 
-            in_array('rental-discount', $role_has_permission) || 
-            in_array('rental-orders', $role_has_permission) || 
-            in_array('rental-vehicle', $role_has_permission) || 
-            in_array('rental-package', $role_has_permission)
-        )
-
-        @if (in_array('rental-plural-god-eye', $role_has_permission))
-        <li><a class="waves-effect waves-dark" href="{!! route('map.rental') !!}" aria-expanded="false">
-                <i class="ri-router-fill"></i>
-                <span class="hide-menu">{{ trans('lang.live_tracking') }}</span>
+        {{-- Car Rental marketplace (client's point 79, 28 Dec): it replaces the old way (type + package); the old screens stay
+             below under "Old rentals", to read the old data --}}
+        @if (in_array('rental-listings', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('rm.listings') !!}" aria-expanded="false">
+                <i class="ri-car-fill"></i>
+                <span class="hide-menu">{{ trans('lang.rm_listing_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('rental-companies', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('rm.companies') !!}" aria-expanded="false">
+                <i class="ri-building-2-fill"></i>
+                <span class="hide-menu">{{ trans('lang.rm_company_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('rental-bookings', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('rm.bookings') !!}" aria-expanded="false">
+                <i class="ri-calendar-check-fill"></i>
+                <span class="hide-menu">{{ trans('lang.rm_booking_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('rental-features', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('rm.features') !!}" aria-expanded="false">
+                <i class="ri-list-check-3"></i>
+                <span class="hide-menu">{{ trans('lang.rm_feature_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('rental-withdrawals', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('rm.withdrawals') !!}" aria-expanded="false">
+                <i class="ri-bank-card-fill"></i>
+                <span class="hide-menu">{{ trans('lang.rm_withdrawal_plural') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (in_array('rental-settings', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('rm.settings') !!}" aria-expanded="false">
+                <i class="ri-settings-4-fill"></i>
+                <span class="hide-menu">{{ trans('lang.rm_settings') }}</span>
             </a>
         </li>
         @endif
@@ -1123,6 +1154,22 @@ if ($financeMode) {
         <li><a class="waves-effect waves-dark" href="{!! route('rentalvehicleType') !!}" aria-expanded="false">
                 <i class="ri-police-car-fill"></i>
                 <span class="hide-menu">{{ trans('lang.rental_vehicle_type') }}</span>
+            </a>
+        </li>
+        @endif
+        @if (
+            in_array('rental-plural-god-eye', $role_has_permission) || 
+            in_array('rental-discount', $role_has_permission) || 
+            in_array('rental-orders', $role_has_permission) || 
+            in_array('rental-vehicle', $role_has_permission) || 
+            in_array('rental-package', $role_has_permission)
+        )
+        <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.rm_old_rentals') }}</span></li>
+
+        @if (in_array('rental-plural-god-eye', $role_has_permission))
+        <li><a class="waves-effect waves-dark" href="{!! route('map.rental') !!}" aria-expanded="false">
+                <i class="ri-router-fill"></i>
+                <span class="hide-menu">{{ trans('lang.live_tracking') }}</span>
             </a>
         </li>
         @endif

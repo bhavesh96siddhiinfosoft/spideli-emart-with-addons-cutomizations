@@ -985,6 +985,58 @@ Route::middleware(['permission:commodities-reports,com.reports'])->group(functio
     Route::get('/commodities/reports/export/{format}', [App\Http\Controllers\CommoditiesController::class, 'reportsExport'])->where('format', 'csv|xlsx')->name('com.reports.export');
 });
 
+// Car Rental marketplace (client's point 79, answers 28 Dec, docs/CAR-RENTAL-PLAN.md), service type rental-service.
+Route::middleware(['permission:rental-listings,rm.listings'])->group(function () {
+    Route::get('/rental-market/vehicles', [App\Http\Controllers\RentalMarketController::class, 'listings'])->name('rm.listings');
+    Route::get('/rental-market/vehicles/view/{id}', [App\Http\Controllers\RentalMarketController::class, 'listing'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.listings.show');
+});
+Route::middleware(['permission:rental-listings,rm.listings.edit'])->group(function () {
+    Route::post('/rental-market/vehicles/{id}/decide', [App\Http\Controllers\RentalMarketController::class, 'listingDecide'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.listings.decide');
+});
+Route::middleware(['permission:rental-companies,rm.companies'])->group(function () {
+    Route::get('/rental-market/companies', [App\Http\Controllers\RentalCompanyController::class, 'index'])->name('rm.companies');
+    Route::get('/rental-market/companies/view/{id}', [App\Http\Controllers\RentalCompanyController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.companies.show');
+});
+Route::middleware(['permission:rental-companies,rm.companies.create'])->group(function () {
+    Route::get('/rental-market/companies/create', [App\Http\Controllers\RentalCompanyController::class, 'create'])->name('rm.companies.create');
+    Route::post('/rental-market/companies/create', [App\Http\Controllers\RentalCompanyController::class, 'store'])->name('rm.companies.store');
+});
+Route::middleware(['permission:rental-companies,rm.companies.edit'])->group(function () {
+    Route::get('/rental-market/companies/edit/{id}', [App\Http\Controllers\RentalCompanyController::class, 'edit'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.companies.edit');
+    Route::post('/rental-market/companies/edit/{id}', [App\Http\Controllers\RentalCompanyController::class, 'update'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.companies.update');
+    Route::post('/rental-market/companies/toggle/{id}', [App\Http\Controllers\RentalCompanyController::class, 'toggle'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.companies.toggle');
+    Route::post('/rental-market/companies/{id}/verify', [App\Http\Controllers\RentalCompanyController::class, 'verify'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.companies.verify');
+});
+Route::middleware(['permission:rental-bookings,rm.bookings'])->group(function () {
+    Route::get('/rental-market/bookings', [App\Http\Controllers\RentalMarketController::class, 'bookings'])->name('rm.bookings');
+    Route::get('/rental-market/bookings/view/{id}', [App\Http\Controllers\RentalMarketController::class, 'booking'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.bookings.show');
+});
+Route::middleware(['permission:rental-bookings,rm.bookings.edit'])->group(function () {
+    Route::post('/rental-market/bookings/{id}/cancel', [App\Http\Controllers\RentalMarketController::class, 'bookingCancel'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.bookings.cancel');
+    Route::post('/rental-market/bookings/{id}/damage', [App\Http\Controllers\RentalMarketController::class, 'bookingDamage'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.bookings.damage');
+});
+Route::middleware(['permission:rental-features,rm.features'])->group(function () {
+    Route::get('/rental-market/features', [App\Http\Controllers\RentalMarketController::class, 'featuresList'])->name('rm.features');
+});
+Route::middleware(['permission:rental-features,rm.features.edit'])->group(function () {
+    Route::post('/rental-market/features', [App\Http\Controllers\RentalMarketController::class, 'featureSave'])->name('rm.features.save');
+    Route::post('/rental-market/features/toggle/{id}', [App\Http\Controllers\RentalMarketController::class, 'featureToggle'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.features.toggle');
+    Route::post('/rental-market/features/delete/{id}', [App\Http\Controllers\RentalMarketController::class, 'featureDelete'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('rm.features.delete');
+});
+Route::middleware(['permission:rental-withdrawals,rm.withdrawals'])->group(function () {
+    Route::get('/rental-market/withdrawals', [App\Http\Controllers\RentalMarketController::class, 'withdrawals'])->name('rm.withdrawals');
+});
+Route::middleware(['permission:rental-withdrawals,rm.withdrawals.edit'])->group(function () {
+    Route::post('/rental-market/withdrawals/{id}/accept', [App\Http\Controllers\RentalMarketController::class, 'withdrawalAccept'])->where('id', 'rmw_[0-9]+_[a-z0-9]{10}')->name('rm.withdrawals.accept');
+    Route::post('/rental-market/withdrawals/{id}/reject', [App\Http\Controllers\RentalMarketController::class, 'withdrawalReject'])->where('id', 'rmw_[0-9]+_[a-z0-9]{10}')->name('rm.withdrawals.reject');
+});
+Route::middleware(['permission:rental-settings,rm.settings'])->group(function () {
+    Route::get('/rental-market/settings', [App\Http\Controllers\RentalMarketController::class, 'settings'])->name('rm.settings');
+});
+Route::middleware(['permission:rental-settings,rm.settings.edit'])->group(function () {
+    Route::post('/rental-market/settings', [App\Http\Controllers\RentalMarketController::class, 'settingsSave'])->name('rm.settings.save');
+});
+
 // Spideli Travel (second client document, TR1-TR10; client's answers 22 Dec, docs/TRAVEL-PLAN.md), service type travel-service.
 Route::middleware(['permission:travel-companies,tr.companies'])->group(function () {
     Route::get('/travel/companies', [App\Http\Controllers\TravelCompanyController::class, 'index'])->name('tr.companies');
@@ -1246,6 +1298,7 @@ Route::middleware(['permission:documents,documents.list'])->group(function () {
     Route::get('documents/review/{role}/{id}', [App\Http\Controllers\DocumentReviewController::class, 'index'])->name('documents.review');
     // Travel (user, 22 Dec): after a decision on a transport company's document, its company follows (approved documents = verified)
     Route::post('documents/review/travel-sync', [App\Http\Controllers\TravelCompanyController::class, 'documentSync'])->middleware('throttle:60,1')->name('tr.companies.docsync');
+    Route::post('documents/review/rental-sync', [App\Http\Controllers\RentalCompanyController::class, 'documentSync'])->middleware('throttle:60,1')->name('rm.companies.docsync');
 });
 Route::middleware(['permission:documents,documents.list'])->group(function () {
     Route::get('documents', [App\Http\Controllers\DocumentController::class, 'index'])->name('documents');

@@ -129,6 +129,12 @@ class NotificationTypes
         // Travel (client's answers 22 Dec): the transport company's login, when Spideli checks its documents
         'tr_company_approved' => [null, false, true],
         'tr_company_refused' => [null, false, true],
+        // Car Rental marketplace (point 79): the rental company's login, and the owner of a vehicle (driver or company)
+        'rm_company_approved' => [null, false, true],
+        'rm_company_refused' => [null, false, true],
+        'rm_listing_approved' => [null, false, true],
+        'rm_listing_refused' => [null, false, true],
+        'rm_listing_hidden' => [null, false, true],
     ];
 
     /**
@@ -169,6 +175,11 @@ class NotificationTypes
         'com_deal_paid' => ['Payment received', 'The deal for {code} is done: {amount} was added to your Spideli wallet.'],
         'tr_company_approved' => ['Your company is approved', 'Spideli checked the documents of {company}: you can now publish your routes and sell tickets.'],
         'tr_company_refused' => ['Your company was not approved', 'Spideli could not approve {company}: {reason}'],
+        'rm_company_approved' => ['Your company is approved', 'Spideli checked the documents of {company}: you can now post your vehicles for rent.'],
+        'rm_company_refused' => ['Your company was not approved', 'Spideli could not approve {company}: {reason}'],
+        'rm_listing_approved' => ['Your vehicle is published', 'Spideli checked {vehicle}: it is now offered for rent.'],
+        'rm_listing_refused' => ['Your vehicle was not published', 'Spideli could not publish {vehicle}: {reason}'],
+        'rm_listing_hidden' => ['Your vehicle is hidden', '{vehicle} is no longer offered for rent: {reason}'],
     ];
 
     /** ['subject' => ..., 'message' => ...], or null. */
