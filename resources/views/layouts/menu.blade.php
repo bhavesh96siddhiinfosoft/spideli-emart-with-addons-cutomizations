@@ -2,6 +2,12 @@
 $user = Auth::user();
 $role_has_permission = App\Models\Permission::where('role_id', $user->role_id)->pluck('permission')->toArray();
 $service_type = @$_COOKIE['service_type'];
+/* F88 (client, 28 Dec): Spideli Finance has its own place in the section picker. In Finance mode (the picker's tile, or any
+ * Finance page) the sidebar shows the general items and Spideli Finance; in every other section the Finance block is hidden. */
+$financeMode = (@$_COOKIE['finance_mode'] === '1') || request()->routeIs('finance.*');
+if ($financeMode) {
+    $service_type = 'finance-service';
+}
 @endphp
 
 <div class="sidebar-search">
@@ -130,7 +136,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('approve_drivers', $role_has_permission) || 
             in_array('pending_drivers', $role_has_permission)
             )
-            @if($service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service")
+            @if($service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && $service_type != "finance-service")
             <li class="nav-subtitle"><span class="nav-subtitle-span">
                 @if($service_type == "delivery-service")
                     {{ trans('lang.store_and_driver_management') }}
@@ -159,7 +165,7 @@ $service_type = @$_COOKIE['service_type'];
             @endif
             @endif
                 
-            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service")
+            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && $service_type != "finance-service")
             @if (in_array('drivers', $role_has_permission) || in_array('approve_drivers', $role_has_permission) || in_array('pending_drivers', $role_has_permission))
 
                 @if (in_array('drivers', $role_has_permission))
@@ -216,7 +222,7 @@ $service_type = @$_COOKIE['service_type'];
              Section / Service details, and the lists follow the chosen section. --}}
         {{-- Carpool (user, 11 Dec, D31): no owners lists in the Carpool section; its Company routes / Handovers (OF3 c) are under
              CARPOOL MANAGEMENT there, and no longer in this block elsewhere. --}}
-        @if ($service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && (
+        @if ($service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && $service_type != "finance-service" && (
             in_array('owners', $role_has_permission) ||
             in_array('approve_owners', $role_has_permission) ||
             in_array('pending_owners', $role_has_permission)
@@ -424,7 +430,7 @@ $service_type = @$_COOKIE['service_type'];
              owners above no longer share one with it. Also ungated, so the
              heading does not appear in some sections and not others; hidden only
              in a Real Estate section, as the company owners above. --}}
-        @if ($service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && in_array('fleet-drivers', $role_has_permission))
+        @if ($service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && $service_type != "finance-service" && in_array('fleet-drivers', $role_has_permission))
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ trans('lang.fleet_driver_management') }}</span></li>
             <li>
                 <a class="waves-effect waves-dark" href="{!! route('fleet.drivers') !!}" aria-expanded="false">
@@ -554,7 +560,7 @@ $service_type = @$_COOKIE['service_type'];
         @endif
 
         @php
-        $blockedServices = ['cab-service', 'parcel_delivery', 'rental-service', 'event-service', 'real-estate-service', 'carpool-service', 'commodities-service', 'travel-service'];
+        $blockedServices = ['cab-service', 'parcel_delivery', 'rental-service', 'event-service', 'real-estate-service', 'carpool-service', 'commodities-service', 'travel-service', 'finance-service'];   // F88
         @endphp
         @if(!in_array($service_type, $blockedServices))
         @if (in_array('subscription-plans', $role_has_permission) || in_array('subscription-history', $role_has_permission))
@@ -741,7 +747,7 @@ $service_type = @$_COOKIE['service_type'];
             in_array('rental-package', $role_has_permission)
             ) 
             && 
-            $service_type != "delivery-service" && $service_type != "ecommerce-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service"
+            $service_type != "delivery-service" && $service_type != "ecommerce-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && $service_type != "finance-service"
         )
         <li class="nav-subtitle">
             <span class="nav-subtitle-span">
@@ -1152,7 +1158,7 @@ $service_type = @$_COOKIE['service_type'];
         @endif
         @endif
 
-        @if ($service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && (
+        @if ($service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && $service_type != "finance-service" && (
         in_array('payout-request-vendor', $role_has_permission) ||
         in_array('drivers-payout', $role_has_permission) ||
         in_array('payout-request-provider', $role_has_permission) ||
@@ -1180,7 +1186,7 @@ $service_type = @$_COOKIE['service_type'];
             @endif
             @endif
 
-            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service")
+            @if($service_type != "ecommerce-service" && $service_type != "ondemand-service" && $service_type != "event-service" && $service_type != "real-estate-service" && $service_type != "carpool-service" && $service_type != "commodities-service" && $service_type != "travel-service" && $service_type != "finance-service")
             @if (in_array('drivers-payout', $role_has_permission))
             <li><a class="waves-effect waves-dark" href="{!! route('payoutRequests.driver.disbursement') !!}" aria-expanded="false">
                     <i class="ri-store-2-fill"></i>
@@ -1213,14 +1219,14 @@ $service_type = @$_COOKIE['service_type'];
             
         @endif
 
-        {{-- Spideli Finance (admin Phase A). Shown in every section: finance is not tied to one service. --}}
-        @if (in_array('finance-settings', $role_has_permission) || in_array('finance-ledger', $role_has_permission) || in_array('finance-audit', $role_has_permission)
+        {{-- Spideli Finance (admin Phase A). F88 (client, 28 Dec): only in Finance mode (the picker's Spideli Finance tile, or a Finance page). --}}
+        @if ($financeMode && (in_array('finance-settings', $role_has_permission) || in_array('finance-ledger', $role_has_permission) || in_array('finance-audit', $role_has_permission)
             || in_array('finance-customers', $role_has_permission) || in_array('finance-kyc', $role_has_permission) || in_array('finance-payments', $role_has_permission)
             || in_array('finance-groups', $role_has_permission) || in_array('finance-investments', $role_has_permission)
             || in_array('finance-insurance', $role_has_permission)
             || in_array('finance-financing', $role_has_permission)
             || in_array('finance-content', $role_has_permission)
-            || in_array('finance-tickets', $role_has_permission) || in_array('finance-reports', $role_has_permission))
+            || in_array('finance-tickets', $role_has_permission) || in_array('finance-reports', $role_has_permission)))
             <li class="nav-subtitle"><span class="nav-subtitle-span">{{ __('Spideli Finance') }}</span></li>
             <li><a class="waves-effect waves-dark" href="{!! route('finance.dashboard') !!}" aria-expanded="false">
                     <i class="ri-dashboard-3-fill"></i>

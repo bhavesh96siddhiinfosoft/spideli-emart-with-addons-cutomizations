@@ -1053,7 +1053,10 @@
                 let sectionUrl = $(this).data('section-url');
                 let sectionId = $(this).data('section-id');
                 let sectionType = $(this).data('section-type');
-                if(sectionId && sectionType){
+                if (sectionType === 'finance-service') {   // F88: Finance mode; the section chosen before stays for the other pages
+                    setCookie('finance_mode', '1', 1);
+                } else if(sectionId && sectionType){
+                    setCookie('finance_mode', '', 1);
                     setCookie('section_id', sectionId, 1);
                     setCookie('service_type', sectionType, 1);
                 }
@@ -1161,6 +1164,8 @@
             }
         });
         
+        /* F88: the Spideli Finance tile is shown to admins with a Finance permission. */
+        var SPIDELI_FINANCE_TILE = {!! json_encode(Auth::check() && App\Models\Permission::where('role_id', Auth::user()->role_id)->where('permission', 'like', 'finance-%')->exists()) !!};
         async function getServiceSections() {
             let ref = database.collection('sections').where('isActive', '==', true).orderBy('order');
             const sectionsSnapshot = await ref.get();
@@ -1173,6 +1178,7 @@
             var addSectionRoute = "{{ route('section.create') }}";
             var idSecActive = getCookie('section_id') || '';
             var typeSecActive = getCookie('service_type') || '';
+            var financeActive = getCookie('finance_mode') === '1';   // F88
             snapshot.docs.forEach(doc => {
                 var data = doc.data();
                 /* A service not offered in the region being worked in is not
@@ -1186,7 +1192,7 @@
                 var sectionImage = data.sectionImage || placeholderImage;
                 var sectionId = doc.id;
                 var sectionRoute = `{{ route('dashboard') }}/${sectionId}/${data.serviceTypeFlag}`;
-                var isSelected = (sectionId === idSecActive && (data.serviceTypeFlag || '') === typeSecActive);
+                var isSelected = !financeActive && (sectionId === idSecActive && (data.serviceTypeFlag || '') === typeSecActive);
                 var selectedClass = isSelected ? 'selected-section' : '';
                 if (isSelected) {
                     $('#activeSectionLogo').attr('src', sectionImage || placeholderImage);
@@ -1202,6 +1208,21 @@
                 </div>
                 `;
             });
+            /* F88: Spideli Finance, for the admins who have a Finance permission */
+            if (SPIDELI_FINANCE_TILE) {
+                if (financeActive) {
+                    $('#activeSectionName').text({!! json_encode(__('Spideli Finance')) !!});
+                }
+                html += `
+                <div class="col-md-4">
+                    <div class="service-list-box ${financeActive ? 'selected-section' : ''}" id="finance-section-tile" data-section-url="{{ route('finance.dashboard') }}" data-section-id="finance" data-section-type="finance-service">
+                        <div style="height:60px;display:flex;align-items:center;justify-content:center"><i class="mdi mdi-bank" style="font-size:44px;color:#3d5afe"></i></div>
+                        <h3>{{ __('Spideli Finance') }}</h3>
+                        <p>{{ __('Wallets, tontines, loans, savings, investments and insurance') }}</p>
+                    </div>
+                </div>
+                `;
+            }
             html += `
                 <div class="col-md-12">
                     <div class="service-list-box" data-section-url="${addSectionRoute}" data-section-id="" data-section-type="">
