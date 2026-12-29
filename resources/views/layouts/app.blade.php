@@ -124,6 +124,8 @@
     <script src="{{ asset('assets/plugins/summernote/summernote-bs4.js')}}"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    {{-- F96: list queries kept 30 s in memory (page change, sort, search reuse them; any save clears them) --}}
+    <script src="{{ asset('js/spideli-query-cache.js') }}?v={{ @filemtime(public_path('js/spideli-query-cache.js')) }}"></script>
     @auth
     {{-- F37: the system log records every change this page saves to Firestore --}}
     <script>window.SPIDELI_ACTIVITY = { url: {!! json_encode(route('system-log.record')) !!}, token: {!! json_encode(csrf_token()) !!} };</script>
