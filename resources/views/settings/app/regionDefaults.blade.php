@@ -61,16 +61,15 @@
     var database = firebase.firestore();
     var ref = database.collection('settings').doc('RegionDefaults');
 
-    /* The fallback region for a visitor the customer web panel cannot place.
+    /* F98: the region PRE-SELECTED for a customer the website cannot place.
      *
-     * That panel resolves a region from the delivery zone, then from the
-     * country. A visitor in a country with no region configured resolves to
-     * nothing, which is a safe outcome - prices fall back to the globally
-     * active currency and nothing is region-filtered - but it is a poor one,
-     * because there is no region picker for them to correct it with.
-     *
-     * Leaving this empty keeps exactly that behaviour, so the setting is
-     * opt-in and changes nothing until it is filled in. */
+     * The website resolves a region from the delivery zone (the smallest
+     * zone containing the address), then from the country. When neither
+     * gives one, it tells the customer that services are not yet available
+     * in their area and shows a list of the published regions to choose
+     * from; this default is the one already selected in that list. It no
+     * longer places anyone silently (before F98 it did, because there was no
+     * region picker). Empty = nothing pre-selected. */
     var regionsList = [];
 
     $(document).ready(function () {
