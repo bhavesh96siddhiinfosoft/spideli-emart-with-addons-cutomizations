@@ -15,6 +15,12 @@
         <div class="col-7"><input type="number" class="form-control" id="cp_price_variation" min="0" max="100" step="1">
             <div class="form-text text-muted">{{ trans('lang.cp_settings_variation_help') }}</div></div>
     </div>
+    {{-- F101 (client point 101): the suggested price only pre-fills the field; the driver may set any price above 0 --}}
+    <div class="form-check width-100 mb-2">
+        <input type="checkbox" class="form-check-inline" id="cp_price_free">
+        <label class="col-7 control-label" for="cp_price_free">{{ trans('lang.cp_settings_price_free') }}</label>
+        <div class="form-text text-muted pl-4">{{ trans('lang.cp_settings_price_free_help') }}</div>
+    </div>
     <div class="form-group row width-100">
         <label class="col-4 control-label" for="cp_hours_between">{{ trans('lang.cp_settings_hours') }}</label>
         <div class="col-7"><input type="number" class="form-control" id="cp_hours_between" min="0" max="72" step="0.5">
@@ -68,11 +74,20 @@
         var v = function (k) { return (s[k] !== undefined && s[k] !== null) ? s[k] : cpRulesDefaults[k]; };
         $('#cp_search_radius').val(v('searchRadiusKm'));
         $('#cp_price_variation').val(v('priceVariationPercent'));
+        $('#cp_price_free').prop('checked', v('priceIsSuggestion') === true);
+        cpPriceFreeToggle();
         $('#cp_hours_between').val(v('hoursBetweenRides'));
         $('#cp_free_cancel').val(v('freeCancelHours'));
         $('#cp_publish_verify').prop('checked', v('publishNeedsVerification') === true);
         $('#cp_booking_verify').prop('checked', v('bookingNeedsVerification') === true);
         cpParcelFill(s.parcel);
+    }
+    /* F101: with "any price", the variation % no longer applies: greyed out (kept, for when the switch is turned off). */
+    function cpPriceFreeToggle() {
+        $('#cp_price_variation').prop('disabled', $('#cp_price_free').is(':checked'));
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('DOMContentLoaded', function () { $(document).on('change', '#cp_price_free', cpPriceFreeToggle); });
     }
     var cpParcelDefaults = @json(App\Helpers\Carpool::defaultParcel());
     /* OF3 b: the parcel settings into the fields (the lists only where the page has them). */
@@ -102,6 +117,7 @@
         }
         return {
             searchRadiusKm: r, priceVariationPercent: p, hoursBetweenRides: h, freeCancelHours: c,
+            priceIsSuggestion: $('#cp_price_free').is(':checked'),   // F101
             publishNeedsVerification: $('#cp_publish_verify').is(':checked'),
             bookingNeedsVerification: $('#cp_booking_verify').is(':checked'),
             parcel: parcel

@@ -4153,6 +4153,8 @@ return [
     'cp_settings_radius_help' => 'A ride is found when it passes this close to the passenger\'s start and end.',
     'cp_settings_variation' => 'Price variation (%)',
     'cp_settings_variation_help' => 'The seat price may be set up to this % above or below the suggested price (distance x the vehicle type\'s price per km).',
+    'cp_settings_price_free' => 'Any seat price (the suggested price is only a suggestion)',
+    'cp_settings_price_free_help' => 'The suggested price per seat (distance x the vehicle type\'s price per km) only pre-fills the field: drivers may set any price above 0, on the website and in the app. Unticked, the price must stay within the price variation above.',
     'cp_settings_hours' => 'Hours between two published rides',
     'cp_settings_hours_help' => 'A customer cannot publish two rides closer than this.',
     'cp_settings_publish_verify' => 'Verify publish: approved documents needed to publish a ride',

@@ -55,6 +55,7 @@ class Carpool
         return [
             'searchRadiusKm' => 10,
             'priceVariationPercent' => 30,
+            'priceIsSuggestion' => false,   // F101: true = the suggested price only pre-fills; any seat price above 0
             'hoursBetweenRides' => 2,
             'publishNeedsVerification' => true,
             'bookingNeedsVerification' => false,
