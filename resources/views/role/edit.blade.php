@@ -1071,6 +1071,9 @@
                                                 <td>
                                                     <input type="checkbox" id="re-requests" value="re.requests" name="realestate-requests[]" class="permission" {{ in_array('re.requests', $permissions) ? 'checked' : '' }}>
                                                     <label class="contol-label2" for="re-requests">{{ trans('lang.list') }}</label>
+                                                    {{-- F100: decide no-show reports, mark visit-fee commissions received --}}
+                                                    <input type="checkbox" id="re-requests-edit" value="re.requests.edit" name="realestate-requests[]" class="permission" {{ in_array('re.requests.edit', $permissions) ? 'checked' : '' }}>
+                                                    <label class="contol-label2" for="re-requests-edit">{{ trans('lang.edit') }}</label>
                                                 </td>
                                             </tr>
                                             <tr>

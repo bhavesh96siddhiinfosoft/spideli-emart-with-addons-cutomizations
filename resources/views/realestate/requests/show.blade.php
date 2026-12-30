@@ -1,5 +1,5 @@
 @extends('layouts.app')
-{{-- Real Estate > Requests > one request (read-only) --}}
+{{-- Real Estate > Requests > one request (read-only; F100: the visit fee box, no-show reports and commissions owed) --}}
 @section('content')
 @php
     use App\Helpers\RealEstate;
@@ -78,6 +78,62 @@
                         <p class="text-muted small mt-3 mb-0">{{ trans('lang.re_request_readonly') }}</p>
                     </div>
                 </div>
+                @php
+                    $vf = is_array($req['visitFee'] ?? null) ? $req['visitFee'] : null;
+                    $vp = is_array($req['visitPayment'] ?? null) ? $req['visitPayment'] : [];
+                    $vr = is_array($req['visitReport'] ?? null) ? $req['visitReport'] : null;
+                    $vps = App\Helpers\RealEstateVisitFee::payStatus($req);
+                    $vEdit = in_array('re.requests.edit', $rePerms, true);
+                    $vBy = App\Helpers\RealEstateVisitFee::deadline($req);
+                @endphp
+                @if ($kind === 'visit' && (App\Helpers\RealEstateVisitFee::hasFee($req) || $vr))
+                    {{-- F100: the visit fee (Store panel / website) and the admin's part: no-show reports, commission owed --}}
+                    <div class="card border" id="re_visit_fee_card">
+                        <div class="card-header"><h3 class="text-dark-2 mb-0 h4">{{ trans('lang.re_visit_fee') }}
+                            <span class="badge {{ ['paid' => 'badge-success', 'paid_outside' => 'badge-success', 'proof_sent' => 'badge-info', 'refunded' => 'badge-secondary'][$vps] ?? 'badge-warning' }}" id="re_visit_pay_status">{{ trans('lang.re_visit_pay_' . $vps) }}</span></h3></div>
+                        <div class="card-body">
+                            <ul class="list-unstyled re-info-list mb-0">
+                                @if ($vf)
+                                    <li class="d-flex"><label>{{ trans('lang.re_visit_fee') }}</label><span>{{ RealEstate::amount($vf['amount'] ?? null, $vf['currency'] ?? $cur) }}
+                                        @if (is_numeric($vf['commission'] ?? null))<span class="text-muted small"> · {{ trans('lang.re_admin_commission') }} {{ RealEstate::amount($vf['commission'], $vf['currency'] ?? $cur) }}@if (is_numeric($vf['commissionPercent'] ?? null)) ({{ $vf['commissionPercent'] + 0 }} %)@endif</span>@endif</span></li>
+                                    <li class="d-flex"><label>{{ trans('lang.re_visit_payee') }}</label><span>{{ trans('lang.re_visit_payee_' . (($vf['payeeType'] ?? '') === 'agency' ? 'agency' : 'owner')) }} · {{ REC::personName($users[$vf['payeeUid'] ?? ''] ?? null) }}</span></li>
+                                @endif
+                                @if ($vBy && in_array($vps, ['unpaid'], true) && $st === 'visit_planned')<li class="d-flex"><label>{{ trans('lang.re_visit_pay_by') }}</label><span id="re_visit_pay_by">{{ RealEstate::display($vBy) }}</span></li>@endif
+                                @if (($vp['paidAt'] ?? null) instanceof DateTimeInterface)<li class="d-flex"><label>{{ trans('lang.re_paid_at') }}</label><span>{{ RealEstate::display($vp['paidAt']) }}@if (!empty($vp['method'])) · {{ $vp['method'] }}@endif @if (!empty($vp['reference'])) · {{ $vp['reference'] }}@endif</span></li>@endif
+                                @if (is_array($vp['proof'] ?? null))
+                                    <li class="d-flex"><label>{{ trans('lang.re_visit_proof') }}</label><span>@if (!empty($vp['proof']['url']))<a href="{{ $vp['proof']['url'] }}" target="_blank" rel="noopener">{{ trans('lang.re_visit_proof_open') }}</a>@endif
+                                        @if (!empty($vp['proof']['note'])) · {{ $vp['proof']['note'] }}@endif
+                                        @if (!empty($vp['proof']['refusedReason']))<span class="text-danger small"> · {{ trans('lang.re_visit_proof_refused') }}: {{ $vp['proof']['refusedReason'] }}</span>@endif</span></li>
+                                @endif
+                                @if ($vps === 'paid_outside' && is_numeric($vp['commissionOwed'] ?? null))
+                                    <li class="d-flex"><label>{{ trans('lang.re_visit_commission_label') }}</label><span id="re_visit_commission">{{ RealEstate::amount($vp['commissionOwed'], $vf['currency'] ?? $cur) }} · {{ trans('lang.re_visit_commission_' . (($vp['commissionStatus'] ?? '') === 'received' ? 'received' : 'owed')) }}
+                                        @if ($vEdit && ($vp['commissionStatus'] ?? '') === 'owed')
+                                            <form method="POST" action="{{ route('re.requests.visit.commission', $req['id']) }}" class="d-inline ml-2" onsubmit="return confirm('{{ trans('lang.re_visit_commission_confirm') }}')">@csrf
+                                                <button type="submit" class="btn btn-sm btn-success" id="re_visit_commission_btn">{{ trans('lang.re_visit_commission_mark') }}</button></form>
+                                        @endif</span></li>
+                                @endif
+                                @if (($vp['refundedAt'] ?? null) instanceof DateTimeInterface)<li class="d-flex"><label>{{ trans('lang.re_refunded_at') }}</label><span>{{ RealEstate::display($vp['refundedAt']) }}@if (!empty($vp['refundReason'])) <span class="text-muted small">· {{ trans('lang.re_visit_refund_' . $vp['refundReason']) }}</span>@endif</span></li>@endif
+                                @if (($req['cancelReason'] ?? '') === 'visit_fee_unpaid')<li class="d-flex"><label>{{ trans('lang.re_visit_cancelled_label') }}</label><span class="text-danger">{{ trans('lang.re_visit_cancelled_unpaid') }}</span></li>@endif
+                            </ul>
+                            @if ($vr)
+                                <hr>
+                                <h4 class="h5">{{ trans('lang.re_visit_report') }} @if (empty($vr['decision']))<span class="badge badge-danger">{{ trans('lang.re_visit_report_open') }}</span>@else<span class="badge badge-secondary">{{ trans('lang.re_visit_report_' . $vr['decision']) }}</span>@endif</h4>
+                                <ul class="list-unstyled re-info-list mb-2">
+                                    <li class="d-flex"><label>{{ trans('lang.re_visit_report_reason') }}</label><span style="white-space:pre-line">{{ is_string($vr['reason'] ?? null) ? $vr['reason'] : '' }}</span></li>
+                                    <li class="d-flex"><label>{{ trans('lang.re_sent_on') }}</label><span>{{ RealEstate::display($vr['at'] ?? null) }}</span></li>
+                                    @if (!empty($vr['note']))<li class="d-flex"><label>{{ trans('lang.re_visit_report_note') }}</label><span>{{ $vr['note'] }}</span></li>@endif
+                                </ul>
+                                @if ($vEdit && empty($vr['decision']))
+                                    <form method="POST" action="{{ route('re.requests.visit.report', $req['id']) }}" id="re_visit_report_form">@csrf
+                                        <textarea name="note" class="form-control mb-2" rows="2" maxlength="300" placeholder="{{ trans('lang.re_visit_report_note_ph') }}"></textarea>
+                                        <button type="submit" name="decision" value="refund" class="btn btn-success btn-sm" @if ($vps !== 'paid') disabled title="{{ trans('lang.re_visit_report_not_refundable') }}" @endif onclick="return confirm('{{ trans('lang.re_visit_report_refund_confirm') }}')">{{ trans('lang.re_visit_report_refund') }}</button>
+                                        <button type="submit" name="decision" value="close" class="btn btn-secondary btn-sm">{{ trans('lang.re_visit_report_close') }}</button>
+                                    </form>
+                                @endif
+                            @endif
+                        </div>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

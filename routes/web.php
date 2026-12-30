@@ -1148,6 +1148,11 @@ Route::middleware(['permission:realestate-requests,re.requests'])->group(functio
     Route::get('/real-estate/requests', [App\Http\Controllers\RealEstateController::class, 'requests'])->name('re.requests');
     Route::get('/real-estate/requests/view/{id}', [App\Http\Controllers\RealEstateController::class, 'showRequest'])->name('re.requests.show');
 });
+// F100 (visit fees): decide a client's no-show report, mark a commission owed on an outside payment received
+Route::middleware(['permission:realestate-requests,re.requests.edit'])->group(function () {
+    Route::post('/real-estate/requests/{id}/visit-report', [App\Http\Controllers\RealEstateController::class, 'visitReport'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.requests.visit.report');
+    Route::post('/real-estate/requests/{id}/visit-commission', [App\Http\Controllers\RealEstateController::class, 'visitCommission'])->where('id', '[A-Za-z0-9_-]{1,128}')->name('re.requests.visit.commission');
+});
 // Company Owners > Company routes / Handovers (Carpool OF3 c, user 9 Dec): routes between delivery companies
 Route::middleware(['permission:company-routes,company.routes'])->group(function () {
     Route::get('/company-routes', [App\Http\Controllers\CompanyRouteController::class, 'index'])->name('company.routes');

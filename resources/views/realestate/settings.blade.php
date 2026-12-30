@@ -79,6 +79,12 @@
                             <input type="number" class="form-control" id="rs_ticket_overdue" name="ticketOverdueDays" min="1" max="60" required value="{{ old('ticketOverdueDays', $s['ticketOverdueDays']) }}" {{ $canEdit ? '' : 'disabled' }}>
                             <div class="text-muted small">{{ trans('lang.re_settings_ticket_overdue_help') }}</div>
                         </div>
+                        {{-- F100 (V3): Spideli's commission on the visit fees agencies and owners set on their properties --}}
+                        <div class="col-md-4 form-group">
+                            <label for="rs_visit_fee_commission">{{ trans('lang.re_settings_visit_fee_commission') }}</label>
+                            <input type="number" class="form-control" id="rs_visit_fee_commission" name="visitFeeCommissionPercent" min="0" max="100" step="0.01" required value="{{ old('visitFeeCommissionPercent', $s['visitFeeCommissionPercent']) }}" {{ $canEdit ? '' : 'disabled' }}>
+                            <div class="text-muted small">{{ trans('lang.re_settings_visit_fee_commission_help') }}</div>
+                        </div>
                     </div>
                     <div class="alert alert-info mb-0 small" id="rs_commission_note">{{ trans('lang.re_settings_commission_note') }}</div>
                 </div>

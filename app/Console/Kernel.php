@@ -30,6 +30,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('drivers:bonuses')->twiceDaily(3, 15)->withoutOverlapping();
         $schedule->command('realestate:estimate-timeouts')->hourlyAt(20)->withoutOverlapping();   // Real Estate paid estimates (user, 9 Dec)
         $schedule->command('realestate:mandate-endings')->hourlyAt(25)->withoutOverlapping();   // Real Estate RE4: mandates whose notice ran out (client, 10 Dec)
+        $schedule->command('realestate:visit-fees')->everyFifteenMinutes()->withoutOverlapping();   // F100: visits not paid by their deadline are cancelled
         $schedule->command('realestate:rents')->dailyAt('07:05')->withoutOverlapping();   // Real Estate RE5: monthly rents, reminders, late notices (client, 10 Dec)
         $schedule->command('carpool:money')->everyTenMinutes()->withoutOverlapping();   // Carpool refunds / drivers' share (D8, user 9 Dec)
         $schedule->command('travel:departures')->hourlyAt(45)->withoutOverlapping();   // Travel: the next days' departures, the past ones departed (T5, client 22 Dec)

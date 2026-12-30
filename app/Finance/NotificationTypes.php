@@ -135,6 +135,9 @@ class NotificationTypes
         'rm_listing_approved' => [null, false, true],
         'rm_listing_refused' => [null, false, true],
         'rm_listing_hidden' => [null, false, true],
+        // Real Estate visit fees (F100): the visit cancelled (fee unpaid in time); the admin's answer to a no-show report
+        're_visit_unpaid_cancelled' => [null, false, true],
+        're_visit_report_answered' => [null, false, true],
     ];
 
     /**
@@ -180,6 +183,8 @@ class NotificationTypes
         'rm_listing_approved' => ['Your vehicle is published', 'Spideli checked {vehicle}: it is now offered for rent.'],
         'rm_listing_refused' => ['Your vehicle was not published', 'Spideli could not publish {vehicle}: {reason}'],
         'rm_listing_hidden' => ['Your vehicle is hidden', '{vehicle} is no longer offered for rent: {reason}'],
+        're_visit_unpaid_cancelled' => ['Visit cancelled', 'The visit of {property} on {date} was cancelled: the visit fee was not paid in time.'],
+        're_visit_report_answered' => ['Your report was answered', '{property}: {decision} {note}'],
     ];
 
     /** ['subject' => ..., 'message' => ...], or null. */

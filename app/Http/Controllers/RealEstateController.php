@@ -133,6 +133,7 @@ class RealEstateController extends Controller
             'rentReminderDays' => 'nullable|integer|min:0|max:30',
             'rentLateDays' => 'nullable|integer|min:1|max:60',
             'ticketOverdueDays' => 'nullable|integer|min:1|max:60',
+            'visitFeeCommissionPercent' => 'nullable|numeric|min:0|max:100',
             'agencyDocuments' => 'nullable|array|max:20',
             'agencyDocuments.*.name' => 'nullable|string|max:80',
             'agencyDocuments.*.key' => 'nullable|string|max:60',
@@ -160,6 +161,8 @@ class RealEstateController extends Controller
             'rentLateDays' => isset($data['rentLateDays']) ? (int)$data['rentLateDays'] : RealEstate::settings($db, $data['regionId'])['rentLateDays'],
             // RE5 repairs (R11): open tenant reports older than this are in red; not sent: kept
             'ticketOverdueDays' => isset($data['ticketOverdueDays']) ? (int)$data['ticketOverdueDays'] : RealEstate::settings($db, $data['regionId'])['ticketOverdueDays'],
+            // F100 (V3): Spideli's % of a visit fee in this region; not sent: kept
+            'visitFeeCommissionPercent' => isset($data['visitFeeCommissionPercent']) ? RealEstate::num(round((float)$data['visitFeeCommissionPercent'], 2)) : RealEstate::settings($db, $data['regionId'])['visitFeeCommissionPercent'],
             'agencyDocuments' => self::docRows($request->input('agencyDocuments', [])),
             'ownershipProofs' => array_slice($proofs, 0, 20),
             'updatedAt' => Value::serverTimestamp(),
@@ -221,10 +224,14 @@ class RealEstateController extends Controller
         }
         $kind = in_array($request->query('kind'), RealEstate::REQUEST_KINDS, true) ? $request->query('kind') : '';
         $status = in_array($request->query('status'), RealEstate::REQUEST_STATUSES, true) ? $request->query('status') : '';
-        $counts = ['all' => count($rows), 'new' => 0, 'overdue' => 0];
+        $counts = ['all' => count($rows), 'new' => 0, 'overdue' => 0, 'reports' => 0];
         foreach ($rows as $d) {
             $counts['new'] += ($d['status'] ?? 'new') === 'new' ? 1 : 0;
             $counts['overdue'] += $d['_overdue'] ? 1 : 0;
+            $counts['reports'] += \App\Helpers\RealEstateVisitFee::reportOpen($d) ? 1 : 0;   // F100: no-show reports to decide
+        }
+        if ($request->query('reports') === '1') {
+            $rows = array_values(array_filter($rows, function ($d) { return \App\Helpers\RealEstateVisitFee::reportOpen($d); }));
         }
         $rows = array_values(array_filter($rows, function ($d) use ($kind, $status) {
             return ($kind === '' || ($d['kind'] ?? '') === $kind) && ($status === '' || ($d['status'] ?? 'new') === $status);
@@ -252,6 +259,44 @@ class RealEstateController extends Controller
         return view('realestate.requests.show', compact('req', 'properties', 'agencies', 'users', 'answerBy'));
     }
 
+    /* ----------------------------------------------------------------------------------------------- F100 visit fees */
+
+    /** A client's no-show report (V8): refund in full (the payee's share taken back) or close it. */
+    public function visitReport(Request $request, $id)
+    {
+        $data = $request->validate(['decision' => 'required|in:refund,close', 'note' => 'nullable|string|max:300']);
+        $db = app(Firestore::class);
+        $doc = preg_match(RealEstate::ID, $id) ? $db->get('re_requests/' . $id) : null;
+        if (!$doc || !RealEstate::visible($doc['data'], '', Regions::allowedIds())) {
+            return redirect()->route('re.requests')->with('re_error', trans('lang.re_not_found'));
+        }
+        try {
+            $res = \App\Helpers\RealEstateVisitFee::decideReport($db, $id, $data['decision'], (string)($data['note'] ?? ''), (string)optional(auth()->user())->email);
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->route('re.requests.show', $id)->with('re_error', trans('lang.re_visit_action_failed'));
+        }
+        $msg = ['refunded' => 're_visit_report_done_refunded', 'closed' => 're_visit_report_done_closed', 'not_refundable' => 're_visit_report_not_refundable'][$res] ?? 're_visit_report_already';
+        return redirect()->route('re.requests.show', $id)->with($res === 'refunded' || $res === 'closed' ? 're_ok' : 're_error', trans('lang.' . $msg));
+    }
+
+    /** P1: the commission owed on a visit fee paid outside Spideli is received. */
+    public function visitCommission($id)
+    {
+        $db = app(Firestore::class);
+        $doc = preg_match(RealEstate::ID, $id) ? $db->get('re_requests/' . $id) : null;
+        if (!$doc || !RealEstate::visible($doc['data'], '', Regions::allowedIds())) {
+            return redirect()->route('re.requests')->with('re_error', trans('lang.re_not_found'));
+        }
+        try {
+            $res = \App\Helpers\RealEstateVisitFee::commissionReceived($db, $id, (string)optional(auth()->user())->email);
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->route('re.requests.show', $id)->with('re_error', trans('lang.re_visit_action_failed'));
+        }
+        return redirect()->route('re.requests.show', $id)->with($res === 'received' ? 're_ok' : 're_error', trans($res === 'received' ? 'lang.re_visit_commission_done' : 'lang.re_visit_report_already'));
+    }
+
     /** The properties, agencies and people named in some records: [properties, agencies, users] keyed by id. */
     public static function names(Firestore $db, array $rows)
     {
@@ -262,6 +307,10 @@ class RealEstateController extends Controller
                 if ($v !== '' && preg_match(RealEstate::ID, $v)) {
                     $paths[$col . '/' . $v] = true;
                 }
+            }
+            $payee = (string)($d['visitFee']['payeeUid'] ?? '');   // F100: who receives the visit fee
+            if ($payee !== '' && preg_match(RealEstate::ID, $payee)) {
+                $paths['users/' . $payee] = true;
             }
         }
         $out = ['re_properties' => [], 're_agencies' => [], 'users' => []];
