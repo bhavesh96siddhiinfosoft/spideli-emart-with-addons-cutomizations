@@ -332,6 +332,7 @@
             'regionFieldLabel' => trans('lang.section_regions'),
             'regionFieldHelp' => trans('lang.section_regions_help'),
         ])
+        @include('section.partials.region_amounts')   {{-- F113 --}}
 
         <div class="form-group col-12 text-center btm-btn">
             <button type="button" class="btn btn-primary save-setting-btn"><i class="fa fa-save"></i>
@@ -354,6 +355,7 @@
     </div>
 @endsection
 @section('scripts')
+@include('section.partials.region_amounts_js')   {{-- F113 --}}
     <script type="text/javascript">
         /* F90: the Cab section's price offer settings ({enabled, minPercent, maxCounterOffers, responseSeconds}); null = invalid. */
         function cabOfferRead() {
@@ -414,7 +416,7 @@
         });
         $(document).ready(function() {
             jQuery("#data-table_processing").hide();
-            loadRegionAssignment(null);
+            loadRegionAssignment(null).then(regionAmountsRender);   // F113
             loadServiceGroups('');
             services.get().then(async function(snapshots) {
                 snapshots.docs.forEach((listval) => {
@@ -563,6 +565,11 @@
                     window.scrollTo(0, 0);
                     return;
                 }
+                if (regionAmountsCollect() === null) {   // F113
+                    $(".error_top").show().html("").append("<p>{{ trans('lang.ra_error') }}</p>");
+                    window.scrollTo(0, 0);
+                    return;
+                }
                 if (
                     (service_type === "Multivendor Delivery Service" ||
                     service_type === "On Demand Service" ||
@@ -611,6 +618,7 @@
                     /* Regions this service is offered in. Empty means every
                      * region, which keeps existing sections working unchanged. */
                     'regionIds': getRegionAssignment(),
+                    'regionAmounts': regionAmountsCollect() || {},   // F113
                 };
                 if (spideliAttachmentEligibleNow()) {   // F52
                     sectionData.orderAttachment = $('#order_attachment_mode').val() || 'optional';

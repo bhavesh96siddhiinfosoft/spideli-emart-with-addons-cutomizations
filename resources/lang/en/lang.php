@@ -5557,5 +5557,19 @@ return [
     'store_active_switch' => 'Store active',
     'store_active_help' => 'Inactive: this store and its products are hidden from customers on the website and in the apps, and no new order can be placed. The owner\'s other stores are not affected. Orders already placed continue as normal.',
     'store_deactivate_confirm' => 'Make this store inactive? It will be hidden from customers until it is made active again.',
+    // F113: amounts per region
+    'ra_title' => 'Amounts per region',
+    'ra_help' => 'This service can be offered in regions that use different currencies. Set each region\'s amounts in its own currency. An empty box uses the section\'s amount set above. A commission set as a percentage is the same in every region.',
+    'ra_no_regions' => 'Choose the section\'s regions above to set their amounts.',
+    'ra_region' => 'Region',
+    'ra_currency' => 'Currency',
+    'ra_platform_fee' => 'Platform fee',
+    'ra_referral' => 'Referral amount',
+    'ra_admin_commission' => 'Admin commission (fixed)',
+    'ra_psc' => 'Product / service commission (fixed)',
+    'ra_off' => 'Off',
+    'ra_not_fixed' => 'Percentage: the same in every region',
+    'ra_uses_default' => 'Empty: :amount (section)',
+    'ra_error' => 'Amounts per region: enter a number of 0 or more, or leave the box empty.',
 ];
 ?>

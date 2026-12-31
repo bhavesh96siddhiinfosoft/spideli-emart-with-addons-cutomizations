@@ -1505,7 +1505,7 @@
                                     'subscriptionPlanId': subscriptionPlanId,
                                     'subscriptionExpiryDate': subscriptionExpiryDate,
                                     'subscriptionTotalOrders': subscriptionOrderLimit,
-                                    'adminCommission': adminCommission,
+                                    'adminCommission': sectionData ? (spideliSectionForRegion(sectionData, storeRegionId).adminCommision || adminCommission) : adminCommission,   // F113: the store's region
                                     'isSelfDelivery': enable_self_delivery,
                                     'zoneId': zoneId,
                                     'regionId': storeRegionId,

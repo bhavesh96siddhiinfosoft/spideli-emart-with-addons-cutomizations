@@ -110,6 +110,7 @@ class EventTickets
         if (is_array($c) && in_array($c['type'] ?? '', ['percentage', 'fixed'], true)) {
             return ['type' => $c['type'], 'value' => (float)($c['value'] ?? 0), 'source' => 'event'];
         }
+        $section = SectionRegion::forRegion($section, (string)($event['regionId'] ?? ''));   // F113: the event's region's amount
         $s = $section['adminCommision'] ?? null;
         if (is_array($s) && !empty($s['enable']) && in_array($s['type'] ?? '', ['percentage', 'fixed'], true)) {
             return ['type' => $s['type'], 'value' => (float)($s['commission'] ?? 0), 'source' => 'section'];

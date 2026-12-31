@@ -420,7 +420,20 @@
         // Load commission settings from localStorage
         const commissionSnapshot = await database.collection('sections').doc(section_id).get();
         if (commissionSnapshot.exists) {
-            const parsed = commissionSnapshot.data();
+            posSectionData = commissionSnapshot.data();
+            await applyPosSection('');
+        }
+    }
+
+    /* F113: the section's commission and platform fee as they apply in a region (the selected store's, once picked:
+     * its amounts per region; before that, the section's own). */
+    var posSectionData = null;
+    async function applyPosSection(regionId) {
+        if (posSectionData) {
+            const parsed = spideliSectionForRegion(posSectionData, regionId);
+            config.isCommissionEnabled = false;
+            config.commissionValue = 0;
+            platformCharge = '0';
             try {                
                 const adminComm = parsed?.adminCommision;
                 if (adminComm && (adminComm.enable === true || adminComm.enable === 'true')) {
@@ -626,6 +639,7 @@
             const vendorSnap = await database.collection('vendors').doc(state.selectedVendorId).get();
             if (vendorSnap.exists) {
                 vendorDetails = vendorSnap.data();
+                await applyPosSection(vendorDetails.regionId || '');   // F113: the store's region's amounts
                 if(packagingChargeEnable){
                     packagingCharge = vendorDetails.packagingCharge ?? '0';
                    

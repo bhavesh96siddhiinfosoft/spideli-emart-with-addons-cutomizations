@@ -330,6 +330,7 @@
             'regionFieldLabel' => trans('lang.section_regions'),
             'regionFieldHelp' => trans('lang.section_regions_help'),
         ])
+        @include('section.partials.region_amounts')   {{-- F113 --}}
 
         <div class="form-group col-12 text-center btm-btn">
             <button type="button" class="btn btn-primary edit-setting-btn"><i class="fa fa-save"></i> {{ trans('lang.save') }}
@@ -350,6 +351,7 @@
     </div>
 @endsection
 @section('scripts')
+@include('section.partials.region_amounts_js')   {{-- F113 --}}
     <script type="text/javascript">
         /* F90: the Cab section's price offer settings ({enabled, minPercent, maxCounterOffers, responseSeconds}); null = invalid. */
         function cabOfferRead() {
@@ -468,7 +470,7 @@
             ref.get().then(async function(snapshots) {
                 if (snapshots.docs) {
                     var section = snapshots.docs[0].data();
-                    loadRegionAssignment(section);
+                    loadRegionAssignment(section).then(function () { regionAmountsLoad(section); });   // F113
                     $("#name").val(section.name);
                     $("#name_fr").val((section.names && section.names.fr) || '');   // F62
                     $("#color").val(section.color);
@@ -663,6 +665,9 @@
                 } else if (!pscRead()) {   // point 87
                     $(".error_top").show().html("").append("<p>{{ trans('lang.psc_error') }}</p>");
                     window.scrollTo(0, 0);
+                } else if (regionAmountsCollect() === null) {   // F113
+                    $(".error_top").show().html("").append("<p>{{ trans('lang.ra_error') }}</p>");
+                    window.scrollTo(0, 0);
                 } else if (service_type == "Cab Service" && !cabOfferRead()) {   // F90
                     window.scrollTo(0, 0);
                     return false;
@@ -705,6 +710,7 @@
                         /* Regions this service is offered in. Empty means every
                          * region, which keeps existing sections working. */
                         'regionIds': getRegionAssignment(),
+                        'regionAmounts': regionAmountsCollect() || {},   // F113
                     };
                     if (spideliAttachmentEligibleNow()) {   // F52
                         sectionData.orderAttachment = $('#order_attachment_mode').val() || 'optional';

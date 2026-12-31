@@ -277,6 +277,7 @@ class RealEstate
         if ($own = self::ownRate($agency)) {
             return $own + ['source' => 'agency'];
         }
+        $section = SectionRegion::forRegion($section, (string)($agency['regionId'] ?? ''));   // F113: the agency's region's amount
         $sc = is_array($section['adminCommision'] ?? null) ? $section['adminCommision'] : null;
         $on = $sc && in_array($sc['enable'] ?? null, [true, 'true', 1, '1'], true);
         if ($on && is_numeric($sc['commission'] ?? null)) {

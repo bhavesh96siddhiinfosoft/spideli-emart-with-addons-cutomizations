@@ -1818,7 +1818,18 @@
                             const sectionSnap = await sectionRef.get();
                             if (!sectionSnap.empty) {
                                 const sectionData = sectionSnap.docs[0].data();
-                                sectionCommissionSetting = sectionData.adminCommision;
+                                // F113: the section's commission as it applies in this store's / provider's region
+                                var regionForCommission = '';
+                                try {
+                                    var rSnap = await database.collection('vendors').doc(vendorId).get();
+                                    regionForCommission = rSnap.exists ? (rSnap.data().regionId || '') : '';
+                                    if (!regionForCommission && typeof userId !== 'undefined' && userId) {
+                                        var uSnap = await database.collection('users').doc(userId).get();
+                                        regionForCommission = uSnap.exists ? (uSnap.data().regionId || '') : '';
+                                    }
+                                } catch (e) {
+                                }
+                                sectionCommissionSetting = spideliSectionForRegion(sectionData, regionForCommission).adminCommision;
                             }
                             await database.collection('vendors').doc(vendorId).update({
                             'subscription_plan': planData,
