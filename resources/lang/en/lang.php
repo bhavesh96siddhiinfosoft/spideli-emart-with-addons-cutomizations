@@ -5549,5 +5549,13 @@ return [
     're_visit_report_already' => 'This was already done.',
     're_visit_report_refunded_text' => 'the visit fee was refunded to your Spideli wallet.',
     're_visit_report_closed_text' => 'your report was closed without a refund.',
+    // F106: a store active / inactive
+    'store_active_label' => 'Active',
+    'store_active' => 'Active',
+    'store_inactive' => 'Inactive',
+    'store_status_setting' => 'Store status',
+    'store_active_switch' => 'Store active',
+    'store_active_help' => 'Inactive: this store and its products are hidden from customers on the website and in the apps, and no new order can be placed. The owner\'s other stores are not affected. Orders already placed continue as normal.',
+    'store_deactivate_confirm' => 'Make this store inactive? It will be hidden from customers until it is made active again.',
 ];
 ?>

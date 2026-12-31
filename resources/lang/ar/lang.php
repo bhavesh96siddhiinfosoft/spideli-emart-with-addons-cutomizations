@@ -5366,5 +5366,13 @@ return [
     're_visit_report_already' => 'تم ذلك بالفعل.',
     're_visit_report_refunded_text' => 'تم رد رسوم الزيارة إلى محفظتك في Spideli.',
     're_visit_report_closed_text' => 'تم إغلاق بلاغك بدون رد المبلغ.',
+    // F106: a store active / inactive
+    'store_active_label' => 'نشط',
+    'store_active' => 'نشط',
+    'store_inactive' => 'غير نشط',
+    'store_status_setting' => 'حالة المتجر',
+    'store_active_switch' => 'المتجر نشط',
+    'store_active_help' => 'غير نشط: يتم إخفاء هذا المتجر ومنتجاته عن العملاء على الموقع وفي التطبيقات، ولا يمكن تقديم طلبات جديدة. لا تتأثر متاجر المالك الأخرى. تستمر الطلبات المقدمة بالفعل بشكل طبيعي.',
+    'store_deactivate_confirm' => 'جعل هذا المتجر غير نشط؟ سيتم إخفاؤه عن العملاء حتى يتم تنشيطه مرة أخرى.',
 ];
 ?>

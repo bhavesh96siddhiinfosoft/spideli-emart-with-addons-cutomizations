@@ -5551,5 +5551,13 @@ Format accepté : MP3',
     're_visit_report_already' => 'C’était déjà fait.',
     're_visit_report_refunded_text' => 'les frais de visite ont été remboursés sur votre portefeuille Spideli.',
     're_visit_report_closed_text' => 'votre signalement a été clôturé sans remboursement.',
+    // F106: a store active / inactive
+    'store_active_label' => 'Actif',
+    'store_active' => 'Actif',
+    'store_inactive' => 'Inactif',
+    'store_status_setting' => 'Statut du magasin',
+    'store_active_switch' => 'Magasin actif',
+    'store_active_help' => 'Inactif : ce magasin et ses produits sont masqués pour les clients sur le site et dans les applications, et aucune nouvelle commande n\'est possible. Les autres magasins du propriétaire ne sont pas concernés. Les commandes déjà passées continuent normalement.',
+    'store_deactivate_confirm' => 'Rendre ce magasin inactif ? Il sera masqué pour les clients jusqu\'à ce qu\'il soit réactivé.',
 ];
 ?>

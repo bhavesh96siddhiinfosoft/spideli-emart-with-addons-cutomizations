@@ -428,6 +428,18 @@
                                     </div>
                                 </fieldset>
 
+                                {{-- F106: the store's own Active / Inactive switch (vendors/{id}.isActive) --}}
+                                <fieldset id="store_status_fieldset">
+                                    <legend>{{ trans('lang.store_status_setting') }}</legend>
+                                    <div class="form-group row width-100">
+                                        <div class="form-check width-100">
+                                            <input type="checkbox" id="store_is_active" checked>
+                                            <label class="col-3 control-label" for="store_is_active">{{ trans('lang.store_active_switch') }}</label>
+                                            <div class="form-text text-muted">{{ trans('lang.store_active_help') }}</div>
+                                        </div>
+                                    </div>
+                                </fieldset>
+
                                 <fieldset style="display: none;" id="is_dine_in_feature">
                                     <legend>{{ trans('lang.dine_in_future_setting') }}</legend>
 
@@ -1104,6 +1116,7 @@
                         $("#dine_in_feature").prop("checked", true);
                     }
                 }
+                $("#store_is_active").prop("checked", vendor.isActive !== false);   // F106
 
                 if (vendor.hasOwnProperty('restaurantMenuPhotos')) {
                     restaurantMenuPhotos = vendor.restaurantMenuPhotos;
@@ -1465,6 +1478,7 @@
                 var phonenumber = $(".vendor_phone").val();
 
                 var enabledDiveInFuture = $("#dine_in_feature").is(':checked');
+                var storeIsActive = $("#store_is_active").is(':checked');   // F106
                 var change_expiry_date = $('#change_expiry_date').val();
                 var enable_self_delivery = $("#enable_self_delivery").is(':checked');
                 var packagingCharge = $('#packagingCharge').val();
@@ -1770,6 +1784,7 @@
                                     'coordinates': coordinates,
                                     'filters': filters_new,
                                     'enabledDiveInFuture': enabledDiveInFuture,
+                                    'isActive': storeIsActive,
                                     'specialDiscountEnable': enabledSpecialOffer,
                                     'restaurantMenuPhotos': MenuIMG,
                                     'restaurantCost': restaurantCost,

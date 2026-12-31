@@ -118,6 +118,7 @@
                                                 <th>{{ trans('lang.date') }}</th>
                                                 <th>{{ trans('lang.item') }}</th>
                                                 <th>{{ trans('lang.order_plural') }}</th>
+                                                <th>{{ trans('lang.store_active_label') }}</th>
                                             </tr>
                                         </thead>
                                         <tbody id="append_list1">
@@ -210,6 +211,9 @@
         if ($.inArray('stores.copy', user_permissions) >= 0) {
             checkCopyPermission = true;
         }
+        /* F106: each store's own Active / Inactive switch (vendors/{id}.isActive; false = hidden from customers,
+         * true or missing = active), not the owner's account. Only for roles that may edit stores. */
+        var checkEditPermission = $.inArray('stores.edit', user_permissions) >= 0;
         $(document).on('click', '#create_vendor .close, #create_vendor [data-dismiss="modal"], #create_vendor [data-bs-dismiss="modal"]', function () {
             $('#create_vendor').modal('hide');
         });
@@ -283,6 +287,10 @@
                     key: 'orders',
                     header: "{{ trans('lang.order_plural') }}"
                 },
+                {
+                    key: 'exportActive',
+                    header: "{{ trans('lang.store_active_label') }}"
+                },
             ],
             fileName: "{{ trans('lang.vendor_table') }}",
         };
@@ -339,6 +347,7 @@
                             childData.hasPlusSign = childData.phonenumber.startsWith('+');
                             childData.exportPhone = childData.hasPlusSign ? `+${childData.maskedPhone}` : childData.maskedPhone;
                             childData.id = doc.id; // Ensure the document ID is included in the data
+                            childData.exportActive = childData.isActive === false ? "{{ trans('lang.store_inactive') }}" : "{{ trans('lang.store_active') }}";
                             if (childData.id) {
                                 childData.orders = await getTotalOrders(childData.id);
                                 childData.items = await getTotalProduct(childData.id);
@@ -411,6 +420,8 @@
                                 const user_id = childData.author;
                                 isActive = await vendorStatus(user_id);
                             }
+                            // F106: active = the store itself is active AND its owner's account is active
+                            isActive = isActive && childData.isActive !== false;
                             if (isActive) {
                                 active_rest += 1;
                             } else {
@@ -466,7 +477,7 @@
                     },
                     {
                         orderable: false,
-                        targets: (checkDeletePermission) ? [0, 1] : [0]
+                        targets: (checkDeletePermission) ? [0, 1, 7] : [0, 6]
                     },
                 ],
                 "language": datatableLang,
@@ -600,9 +611,34 @@
             url2 = url.replace(":id", vendorId);
             html.push((val.orders > 0 ? '<a  href="' + url2 + '">' + val.orders + '</a>' : val.orders));
            
-            var active = val.isActive;
+            // F106: the store's own switch
+            html.push('<label class="switch"><input type="checkbox" class="store-active-switch" data-id="' + val.id + '"' + (val.isActive === false ? '' : ' checked')
+                + (checkEditPermission ? '' : ' disabled') + '><span class="slider round"></span></label>');
             return html;
         }
+        // F106: switch one store on or off (its owner's other stores are not affected)
+        $(document).on('change', '.store-active-switch', function () {
+            var box = $(this);
+            var on = box.is(':checked');
+            if (!checkEditPermission) {
+                box.prop('checked', !on);
+                return;
+            }
+            if (!on && !confirm({!! json_encode(trans('lang.store_deactivate_confirm')) !!})) {
+                box.prop('checked', true);
+                return;
+            }
+            box.prop('disabled', true);
+            database.collection('vendors').doc(String(box.data('id'))).update({'isActive': on, 'isActiveUpdatedAt': firebase.firestore.FieldValue.serverTimestamp(), 'isActiveUpdatedBy': 'admin'})
+                .then(function () {
+                    box.prop('disabled', false);
+                    $('#storeTable').DataTable().ajax.reload(null, false);
+                })
+                .catch(function (error) {
+                    box.prop('disabled', false).prop('checked', !on);
+                    alert(error.message);
+                });
+        });
         var authorVerifiedMap = {};
         var authorGone = {};
         async function vendorStatus(id) {
