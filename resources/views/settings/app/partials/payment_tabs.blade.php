@@ -29,6 +29,9 @@
         ['key' => 'sebpay_cm', 'url' => 'settings/payment/sebpay-cm', 'label' => trans('lang.sebpay_cm'), 'class' => 'sebpay_cm_active_label', 'doc' => 'sebpay_cm_settings'],
         ['key' => 'sebpay_gn', 'url' => 'settings/payment/sebpay-gn', 'label' => trans('lang.sebpay_gn'), 'class' => 'sebpay_gn_active_label', 'doc' => 'sebpay_gn_settings'],
         ['key' => 'pispi', 'url' => 'settings/payment/pispi', 'label' => trans('lang.pispi'), 'class' => 'pispi_active_label', 'doc' => 'pispi_settings'],
+        // F78: Wave and Kratos Pay
+        ['key' => 'wave', 'url' => 'settings/payment/wave', 'label' => trans('lang.wave'), 'class' => 'wave_active_label', 'doc' => 'wave_settings'],
+        ['key' => 'kratos', 'url' => 'settings/payment/kratos', 'label' => trans('lang.kratos'), 'class' => 'kratos_active_label', 'doc' => 'kratos_settings'],
     ];
     $activeTab = $activeTab ?? '';
 @endphp

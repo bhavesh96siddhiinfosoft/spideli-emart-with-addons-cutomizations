@@ -372,6 +372,9 @@ Route::prefix('settings')->group(function () {
         Route::get('payment/mypvit', [App\Http\Controllers\SettingsController::class, 'mypvit'])->name('payment.mypvit');
         Route::get('payment/sebpay-{country}', [App\Http\Controllers\SettingsController::class, 'sebpay'])->where('country', 'cm|gn')->name('payment.sebpay');
         Route::get('payment/pispi', [App\Http\Controllers\SettingsController::class, 'pispi'])->name('payment.pispi');
+        // F78: Wave and Kratos Pay
+        Route::get('payment/wave', [App\Http\Controllers\SettingsController::class, 'wave'])->name('payment.wave');
+        Route::get('payment/kratos', [App\Http\Controllers\SettingsController::class, 'kratos'])->name('payment.kratos');
     });
     Route::middleware(['permission:delivery-charge,settings.app.deliveryCharge'])->group(function () {
         Route::get('app/deliveryCharge', [App\Http\Controllers\SettingsController::class, 'deliveryCharge'])->name('settings.app.deliveryCharge');

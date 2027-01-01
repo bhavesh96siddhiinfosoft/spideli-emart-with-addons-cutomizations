@@ -139,6 +139,18 @@ class SettingsController extends Controller
         return view('settings.app.pispi', ['regionCurrencies' => self::regionCurrencies()]);
     }
 
+    /** F78: Wave (settings/wave_settings, XOF). */
+    public function wave()
+    {
+        return view('settings.app.wave', ['regionCurrencies' => self::regionCurrencies()]);
+    }
+
+    /** F78: Kratos Pay (settings/kratos_settings, XAF). */
+    public function kratos()
+    {
+        return view('settings.app.kratos', ['regionCurrencies' => self::regionCurrencies()]);
+    }
+
     /** #92: regionId => [name, currency code], for the gateways that take one currency only. */
     private static function regionCurrencies()
     {
