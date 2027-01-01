@@ -20,6 +20,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('app:rental-order-auto-cancel')->everyFiveMinutes();
         $schedule->command('app:ondemand-order-auto-cancel')->daily();
         $schedule->command('app:cab-schedule-ride')->everyMinute();
+        $schedule->command('webpush:notify')->everyMinute()->withoutOverlapping(5);   // F83: browser notifications
         // Spideli Finance (Phase C): loans, tontines, savings - demo records are skipped.
         $schedule->command('finance:daily')->dailyAt('06:00')->withoutOverlapping();
         // F47: exchange rates from fxapi.app, every hour (does nothing while the feed is off)

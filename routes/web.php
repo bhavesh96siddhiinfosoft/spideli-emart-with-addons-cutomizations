@@ -36,6 +36,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('two-factor/recovery-codes', [App\Http\Controllers\TwoFactorController::class, 'newCodes'])->middleware('throttle:20,1')->name('two-factor.recovery');
     Route::get('two-factor/codes', [App\Http\Controllers\TwoFactorController::class, 'codes'])->name('two-factor.codes');
 });
+// F83: browser notifications (App\Http\Controllers\WebPushController, App\Support\WebPush)
+Route::middleware(['auth', 'throttle:30,1'])->group(function () {
+    Route::post('web-push/subscribe', [App\Http\Controllers\WebPushController::class, 'subscribe'])->name('web-push.subscribe');
+    Route::post('web-push/unsubscribe', [App\Http\Controllers\WebPushController::class, 'unsubscribe'])->name('web-push.unsubscribe');
+    Route::post('web-push/test', [App\Http\Controllers\WebPushController::class, 'test'])->name('web-push.test');
+});
 Route::middleware(['auth', 'permission:admins,admin.users.update'])->group(function () {
     Route::post('admin-users/two-factor-required', [App\Http\Controllers\TwoFactorController::class, 'required'])->name('admin.users.two-factor.required');
     Route::post('admin-users/{id}/two-factor-reset', [App\Http\Controllers\TwoFactorController::class, 'reset'])->where('id', '[0-9]+')->name('admin.users.two-factor.reset');

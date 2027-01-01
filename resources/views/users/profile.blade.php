@@ -91,6 +91,7 @@
      </form>
 
     @include('users._two_factor')
+    @include('users._web_push')
 
     </div>
 

@@ -3247,6 +3247,7 @@
     </script>
     <script src="{{ asset('js/spideli-accounts.js') }}?v={{ @filemtime(public_path('js/spideli-accounts.js')) }}"></script>
 
+    @include('layouts._web_push')   {{-- F83: browser notifications --}}
     @yield('scripts')
 
 </body>

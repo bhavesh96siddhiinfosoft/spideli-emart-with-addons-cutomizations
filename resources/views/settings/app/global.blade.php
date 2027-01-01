@@ -395,6 +395,20 @@
                             </div>
                             <div class="form-text pl-3 text-muted">{{ __('Leave it empty until the app developer confirms the apps use the relay: while it is set, the apps and the website send every push through it (no other way). It must be an https:// address. This panel\'s relay is') }} {{ url('/api/push') }}</div>
                         </div>
+                        {{-- F83: browser notifications of the admin, Store and Provider panels (Firebase web push). --}}
+                        <div class="form-group row width-100">
+                            <label class="col-5 control-label">{{ trans('lang.wp_enable') }}</label>
+                            <div class="col-7">
+                                <input type="checkbox" id="web_push_enabled"> <label for="web_push_enabled">{{ trans('lang.wp_enable_label') }}</label>
+                            </div>
+                        </div>
+                        <div class="form-group row width-100">
+                            <label class="col-5 control-label">{{ trans('lang.wp_vapid_key') }}</label>
+                            <div class="col-7">
+                                <input type="text" class="form-control" id="web_push_vapid_key" maxlength="120" placeholder="B…">
+                            </div>
+                            <div class="form-text pl-3 text-muted">{{ trans('lang.wp_vapid_key_help') }}</div>
+                        </div>
                     </fieldset>
                     {{-- Sign-in providers (Finance spec 2.13): settings/authProviders, read by the apps and the
                          website even before sign-in to show the LinkedIn / Facebook buttons. --}}
@@ -717,6 +731,8 @@
                     $('#sender_id').val(shortString(notificationData.senderId));
                 }
                 $('#server_push_url').val(notificationData.serverPushUrl || '');
+                $('#web_push_enabled').prop('checked', notificationData.webPushEnabled === true);   // F83
+                $('#web_push_vapid_key').val(notificationData.webPushVapidKey || '');
                 if (notificationData.serviceJson != '' && notificationData.serviceJson != null) {
                     $('#uploded_json_file').html("File Uploaded");
                     serviceJsonFile = notificationData.serviceJson;
@@ -764,6 +780,14 @@
                 var worker_app_color = $("#worker_app_color").val();
                 var provider_panel_color = $("#provider_panel_color").val();
                 var senderId = $("#sender_id").val();
+                /* F83: the public web push key of the Firebase project (Cloud Messaging > Web Push certificates). */
+                var webPushEnabled = $("#web_push_enabled").is(":checked");
+                var webPushVapidKey = $.trim($("#web_push_vapid_key").val());
+                if ((webPushEnabled || webPushVapidKey !== '') && !/^B[A-Za-z0-9_-]{80,100}$/.test(webPushVapidKey)) {
+                    $(".error_top").show().html("").append($("<p>").text({!! json_encode(trans('lang.wp_vapid_key_error')) !!}));
+                    window.scrollTo(0, 0);
+                    return;
+                }
                 var enable_adv_feature = $("#enable_adv_feature").is(":checked");
                 var enable_self_delivery = $("#enable_self_delivery").is(":checked");
                 if (admin_color != null) {
@@ -924,6 +948,8 @@
                         'senderId': senderId,
                         'serviceJson': serviceJsonFile,
                         'serverPushUrl': serverPushUrl,
+                        'webPushEnabled': webPushEnabled,   // F83
+                        'webPushVapidKey': webPushVapidKey,
                     });
                     /* set + merge: the document does not exist until the first save. Awaited, because
                      * the page reloads as soon as the e-mail settings below are saved. */
