@@ -1,14 +1,20 @@
 /* F83: browser notifications (Firebase Cloud Messaging web push) for the admin, Store and Provider panels.
  *   SpideliPush.configure({vapidKey, swUrl, save: function (token) -> Promise, remove: function (token) -> Promise})
  *   SpideliPush.state()   -> 'unsupported' | 'denied' | 'granted' | 'default'
- *   SpideliPush.enable()  -> asks the browser, registers the service worker, gets the token, saves it (Promise)
- *   SpideliPush.disable() -> removes this browser's token (Promise)
- *   SpideliPush.refresh() -> when already allowed: keeps the token up to date, quietly (once a day or when it changed)
+ *   SpideliPush.enable()  -> asks the browser, registers the service worker, gets the token, saves it
+ *                            (Promise of {token, isNew})
+ *   SpideliPush.disable() -> removes this browser's token and remembers "off" for this browser (Promise)
+ *   SpideliPush.refresh() -> when the browser allows notifications and they were not turned off here: gets the token
+ *                            quietly (no question) and saves it when new, changed or a day old (Promise of the token
+ *                            or null). So notifications allowed in the browser's site settings count as "on" too.
  * Needs firebase (app already initialised by the panel); loads firebase-messaging-compat itself. */
 (function (w) {
     var cfg = null;
     var KEY = 'spideliPushToken';
     var SEEN = 'spideliPushSavedAt';
+    var OFF = 'spideliPushOff';
+    function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function set(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) {} }
     function supported() {
         return 'serviceWorker' in navigator && 'PushManager' in w && 'Notification' in w && w.isSecureContext !== false;
     }
@@ -31,11 +37,15 @@
             return firebase.messaging().getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
         });
     }
-    function store(t) {
+    /* Saves the token when new, changed or a day old; removes the old one it replaces. */
+    function keep(t, force) {
         if (!t) { throw new Error('no token'); }
-        return Promise.resolve(cfg.save(t)).then(function () {
-            try { localStorage.setItem(KEY, t); localStorage.setItem(SEEN, String(Date.now())); } catch (e) {}
-            return t;
+        var old = get(KEY), at = parseInt(get(SEEN) || '0', 10);
+        if (!force && t === old && Date.now() - at < 86400000) { return Promise.resolve({ token: t, isNew: false }); }
+        var drop = old && old !== t ? Promise.resolve(cfg.remove(old)).catch(function () {}) : Promise.resolve();
+        return drop.then(function () { return Promise.resolve(cfg.save(t)); }).then(function () {
+            set(KEY, t); set(SEEN, String(Date.now()));
+            return { token: t, isNew: t !== old };
         });
     }
     w.SpideliPush = {
@@ -49,30 +59,23 @@
             if (!this.ready()) { return Promise.reject(new Error('unsupported')); }
             return Notification.requestPermission().then(function (p) {
                 if (p !== 'granted') { throw new Error(p); }
+                set(OFF, null);
                 return token();
-            }).then(store);
+            }).then(function (t) { return keep(t, true); });
         },
         disable: function () {
-            var t = null;
-            try { t = localStorage.getItem(KEY); } catch (e) {}
-            var done = function () { try { localStorage.removeItem(KEY); localStorage.removeItem(SEEN); } catch (e) {} };
-            if (!t) { done(); return Promise.resolve(); }
-            return Promise.resolve(cfg.remove(t)).then(function () {
+            var t = get(KEY);
+            set(OFF, '1');
+            var done = function () { set(KEY, null); set(SEEN, null); };
+            var rm = t ? Promise.resolve(cfg.remove(t)).catch(function () {}) : Promise.resolve();
+            return rm.then(function () {
                 return loadMessaging().then(function () { return firebase.messaging().deleteToken(); }).catch(function () {});
             }).then(done);
         },
         refresh: function () {
-            if (!this.ready() || Notification.permission !== 'granted') { return Promise.resolve(null); }
-            var old = null, at = 0;
-            try { old = localStorage.getItem(KEY); at = parseInt(localStorage.getItem(SEEN) || '0', 10); } catch (e) {}
-            if (!old) { return Promise.resolve(null); }   // turned on elsewhere / turned off here: wait for the user
-            return token().then(function (t) {
-                if (t && (t !== old || Date.now() - at > 86400000)) {
-                    var chain = t !== old ? Promise.resolve(cfg.remove(old)).catch(function () {}) : Promise.resolve();
-                    return chain.then(function () { return store(t); });
-                }
-                return t;
-            }).catch(function (e) { console.warn('Spideli notifications: refresh', e); return null; });
+            if (!this.ready() || Notification.permission !== 'granted' || get(OFF) === '1') { return Promise.resolve(null); }
+            return token().then(function (t) { return keep(t, false); }).then(function (r) { return r.token; })
+                .catch(function (e) { console.warn('Spideli notifications: refresh', e); return null; });
         }
     };
 })(window);

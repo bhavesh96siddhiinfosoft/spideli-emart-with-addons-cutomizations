@@ -5720,5 +5720,10 @@ return [
     'wp_ev_pending_driver_body' => '{1} A new driver is waiting for approval|[2,*] :count new drivers are waiting for approval',
     'wp_ev_pending_owner_title' => 'Spideli: owners to approve',
     'wp_ev_pending_owner_body' => '{1} A new owner is waiting for approval|[2,*] :count new owners are waiting for approval',
+    'tfa_status' => 'Status',
+    'tfa_since' => 'since :date',
+    'tfa_turn_off_text' => 'Sign-in will ask for your password only.',
+    'wp_your_browsers' => 'Your browsers turned on',
+    'wp_state_checking' => 'checking…',
 ];
 ?>

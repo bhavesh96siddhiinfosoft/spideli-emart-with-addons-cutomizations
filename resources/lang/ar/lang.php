@@ -5537,5 +5537,10 @@ return [
     'wp_ev_pending_driver_body' => '{1} سائق جديد بانتظار الاعتماد|[2,*] :count سائقين جدد بانتظار الاعتماد',
     'wp_ev_pending_owner_title' => 'Spideli: ملاك بانتظار الاعتماد',
     'wp_ev_pending_owner_body' => '{1} مالك جديد بانتظار الاعتماد|[2,*] :count ملاك جدد بانتظار الاعتماد',
+    'tfa_status' => 'الحالة',
+    'tfa_since' => 'منذ :date',
+    'tfa_turn_off_text' => 'سيطلب تسجيل الدخول كلمة المرور فقط.',
+    'wp_your_browsers' => 'متصفحاتك المفعّلة',
+    'wp_state_checking' => 'جارٍ التحقق…',
 ];
 ?>

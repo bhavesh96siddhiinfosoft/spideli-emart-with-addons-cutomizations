@@ -5722,5 +5722,10 @@ Format accepté : MP3',
     'wp_ev_pending_driver_body' => '{1} Un nouveau chauffeur attend l\'approbation|[2,*] :count nouveaux chauffeurs attendent l\'approbation',
     'wp_ev_pending_owner_title' => 'Spideli : propriétaires à approuver',
     'wp_ev_pending_owner_body' => '{1} Un nouveau propriétaire attend l\'approbation|[2,*] :count nouveaux propriétaires attendent l\'approbation',
+    'tfa_status' => 'Statut',
+    'tfa_since' => 'depuis le :date',
+    'tfa_turn_off_text' => 'La connexion ne demandera plus que votre mot de passe.',
+    'wp_your_browsers' => 'Vos navigateurs activés',
+    'wp_state_checking' => 'vérification…',
 ];
 ?>
