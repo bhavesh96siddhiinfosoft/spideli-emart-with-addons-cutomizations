@@ -32,6 +32,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',   // F83
+        'two_factor_recovery_codes',
     ];
 
     /**

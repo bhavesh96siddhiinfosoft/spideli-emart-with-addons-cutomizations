@@ -90,6 +90,8 @@
         </div>
      </form>
 
+    @include('users._two_factor')
+
     </div>
 
 </div>

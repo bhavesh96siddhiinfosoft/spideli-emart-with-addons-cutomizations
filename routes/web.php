@@ -22,6 +22,24 @@ Route::post('payments/paypaltransaction', [App\Http\Controllers\PaymentControlle
 Route::post('payments/stripepaymentintent', [App\Http\Controllers\PaymentController::class, 'createStripePaymentIntent']);
 
 Auth::routes();
+// F83: two-step sign-in with Google Authenticator (App\Http\Controllers\TwoFactorController)
+Route::middleware(['guest'])->group(function () {
+    Route::get('two-factor', [App\Http\Controllers\TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('two-factor', [App\Http\Controllers\TwoFactorController::class, 'verify'])->middleware('throttle:20,1')->name('two-factor.verify');
+    Route::get('two-factor/setup', [App\Http\Controllers\TwoFactorController::class, 'setup'])->name('two-factor.setup');
+    Route::post('two-factor/setup', [App\Http\Controllers\TwoFactorController::class, 'setupConfirm'])->middleware('throttle:20,1')->name('two-factor.setup.confirm');
+});
+Route::middleware(['auth'])->group(function () {
+    Route::get('two-factor/enable', [App\Http\Controllers\TwoFactorController::class, 'enable'])->name('two-factor.enable');
+    Route::post('two-factor/enable', [App\Http\Controllers\TwoFactorController::class, 'enableConfirm'])->middleware('throttle:20,1')->name('two-factor.enable.confirm');
+    Route::post('two-factor/disable', [App\Http\Controllers\TwoFactorController::class, 'disable'])->middleware('throttle:20,1')->name('two-factor.disable');
+    Route::post('two-factor/recovery-codes', [App\Http\Controllers\TwoFactorController::class, 'newCodes'])->middleware('throttle:20,1')->name('two-factor.recovery');
+    Route::get('two-factor/codes', [App\Http\Controllers\TwoFactorController::class, 'codes'])->name('two-factor.codes');
+});
+Route::middleware(['auth', 'permission:admins,admin.users.update'])->group(function () {
+    Route::post('admin-users/two-factor-required', [App\Http\Controllers\TwoFactorController::class, 'required'])->name('admin.users.two-factor.required');
+    Route::post('admin-users/{id}/two-factor-reset', [App\Http\Controllers\TwoFactorController::class, 'reset'])->where('id', '[0-9]+')->name('admin.users.two-factor.reset');
+});
 
 Route::get('/', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 Route::get('/dashboard/{id?}/{type?}', [App\Http\Controllers\HomeController::class, 'index'])->name('dashboard');

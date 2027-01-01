@@ -108,7 +108,8 @@ class UserController extends Controller
             }
             return $user;
         });
-        return view('admin_users.index', compact(['users']));
+        $twoFactorRequired = \App\Support\TwoFactor::required();   // F83
+        return view('admin_users.index', compact(['users', 'twoFactorRequired']));
     }
 
     public function createAdminUsers()

@@ -48,6 +48,28 @@
                    </div>                
                  </div>
                  <div class="card-body">
+                    {{-- F83: two-step sign-in (Google Authenticator) --}}
+                    @php $tfaCanEdit = in_array('admin.users.update', json_decode(@session('user_permissions'), true) ?: []); @endphp
+                    @if (session('tfa_notice'))
+                        <div class="alert alert-info">{{ session('tfa_notice') }}</div>
+                    @endif
+                    @foreach ($errors->get('required') as $message)
+                        <div class="alert alert-danger">{{ $message }}</div>
+                    @endforeach
+                    @if ($tfaCanEdit)
+                        <form method="POST" action="{{ route('admin.users.two-factor.required') }}" class="border rounded p-3 mb-3 d-flex flex-wrap align-items-center">
+                            @csrf
+                            <input type="hidden" name="required" value="{{ $twoFactorRequired ? 0 : 1 }}">
+                            <div class="mr-3">
+                                <strong>{{ trans('lang.tfa_required_label') }}:</strong>
+                                <span class="badge {{ $twoFactorRequired ? 'badge-success' : 'badge-secondary' }}">{{ $twoFactorRequired ? trans('lang.tfa_yes') : trans('lang.tfa_no') }}</span>
+                                <div class="text-muted small">{{ trans('lang.tfa_required_help') }}</div>
+                            </div>
+                            <button type="submit" class="btn btn-sm {{ $twoFactorRequired ? 'btn-outline-secondary' : 'btn-primary' }} ml-auto"
+                                    onclick="return confirm({{ json_encode(trans($twoFactorRequired ? 'lang.tfa_required_off_confirm' : 'lang.tfa_required_on_confirm')) }});">
+                                {{ $twoFactorRequired ? trans('lang.tfa_required_turn_off') : trans('lang.tfa_required_turn_on') }}</button>
+                        </form>
+                    @endif
                          <div class="table-responsive m-t-10">
                             <table id="adminTable"
                                    class="display nowrap table table-hover table-striped table-bordered table table-striped"
@@ -61,6 +83,7 @@
                                     <th>{{trans('lang.name')}}</th>
                                     <th>{{trans('lang.email')}}</th>
                                     <th>{{trans('lang.role')}}</th>
+                                    <th>{{trans('lang.tfa_column')}}</th>
                                     <th>{{trans('lang.actions')}}</th>
                                 </tr>
                                 </thead>  
@@ -85,6 +108,21 @@
 
                                         <td>
                                             {{ $user->roleName}}
+                                        </td>
+
+                                        <td>
+                                            @if (\App\Support\TwoFactor::enabled($user))
+                                                <span class="badge badge-success">{{ trans('lang.tfa_on') }}</span>
+                                                @if ($tfaCanEdit)
+                                                    <form method="POST" action="{{ route('admin.users.two-factor.reset', ['id' => $user->id]) }}" class="d-inline"
+                                                          onsubmit="return confirm({{ json_encode(trans('lang.tfa_reset_confirm', ['name' => $user->name])) }});">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-link btn-sm p-0 ml-1">{{ trans('lang.tfa_reset') }}</button>
+                                                    </form>
+                                                @endif
+                                            @else
+                                                <span class="badge badge-secondary">{{ trans('lang.tfa_off') }}</span>
+                                            @endif
                                         </td>
 
                                         <td><span class="action-btn">
@@ -131,7 +169,7 @@
     const table = $('#adminTable').DataTable({
         order: [],
         columnDefs: [
-            { orderable: false, targets: (checkDeletePermission==true) ? [0, 4] : [3] },
+            { orderable: false, targets: (checkDeletePermission==true) ? [0, 5] : [4] },   // F83: + the two-step column
 
         ],
         "language": datatableLang,
