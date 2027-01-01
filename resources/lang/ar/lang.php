@@ -5550,5 +5550,18 @@ return [
     'wp_sample_shown' => 'تم طلب المثال: إذا لم يظهر شيء، فالإشعارات محظورة على هذا الحاسوب (انظر أدناه).',
     'wp_no_worker' => 'مساعد الإشعارات غير مثبت في هذا المتصفح: أوقفه ثم فعّله مرة أخرى.',
     'wp_troubleshoot' => 'لا يظهر شيء؟ في Windows: الإعدادات > النظام > الإشعارات: الإشعارات مفعّلة و«Google Chrome» مفعّل و«عدم الإزعاج» / مساعد التركيز متوقف (وانظر أيضًا في مركز الإشعارات، Windows + N). في Chrome: الإعدادات > الخصوصية والأمان > إعدادات المواقع > الإشعارات: هذا الموقع مسموح. على Mac: إعدادات النظام > الإشعارات > Google Chrome: مسموح.',
+    // F83: browser notifications of the Store / Provider panels (sent by the admin job)
+    'wp_ps_store_order_title' => 'Spideli: طلب جديد',
+    'wp_ps_store_order_body' => '{1} طلب جديد لدى :store|[2,*] :count طلبات جديدة لدى :store',
+    'wp_ps_store_cancel_title' => 'Spideli: طلب ملغى',
+    'wp_ps_store_cancel_body' => '{1} ألغى عميل طلبًا لدى :store|[2,*] ألغى العملاء :count طلبات لدى :store',
+    'wp_ps_provider_order_title' => 'Spideli: حجز جديد',
+    'wp_ps_provider_order_body' => '{1} حجز جديد|[2,*] :count حجوزات جديدة',
+    'wp_ps_provider_cancel_title' => 'Spideli: حجز ملغى',
+    'wp_ps_provider_cancel_body' => '{1} ألغى عميل حجزًا|[2,*] ألغى العملاء :count حجوزات',
+    'wp_ps_payout_title' => 'Spideli: سحب',
+    'wp_ps_payout_body' => '{1} تم الرد على طلب السحب الخاص بك|[2,*] تم الرد على :count من طلبات السحب الخاصة بك',
+    'wp_ps_chat_title' => 'Spideli: رسالة',
+    'wp_ps_chat_body' => '{1} رسالة جديدة من عميل|[2,*] :count رسائل جديدة من العملاء',
 ];
 ?>

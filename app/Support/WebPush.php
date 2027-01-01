@@ -53,7 +53,17 @@ class WebPush
         return is_string($token) && strlen($token) >= 100 && strlen($token) <= 4096 && preg_match('/^[A-Za-z0-9_:\-.]+$/', $token);
     }
 
-    public static function id($token)
+    /**
+     * One record per panel AND browser token: in one browser, Firebase gives the same token to every panel of the domain
+     * (spideli.com/admin, /store_panel, /provider_panel), so a store sign-up must not replace the admin's record.
+     */
+    public static function id($token, $panel = 'admin')
+    {
+        return hash('sha256', $panel . '|' . (string)$token);
+    }
+
+    /** The first admin records (before the Store / Provider panels) were keyed on the token alone. */
+    public static function legacyId($token)
     {
         return hash('sha256', (string)$token);
     }
@@ -65,24 +75,35 @@ class WebPush
             return false;
         }
         $db = app(Firestore::class);
-        $path = self::TOKENS . '/' . self::id($token);
+        $path = self::TOKENS . '/' . self::id($token, $panel);
         $now = Value::serverTimestamp();
         $old = $db->get($path);
         $data = array_merge(['token' => $token, 'panel' => $panel, 'userId' => (string)$userId, 'lastSeenAt' => $now], $extra);
         if (!$old) {
             $data['createdAt'] = $now;
         }
-        $db->commit([$db->write('merge', $path, $data)]);
+        $writes = [$db->write('merge', $path, $data)];
+        if ($panel === 'admin') {
+            $legacy = self::TOKENS . '/' . self::legacyId($token);
+            if ($legacy !== $path && $db->get($legacy)) {
+                $writes[] = $db->write('delete', $legacy, []);   // moved to the new key
+            }
+        }
+        $db->commit($writes);
         return true;
     }
 
-    public static function forget($token)
+    public static function forget($token, $panel = 'admin')
     {
         if (!self::validToken($token)) {
             return;
         }
         $db = app(Firestore::class);
-        $db->commit([$db->write('delete', self::TOKENS . '/' . self::id($token), [])]);
+        $writes = [$db->write('delete', self::TOKENS . '/' . self::id($token, $panel), [])];
+        if ($panel === 'admin') {
+            $writes[] = $db->write('delete', self::TOKENS . '/' . self::legacyId($token), []);
+        }
+        $db->commit($writes);
     }
 
     /** The browsers of some accounts of one panel: [['id', 'token', 'userId', …]]. */

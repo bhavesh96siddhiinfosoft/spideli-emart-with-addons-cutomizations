@@ -12,11 +12,11 @@ use Illuminate\Console\Command;
 class WebPushNotify extends Command
 {
     protected $signature = 'webpush:notify';
-    protected $description = 'Send the browser notifications of the new events (support, complaints, withdrawals, accounts to approve)';
+    protected $description = 'Send the browser notifications of the new events (admins: support, complaints, withdrawals, accounts to approve; stores / providers: orders, cancellations, payouts, chat)';
 
     public function handle()
     {
-        $found = WebPushEvents::runAdmin();
+        $found = WebPushEvents::runAdmin() + WebPushEvents::runPanels();   // F83: admins, then stores and providers
         foreach ($found as $kind => $n) {
             $this->line($kind . ': ' . $n);
         }

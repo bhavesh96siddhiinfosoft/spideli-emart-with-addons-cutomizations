@@ -1197,7 +1197,7 @@
 
                         window.scrollTo(0, 0);
 
-                        database.collection('payouts').doc(data['payoutId']).update({'paymentStatus': response.status,'payoutResponse' : response.result}).then(async function (result) {
+                        database.collection('payouts').doc(data['payoutId']).update({'decidedAt': firebase.firestore.FieldValue.serverTimestamp(),   /* F83: when it was answered */'paymentStatus': response.status,'payoutResponse' : response.result}).then(async function (result) {
 
                             if (data['user'] && data['user'] != undefined){
 
@@ -1303,7 +1303,7 @@
 
                     if(response.result && response.status){
 
-                        database.collection('payouts').doc(data['payoutId']).update({'paymentStatus': response.status,'payoutResponse' : response.result});
+                        database.collection('payouts').doc(data['payoutId']).update({'decidedAt': firebase.firestore.FieldValue.serverTimestamp(),   /* F83: when it was answered */'paymentStatus': response.status,'payoutResponse' : response.result});
 
                         $("#payoutResponseModal .payout-response").html(JSON.stringify(JSON.parse(JSON.stringify(response.result)),null,4));
 
@@ -1529,7 +1529,7 @@
 
                 if (!isNaN(price)) {
 
-                    database.collection('payouts').doc(id).update({'paymentStatus': 'Reject','adminNote':admin_note}).then(function (result) {
+                    database.collection('payouts').doc(id).update({'decidedAt': firebase.firestore.FieldValue.serverTimestamp(),   /* F83: when it was answered */'paymentStatus': 'Reject','adminNote':admin_note}).then(function (result) {
 
                         database.collection('users').doc(provider.id).update({'wallet_amount': price}).then(async function (result) {
 
@@ -1607,7 +1607,7 @@
 
         jQuery("#data-table_processing").show();
 
-        database.collection('payouts').doc(id).update({'paymentStatus': 'Success'}).then(async function (result) {
+        database.collection('payouts').doc(id).update({'decidedAt': firebase.firestore.FieldValue.serverTimestamp(),   /* F83: when it was answered */'paymentStatus': 'Success'}).then(async function (result) {
 
             if (user && user != undefined) {
 

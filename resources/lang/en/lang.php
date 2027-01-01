@@ -5733,5 +5733,18 @@ return [
     'wp_sample_shown' => 'Sample asked: if nothing appears, notifications are blocked on this computer (see below).',
     'wp_no_worker' => 'The notification helper is not installed in this browser: turn off, then on again.',
     'wp_troubleshoot' => 'Nothing appears? On Windows: Settings > System > Notifications: notifications on, "Google Chrome" on, "Do not disturb" / Focus off (also look in the notification centre, Windows + N). In Chrome: Settings > Privacy and security > Site settings > Notifications: this site allowed. On a Mac: System Settings > Notifications > Google Chrome: allowed.',
+    // F83: browser notifications of the Store / Provider panels (sent by the admin job)
+    'wp_ps_store_order_title' => 'Spideli: new order',
+    'wp_ps_store_order_body' => '{1} A new order at :store|[2,*] :count new orders at :store',
+    'wp_ps_store_cancel_title' => 'Spideli: order cancelled',
+    'wp_ps_store_cancel_body' => '{1} A customer cancelled an order at :store|[2,*] Customers cancelled :count orders at :store',
+    'wp_ps_provider_order_title' => 'Spideli: new booking',
+    'wp_ps_provider_order_body' => '{1} A new booking|[2,*] :count new bookings',
+    'wp_ps_provider_cancel_title' => 'Spideli: booking cancelled',
+    'wp_ps_provider_cancel_body' => '{1} A customer cancelled a booking|[2,*] Customers cancelled :count bookings',
+    'wp_ps_payout_title' => 'Spideli: withdrawal',
+    'wp_ps_payout_body' => '{1} Your withdrawal request was answered|[2,*] :count of your withdrawal requests were answered',
+    'wp_ps_chat_title' => 'Spideli: message',
+    'wp_ps_chat_body' => '{1} A new message from a customer|[2,*] :count new messages from customers',
 ];
 ?>

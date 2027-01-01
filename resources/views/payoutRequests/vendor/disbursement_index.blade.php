@@ -587,6 +587,7 @@
                             $(".success_top").append("<p>" + response.message + "</p>");
                             window.scrollTo(0, 0);
                             database.collection('payouts').doc(data['payoutId']).update({
+                                'decidedAt': firebase.firestore.FieldValue.serverTimestamp(),   /* F83: when it was answered */
                                 'paymentStatus': response.status,
                                 'payoutResponse': response.result
                             }).then(async function(result) {
@@ -647,6 +648,7 @@
                         });
                         if (response.result && response.status) {
                             database.collection('payouts').doc(data['payoutId']).update({
+                                'decidedAt': firebase.firestore.FieldValue.serverTimestamp(),   /* F83: when it was answered */
                                 'paymentStatus': response.status,
                                 'payoutResponse': response.result
                             });
@@ -748,6 +750,7 @@
                     var vendor = storeSnapshot.data();
                     if (!isNaN(parseFloat(priceadd))) {
                         database.collection('payouts').doc(id).update({
+                            'decidedAt': firebase.firestore.FieldValue.serverTimestamp(),   /* F83: when it was answered */
                             'paymentStatus': 'Reject',
                             'adminNote': admin_note
                         }).then(function(result) {
@@ -794,6 +797,7 @@
             var amount = $(this).data('amount');
             jQuery("#data-table_processing").show();
             database.collection('payouts').doc(id).update({
+                'decidedAt': firebase.firestore.FieldValue.serverTimestamp(),   /* F83: when it was answered */
                 'paymentStatus': 'Success'
             }).then(async function(result) {
                 if (user && user != undefined) {

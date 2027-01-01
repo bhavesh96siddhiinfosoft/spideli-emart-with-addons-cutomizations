@@ -5735,5 +5735,18 @@ Format accepté : MP3',
     'wp_sample_shown' => 'Exemple demandé : si rien n\'apparaît, les notifications sont bloquées sur cet ordinateur (voir ci-dessous).',
     'wp_no_worker' => 'L\'assistant de notifications n\'est pas installé dans ce navigateur : désactivez puis réactivez.',
     'wp_troubleshoot' => 'Rien n\'apparaît ? Sous Windows : Paramètres > Système > Notifications : notifications activées, « Google Chrome » activé, « Ne pas déranger » / Assistant de concentration désactivé (regardez aussi le centre de notifications, Windows + N). Dans Chrome : Paramètres > Confidentialité et sécurité > Paramètres des sites > Notifications : ce site autorisé. Sur Mac : Réglages Système > Notifications > Google Chrome : autorisé.',
+    // F83: browser notifications of the Store / Provider panels (sent by the admin job)
+    'wp_ps_store_order_title' => 'Spideli : nouvelle commande',
+    'wp_ps_store_order_body' => '{1} Une nouvelle commande chez :store|[2,*] :count nouvelles commandes chez :store',
+    'wp_ps_store_cancel_title' => 'Spideli : commande annulée',
+    'wp_ps_store_cancel_body' => '{1} Un client a annulé une commande chez :store|[2,*] Des clients ont annulé :count commandes chez :store',
+    'wp_ps_provider_order_title' => 'Spideli : nouvelle réservation',
+    'wp_ps_provider_order_body' => '{1} Une nouvelle réservation|[2,*] :count nouvelles réservations',
+    'wp_ps_provider_cancel_title' => 'Spideli : réservation annulée',
+    'wp_ps_provider_cancel_body' => '{1} Un client a annulé une réservation|[2,*] Des clients ont annulé :count réservations',
+    'wp_ps_payout_title' => 'Spideli : retrait',
+    'wp_ps_payout_body' => '{1} Votre demande de retrait a reçu une réponse|[2,*] :count de vos demandes de retrait ont reçu une réponse',
+    'wp_ps_chat_title' => 'Spideli : message',
+    'wp_ps_chat_body' => '{1} Un nouveau message d\'un client|[2,*] :count nouveaux messages de clients',
 ];
 ?>

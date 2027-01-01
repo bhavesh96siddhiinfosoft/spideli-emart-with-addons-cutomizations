@@ -10,9 +10,9 @@
  * Needs firebase (app already initialised by the panel); loads firebase-messaging-compat itself. */
 (function (w) {
     var cfg = null;
-    var KEY = 'spideliPushToken';
-    var SEEN = 'spideliPushSavedAt';
-    var OFF = 'spideliPushOff';
+    /* The browser notes of this panel: the admin keeps the first names; the Store / Provider panels (same domain)
+     * add their own suffix (configure({panel: 'store'})), so one panel's "off" is not another's. */
+    var KEY = 'spideliPushToken', SEEN = 'spideliPushSavedAt', OFF = 'spideliPushOff';
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function set(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) {} }
     function supported() {
@@ -49,7 +49,12 @@
         });
     }
     w.SpideliPush = {
-        configure: function (c) { cfg = c; return this; },
+        configure: function (c) {
+            cfg = c;
+            var sfx = c.panel && c.panel !== 'admin' ? '_' + c.panel : '';
+            KEY = 'spideliPushToken' + sfx; SEEN = 'spideliPushSavedAt' + sfx; OFF = 'spideliPushOff' + sfx;
+            return this;
+        },
         ready: function () { return !!(cfg && cfg.vapidKey && supported()); },
         state: function () {
             if (!supported()) { return 'unsupported'; }
@@ -67,10 +72,10 @@
             var t = get(KEY);
             set(OFF, '1');
             var done = function () { set(KEY, null); set(SEEN, null); };
+            /* Only this panel's record goes: the browser's Firebase token itself is kept, because the other Spideli panels
+             * open in this browser use the same one. */
             var rm = t ? Promise.resolve(cfg.remove(t)).catch(function () {}) : Promise.resolve();
-            return rm.then(function () {
-                return loadMessaging().then(function () { return firebase.messaging().deleteToken(); }).catch(function () {});
-            }).then(done);
+            return rm.then(done);
         },
         /* Shows a notification right now through this browser's service worker, without Firebase: tells a browser /
          * Windows that blocks notifications from a message that does not arrive. Promise: 'shown' | 'no-worker' | error. */
