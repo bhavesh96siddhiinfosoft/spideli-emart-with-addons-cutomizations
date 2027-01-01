@@ -79,7 +79,7 @@
             if (Notification.permission !== 'granted') { return Promise.reject(new Error(Notification.permission)); }
             return navigator.serviceWorker.getRegistration(location.href).then(function (reg) {
                 if (!reg) { return 'no-worker'; }
-                return reg.showNotification(title, { body: body, tag: 'spideli-sample', renotify: true, requireInteraction: false })
+                return reg.showNotification(title, { body: body, icon: new URL('images/spideli-circle.png', reg.scope).href, tag: 'spideli-sample', renotify: true, requireInteraction: false })
                     .then(function () { return 'shown'; });
             });
         },

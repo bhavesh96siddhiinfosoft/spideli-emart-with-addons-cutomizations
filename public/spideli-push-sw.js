@@ -18,7 +18,7 @@ self.addEventListener('push', function (event) {
         body: String(d.body || ''),
         tag: d.tag ? String(d.tag) : undefined,
         renotify: !!d.tag,
-        icon: 'images/logo-light-icon.png',
+        icon: 'images/spideli-circle.png',   // the Spideli "S" (the admin's own tab icon)
         data: { url: String(d.url || '') }
     };
     event.waitUntil(self.registration.showNotification(title, options));
