@@ -253,7 +253,9 @@ $service_type = @$_COOKIE['service_type'];
         </div>
     </div>
     
-    @include('layouts._notice_bell')   {{-- F83: the bell, before the user menu --}}
+    {{-- F83: the bell, before the user menu: hidden for now at the user's request (1 Jan 2027). To show it again, restore:
+    @include('layouts._notice_bell')
+    --}}
     <ul class="navbar-nav my-lg-0">
         <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle text-muted waves-effect waves-dark" href="" data-toggle="dropdown"
