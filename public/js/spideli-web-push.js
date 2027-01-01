@@ -7,7 +7,8 @@
  *   SpideliPush.refresh() -> when the browser allows notifications and they were not turned off here: gets the token
  *                            quietly (no question) and saves it when new, changed or a day old (Promise of the token
  *                            or null). So notifications allowed in the browser's site settings count as "on" too.
- * Needs firebase (app already initialised by the panel); loads firebase-messaging-compat itself. */
+ * Needs firebase (app already initialised by the panel); loads the messaging library of the same Firebase version
+ * itself: 9.x compat (admin, Store panel) or 7.x (Provider panel: usePublicVapidKey / useServiceWorker). */
 (function (w) {
     var cfg = null;
     /* The browser notes of this panel: the admin keeps the first names; the Store / Provider panels (same domain)
@@ -18,11 +19,14 @@
     function supported() {
         return 'serviceWorker' in navigator && 'PushManager' in w && 'Notification' in w && w.isSecureContext !== false;
     }
+    function sdk() { return String((w.firebase && firebase.SDK_VERSION) || '9.23.0'); }
+    function legacy() { return parseInt(sdk(), 10) < 9; }   // Firebase 7.x / 8.x namespaced API
+    var legacyReady = false;
     function loadMessaging() {
         if (w.firebase && firebase.messaging) { return Promise.resolve(); }
         return new Promise(function (resolve, reject) {
             var s = document.createElement('script');
-            s.src = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js';
+            s.src = 'https://www.gstatic.com/firebasejs/' + sdk() + (legacy() ? '/firebase-messaging.js' : '/firebase-messaging-compat.js');
             s.onload = function () { resolve(); };
             s.onerror = function () { reject(new Error('messaging script')); };
             document.head.appendChild(s);
@@ -34,7 +38,12 @@
         }).then(function (reg) {
             return navigator.serviceWorker.ready.then(function () { return reg; });
         }).then(function (reg) {
-            return firebase.messaging().getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
+            var m = firebase.messaging();
+            if (legacy()) {   // 7.x: the key and the service worker are given once, then getToken() without options
+                if (!legacyReady) { m.usePublicVapidKey(cfg.vapidKey); m.useServiceWorker(reg); legacyReady = true; }
+                return m.getToken();
+            }
+            return m.getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
         });
     }
     /* Saves the token when new, changed or a day old; removes the old one it replaces. */
