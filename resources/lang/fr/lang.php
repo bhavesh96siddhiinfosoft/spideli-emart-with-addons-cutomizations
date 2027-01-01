@@ -5727,5 +5727,8 @@ Format accepté : MP3',
     'tfa_turn_off_text' => 'La connexion ne demandera plus que votre mot de passe.',
     'wp_your_browsers' => 'Vos navigateurs activés',
     'wp_state_checking' => 'vérification…',
+    'nt_title' => 'Notifications',
+    'nt_empty' => 'Aucune notification pour le moment.',
+    'nt_settings' => 'Réglages des notifications du navigateur',
 ];
 ?>

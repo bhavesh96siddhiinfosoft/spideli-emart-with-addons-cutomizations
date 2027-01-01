@@ -5725,5 +5725,8 @@ return [
     'tfa_turn_off_text' => 'Sign-in will ask for your password only.',
     'wp_your_browsers' => 'Your browsers turned on',
     'wp_state_checking' => 'checking…',
+    'nt_title' => 'Notifications',
+    'nt_empty' => 'No notifications yet.',
+    'nt_settings' => 'Browser notification settings',
 ];
 ?>

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Log;
  * sent as browser notifications to the admins whose role can open the page of that event (the same permission as the
  * page's route: group + route in the `permissions` table).
  *
+ * Every kind found is also kept for the header bell (admin_notices, 30 days), pop-ups or not.
+ *
  * Each source is read with ONE query "time field > last check" on a single field (no composite index), up to 100 new
  * documents a minute, then filtered here. The first run only remembers "now" (nothing old is announced). The last check
  * of each source is kept in the cache (webpush_since_{source}).
@@ -57,9 +59,7 @@ class WebPushEvents
     public static function runAdmin($now = null)
     {
         $now = $now ?: new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        if (!WebPush::settings(true)['enabled']) {
-            return [];
-        }
+        $pushOn = WebPush::settings(true)['enabled'];   // the header bell works even while browser pop-ups are off
         $db = app(Firestore::class);
         $found = [];   // kind => count
         foreach (self::ADMIN as $source => [$coll, $field]) {
@@ -74,8 +74,12 @@ class WebPushEvents
             }
         }
         foreach ($found as $kind => $count) {
-            self::announce($kind, $count);
+            self::remember($kind, $count, $now);
+            if ($pushOn) {
+                self::announce($kind, $count);
+            }
         }
+        self::prune($now);
         return $found;
     }
 
@@ -153,6 +157,42 @@ class WebPushEvents
                         $out[] = ($d['isOwner'] ?? false) === true ? 'pending_owner' : 'pending_driver';
                     }
                     break;
+            }
+        }
+        return $out;
+    }
+
+    /** The header bell (admin_notices): one row per kind and run. */
+    protected static function remember($kind, $count, \DateTimeImmutable $now)
+    {
+        try {
+            DB::table('admin_notices')->insert(['kind' => $kind, 'count' => (int)$count, 'created_at' => $now->format('Y-m-d H:i:s')]);
+        } catch (\Throwable $e) {
+            Log::warning('Admin notice not kept: ' . $e->getMessage());
+        }
+    }
+
+    /** The bell keeps 30 days. */
+    protected static function prune(\DateTimeImmutable $now)
+    {
+        try {
+            DB::table('admin_notices')->where('created_at', '<', $now->modify('-30 days')->format('Y-m-d H:i:s'))->delete();
+        } catch (\Throwable $e) {
+        }
+    }
+
+    /** The kinds an admin's role can open (the page's own permission), for the bell. */
+    public static function kindsFor($user)
+    {
+        $have = [];
+        foreach (DB::table('permissions')->where('role_id', $user->role_id)->get(['permission', 'routes']) as $p) {
+            $have[$p->permission . '|' . $p->routes] = true;
+        }
+        $out = [];
+        foreach (array_merge(array_keys(self::KINDS), ['support', 'complaints', 're_withdrawals', 'tr_withdrawals', 'rental_withdrawals']) as $kind) {
+            $m = self::meta($kind);
+            if ($m && isset($have[$m[0][0] . '|' . $m[0][1]])) {
+                $out[] = $kind;
             }
         }
         return $out;

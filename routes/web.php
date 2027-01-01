@@ -41,6 +41,9 @@ Route::middleware(['auth', 'throttle:30,1'])->group(function () {
     Route::post('web-push/subscribe', [App\Http\Controllers\WebPushController::class, 'subscribe'])->name('web-push.subscribe');
     Route::post('web-push/unsubscribe', [App\Http\Controllers\WebPushController::class, 'unsubscribe'])->name('web-push.unsubscribe');
     Route::post('web-push/test', [App\Http\Controllers\WebPushController::class, 'test'])->name('web-push.test');
+    // F83: the header bell
+    Route::get('notices', [App\Http\Controllers\NoticeController::class, 'index'])->name('notices.index');
+    Route::post('notices/seen', [App\Http\Controllers\NoticeController::class, 'seen'])->name('notices.seen');
 });
 Route::middleware(['auth', 'permission:admins,admin.users.update'])->group(function () {
     Route::post('admin-users/two-factor-required', [App\Http\Controllers\TwoFactorController::class, 'required'])->name('admin.users.two-factor.required');
