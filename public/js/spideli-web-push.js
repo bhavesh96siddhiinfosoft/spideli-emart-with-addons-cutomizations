@@ -72,6 +72,17 @@
                 return loadMessaging().then(function () { return firebase.messaging().deleteToken(); }).catch(function () {});
             }).then(done);
         },
+        /* Shows a notification right now through this browser's service worker, without Firebase: tells a browser /
+         * Windows that blocks notifications from a message that does not arrive. Promise: 'shown' | 'no-worker' | error. */
+        sample: function (title, body) {
+            if (!supported()) { return Promise.reject(new Error('unsupported')); }
+            if (Notification.permission !== 'granted') { return Promise.reject(new Error(Notification.permission)); }
+            return navigator.serviceWorker.getRegistration(location.href).then(function (reg) {
+                if (!reg) { return 'no-worker'; }
+                return reg.showNotification(title, { body: body, tag: 'spideli-sample', renotify: true, requireInteraction: false })
+                    .then(function () { return 'shown'; });
+            });
+        },
         refresh: function () {
             if (!this.ready() || Notification.permission !== 'granted' || get(OFF) === '1') { return Promise.resolve(null); }
             return token().then(function (t) { return keep(t, false); }).then(function (r) { return r.token; })

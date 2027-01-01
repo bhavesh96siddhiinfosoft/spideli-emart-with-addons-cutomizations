@@ -30,7 +30,9 @@
                             <p class="text-muted mb-3">{{ trans('lang.wp_profile_text') }}</p>
                             <button type="button" class="btn btn-primary d-none" id="wpOn"><i class="fa fa-bell"></i> {{ trans('lang.wp_turn_on') }}</button>
                             <button type="button" class="btn btn-default d-none" id="wpTest"><i class="fa fa-paper-plane"></i> {{ trans('lang.wp_send_test') }}</button>
+                            <button type="button" class="btn btn-default d-none" id="wpSample"><i class="fa fa-desktop"></i> {{ trans('lang.wp_sample') }}</button>
                             <button type="button" class="btn btn-outline-danger d-none" id="wpOff">{{ trans('lang.wp_turn_off') }}</button>
+                            <p class="text-muted small mt-3 mb-0">{{ trans('lang.wp_troubleshoot') }}</p>
                         </div>
                     </div>
                 @endif
@@ -56,7 +58,7 @@
                 $('#wpState').text(label).removeClass('badge-secondary badge-success badge-danger')
                     .addClass(on ? 'badge-success' : (st === 'denied' || st === 'unsupported' ? 'badge-danger' : 'badge-secondary'));
                 $('#wpOn').toggleClass('d-none', on || st === 'unsupported' || st === 'denied');
-                $('#wpTest, #wpOff').toggleClass('d-none', !on);
+                $('#wpTest, #wpOff, #wpSample').toggleClass('d-none', !on);
             }
             function count(delta) { $('#wpCount').text(Math.max(0, parseInt($('#wpCount').text() || '0', 10) + delta)); }
             $('#wpOn').on('click', function () {
@@ -72,6 +74,11 @@
             $('#wpTest').on('click', function () {
                 $.post(@json(route('web-push.test')), { _token: @json(csrf_token()) }).done(function (r) { msg(r.message, !!r.ok); })
                     .fail(function () { msg(T.failed, false); });
+            });
+            $('#wpSample').on('click', function () {
+                SpideliPush.sample(@json(trans('lang.wp_test_title')), @json(trans('lang.wp_sample_body'))).then(function (r) {
+                    msg(r === 'shown' ? @json(trans('lang.wp_sample_shown')) : @json(trans('lang.wp_no_worker')), r === 'shown');
+                }, function () { msg(T.failed, false); });
             });
             // Allowed in the browser and not turned off here: renew quietly (no question asked) and show "on".
             $('#wpState').text(T.checking);

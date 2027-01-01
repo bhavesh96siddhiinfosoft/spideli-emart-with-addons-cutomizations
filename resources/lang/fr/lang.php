@@ -5730,5 +5730,10 @@ Format accepté : MP3',
     'nt_title' => 'Notifications',
     'nt_empty' => 'Aucune notification pour le moment.',
     'nt_settings' => 'Réglages des notifications du navigateur',
+    'wp_sample' => 'Afficher un exemple sur cet ordinateur',
+    'wp_sample_body' => 'Cette notification a été affichée par ce navigateur lui-même (sans internet).',
+    'wp_sample_shown' => 'Exemple demandé : si rien n\'apparaît, les notifications sont bloquées sur cet ordinateur (voir ci-dessous).',
+    'wp_no_worker' => 'L\'assistant de notifications n\'est pas installé dans ce navigateur : désactivez puis réactivez.',
+    'wp_troubleshoot' => 'Rien n\'apparaît ? Sous Windows : Paramètres > Système > Notifications : notifications activées, « Google Chrome » activé, « Ne pas déranger » / Assistant de concentration désactivé (regardez aussi le centre de notifications, Windows + N). Dans Chrome : Paramètres > Confidentialité et sécurité > Paramètres des sites > Notifications : ce site autorisé. Sur Mac : Réglages Système > Notifications > Google Chrome : autorisé.',
 ];
 ?>

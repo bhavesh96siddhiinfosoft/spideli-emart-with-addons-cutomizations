@@ -7,6 +7,7 @@ self.addEventListener('activate', function (event) { event.waitUntil(self.client
 self.addEventListener('push', function (event) {
     var payload = {};
     try { payload = event.data ? event.data.json() : {}; } catch (e) { payload = {}; }
+    console.log('Spideli push received', payload);   // visible in DevTools > Application > Service workers
     var d = payload.data || payload || {};
     if (payload.notification) {
         d.title = d.title || payload.notification.title;

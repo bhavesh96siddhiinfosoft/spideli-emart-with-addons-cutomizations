@@ -5728,5 +5728,10 @@ return [
     'nt_title' => 'Notifications',
     'nt_empty' => 'No notifications yet.',
     'nt_settings' => 'Browser notification settings',
+    'wp_sample' => 'Show a sample on this computer',
+    'wp_sample_body' => 'This notice was shown by this browser itself (no internet).',
+    'wp_sample_shown' => 'Sample asked: if nothing appears, notifications are blocked on this computer (see below).',
+    'wp_no_worker' => 'The notification helper is not installed in this browser: turn off, then on again.',
+    'wp_troubleshoot' => 'Nothing appears? On Windows: Settings > System > Notifications: notifications on, "Google Chrome" on, "Do not disturb" / Focus off (also look in the notification centre, Windows + N). In Chrome: Settings > Privacy and security > Site settings > Notifications: this site allowed. On a Mac: System Settings > Notifications > Google Chrome: allowed.',
 ];
 ?>
